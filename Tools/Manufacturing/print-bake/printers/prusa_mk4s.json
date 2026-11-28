@@ -1,0 +1,97 @@
+{
+  "id": "prusa_mk4s",
+  "displayName": "Prusa MK4S",
+  "output": "Assets/SOs/Printing/Printers/Prusa_MK4S/Prusa_MK4S.printprofile",
+  "referenceObjectId": "object_to_print_stanford_bunny",
+  "supportsOverhangThresholdPercent": 5.0,
+  "layerHeightsMm": [
+    0.28,
+    0.2,
+    0.12
+  ],
+  "infill": [
+    {
+      "preset": "none",
+      "pattern": "grid",
+      "densityPercent": 0
+    },
+    {
+      "preset": "grid",
+      "pattern": "grid",
+      "densityPercent": 15
+    },
+    {
+      "preset": "gyroid",
+      "pattern": "gyroid",
+      "densityPercent": 15
+    }
+  ],
+  "scalePoints": [
+    0.25,
+    0.5,
+    1.0,
+    2.0
+  ],
+  "profiles": [
+    {
+      "material": "PLA",
+      "speed": "slow",
+      "ini": "profiles/prusa_mk4s/pla_slow.ini"
+    },
+    {
+      "material": "PLA",
+      "speed": "normal",
+      "ini": "profiles/prusa_mk4s/pla_normal.ini"
+    },
+    {
+      "material": "PLA",
+      "speed": "fast",
+      "ini": "profiles/prusa_mk4s/pla_fast.ini"
+    },
+    {
+      "material": "PETG",
+      "speed": "slow",
+      "ini": "profiles/prusa_mk4s/petg_slow.ini"
+    },
+    {
+      "material": "PETG",
+      "speed": "normal",
+      "ini": "profiles/prusa_mk4s/petg_normal.ini"
+    },
+    {
+      "material": "PETG",
+      "speed": "fast",
+      "ini": "profiles/prusa_mk4s/petg_fast.ini"
+    },
+    {
+      "material": "ABS",
+      "speed": "slow",
+      "ini": "profiles/prusa_mk4s/abs_slow.ini"
+    },
+    {
+      "material": "ABS",
+      "speed": "normal",
+      "ini": "profiles/prusa_mk4s/abs_normal.ini"
+    },
+    {
+      "material": "ABS",
+      "speed": "fast",
+      "ini": "profiles/prusa_mk4s/abs_fast.ini"
+    },
+    {
+      "material": "TPU",
+      "speed": "slow",
+      "ini": "profiles/prusa_mk4s/tpu_slow.ini"
+    },
+    {
+      "material": "TPU",
+      "speed": "normal",
+      "ini": "profiles/prusa_mk4s/tpu_normal.ini"
+    },
+    {
+      "material": "TPU",
+      "speed": "fast",
+      "ini": "profiles/prusa_mk4s/tpu_fast.ini"
+    }
+  ]
+}
