@@ -14,23 +14,20 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
     {
         internal sealed class ObjectDraft
         {
-            public InfillPattern Infill;
-            public SupportsMode Supports;
-            public LayerHeightPreset LayerHeight = LayerHeightPreset.Normal;
-            public PrintSpeedPreset Speed = PrintSpeedPreset.Normal;
+            public PrintSettings Settings = PrintSettings.Default;
             public PrintPlacement Placement;
 
-            public ObjectDraft(ObjectToPrintMetaSO meta)
+            public ObjectDraft(
+                ObjectToPrintMetaSO meta,
+                PrinterPrintProfileSO profile)
             {
-                Infill = meta != null && meta.Requirements != null
-                    ? meta.Requirements.DefaultInfill
-                    : InfillPattern.Grid;
-
-                Supports = meta != null &&
-                    meta.PrintProfile != null &&
-                    meta.PrintProfile.SupportsRequired
-                        ? SupportsMode.Auto
-                        : SupportsMode.None;
+                if (meta != null &&
+                    profile != null &&
+                    profile.TryGetSupportsRequired(meta, out bool required) &&
+                    required)
+                {
+                    Settings.Supports = SupportsMode.Auto;
+                }
             }
         }
 
@@ -40,8 +37,15 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             public string SpoolSlotId;
             public bool SpoolInitialized;
 
+            private readonly PrinterPrintProfileSO profile;
+
             private readonly Dictionary<ObjectToPrintMetaSO, ObjectDraft> objects =
                 new Dictionary<ObjectToPrintMetaSO, ObjectDraft>();
+
+            public PrinterDraft(PrinterPrintProfileSO profile)
+            {
+                this.profile = profile;
+            }
 
             public void Clear()
             {
@@ -60,7 +64,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
                 if (!objects.TryGetValue(meta, out ObjectDraft draft))
                 {
-                    draft = new ObjectDraft(meta);
+                    draft = new ObjectDraft(meta, profile);
                     objects.Add(meta, draft);
                 }
 
@@ -71,7 +75,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         private readonly Dictionary<Printer, PrinterDraft> printers =
             new Dictionary<Printer, PrinterDraft>();
 
-        public PrinterDraft Fallback { get; } = new PrinterDraft();
+        public PrinterDraft Fallback { get; } = new PrinterDraft(null);
 
         public PrinterDraft For(Printer printer)
         {
@@ -82,7 +86,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             if (!printers.TryGetValue(printer, out PrinterDraft draft))
             {
-                draft = new PrinterDraft();
+                draft = new PrinterDraft(printer.PrintProfile);
                 printers.Add(printer, draft);
             }
 

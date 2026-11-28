@@ -40,10 +40,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             Device,
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             SpoolSlotId,
             PrintPlacement> StartPrintRequested;
 
@@ -51,10 +48,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             Device,
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             PrintPlacement> PlaceOnBedRequested;
 
         private const float BackgroundRefreshFactor = 5.0f;
@@ -335,10 +329,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         private void HandleViewStartPrintRequested(
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             SpoolSlotId spoolSlotId,
             PrintPlacement placement)
         {
@@ -346,10 +337,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 focusedView != null ? focusedView.Device : null,
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 spoolSlotId,
                 placement);
         }
@@ -357,20 +345,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         private void HandleViewPlaceOnBedRequested(
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             PrintPlacement placement)
         {
             PlaceOnBedRequested?.Invoke(
                 focusedView != null ? focusedView.Device : null,
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 placement);
         }
 

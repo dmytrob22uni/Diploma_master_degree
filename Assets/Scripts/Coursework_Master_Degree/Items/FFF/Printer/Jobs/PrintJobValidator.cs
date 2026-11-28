@@ -24,10 +24,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             Device device,
             Printer printer,
             ObjectToPrintMetaSO objectToPrint,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             SpoolSlotId spoolSlotId,
             PrintPlacement placement = null)
         {
@@ -39,11 +36,9 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 return result;
             }
 
-            ObjectToPrintPrintProfile profile = objectToPrint.PrintProfile;
-
-            if (profile == null)
+            if (printer == null)
             {
-                result.Errors.Add("This object has no print profile.");
+                result.Errors.Add("No printer selected.");
                 return result;
             }
 
@@ -51,24 +46,9 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 ? placement.UniformScale
                 : 1.0f;
 
-            ObjectToPrintGeometry geometry =
-                ObjectToPrintSizing.GetGeometry(objectToPrint);
-
-            result.EstimatedSeconds = PrintEstimates.TimeSeconds(
-                profile,
-                infill,
-                layerHeight,
-                speed,
-                supports,
-                uniformScale,
-                geometry);
-            result.EstimatedFilamentMeters =
-                PrintEstimates.FilamentMeters(
-                    profile,
-                    infill,
-                    supports,
-                    uniformScale,
-                    geometry);
+            result.LayerHeightMillimeters = printer.PrintProfile != null
+                ? printer.PrintProfile.LayerHeightMillimeters(settings.Layer)
+                : 0.0f;
 
             if (placement == null)
             {
@@ -79,18 +59,99 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 result.Errors.Add("Object placement is invalid.");
             }
 
-            float hardwarePenalty = printer != null
-                ? HardwareQualityPenalty(printer)
-                : 0.0f;
+            ItemFFFSpoolDataHolder spool = ResolveSpool(
+                printer,
+                spoolSlotId,
+                result,
+                out string spoolSide);
 
-            bool hasEnclosure = printer != null && printer.HasEnclosure;
+            if (printer.PrintProfile == null)
+            {
+                result.Errors.Add(
+                    "This printer has no print estimate profile.");
+            }
+            else if (!printer.PrintProfile.IsValid)
+            {
+                result.Errors.Add(
+                    "Print estimate profile is invalid: " +
+                    (string.IsNullOrEmpty(printer.PrintProfile.ValidationError)
+                        ? "re-bake print data."
+                        : printer.PrintProfile.ValidationError));
+            }
+            else if (spool != null)
+            {
+                if (!IsFilamentMaterial(spool.MaterialType))
+                {
+                    result.Errors.Add(
+                        $"No print estimate data for " +
+                        $"{Label(spool.MaterialType)} filament.");
+                }
+                else
+                {
+                    result.Material = spool.MaterialType;
+
+                    if (printer.PrintProfile.TryEvaluate(
+                            objectToPrint,
+                            spool.MaterialType,
+                            settings,
+                            uniformScale,
+                            out PrintEstimate estimate))
+                    {
+                        result.HasEstimate = true;
+                        result.EstimatedSeconds = estimate.Seconds;
+                        result.EstimatedFilamentMeters =
+                            estimate.FilamentMeters;
+
+                        if (printer.PrintProfile.TryEvaluate(
+                                objectToPrint,
+                                spool.MaterialType,
+                                settings,
+                                1.0f,
+                                out PrintEstimate reference) &&
+                            reference.FilamentMeters > 0.0001f)
+                        {
+                            result.ScaleWorkRatio = Mathf.Max(
+                                0.0001f,
+                                estimate.FilamentMeters /
+                                reference.FilamentMeters);
+                        }
+                    }
+                    else
+                    {
+                        result.Errors.Add(
+                            $"No baked print estimate for " +
+                            $"{Label(spool.MaterialType)} on " +
+                            $"{printer.DisplayName}. Re-bake print data.");
+                    }
+                }
+            }
+
+            if (spool != null)
+            {
+                CheckSpoolFilament(
+                    spool,
+                    spoolSide,
+                    settings.Speed,
+                    result);
+            }
+
+            bool supportsRequired = false;
+
+            if (printer.PrintProfile != null)
+            {
+                printer.PrintProfile.TryGetSupportsRequired(
+                    objectToPrint,
+                    out supportsRequired);
+            }
+
+            float hardwarePenalty = HardwareQualityPenalty(printer);
+            bool hasEnclosure = printer.HasEnclosure;
 
             PrintQualityEstimator.Calculate(
-                profile,
-                layerHeight,
-                speed,
-                supports,
-                profile.SupportsRequired,
+                supportsRequired,
+                settings.Layer,
+                settings.Speed,
+                settings.Supports,
                 hardwarePenalty,
                 out result.QualityMinBase,
                 out result.QualityMaxBase,
@@ -105,27 +166,15 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 result.QualityCap,
                 hasEnclosure);
 
-            if (profile.PrintTimeSecondsAt100PercentInfill <= 0.0f ||
-                profile.FilamentMetersAt100PercentInfill <= 0.0f)
-            {
-                result.Warnings.Add(
-                    "Print profile is not calibrated; estimates are placeholders.");
-            }
-
-            if (profile.SupportsRequired && supports == SupportsMode.None)
+            if (supportsRequired && settings.Supports == SupportsMode.None)
             {
                 result.Warnings.Add(
                     "This object needs supports; overhangs will be rough.");
             }
-            else if (!profile.SupportsRequired && supports == SupportsMode.Auto)
+            else if (!supportsRequired &&
+                settings.Supports == SupportsMode.Auto)
             {
                 result.Warnings.Add("Supports are not mandatory here.");
-            }
-
-            if (printer == null)
-            {
-                result.Errors.Add("No printer selected.");
-                return result;
             }
 
             if (!printer.IsCalibrated)
@@ -171,7 +220,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 result.Errors.Add("Print plate is missing.");
             }
 
-            CheckSpool(printer, spoolSlotId, speed, result);
             CheckBuildVolume(printer, objectToPrint, result);
 
             return result;
@@ -336,16 +384,18 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             return -1;
         }
 
-        private static void CheckSpool(
+        private static ItemFFFSpoolDataHolder ResolveSpool(
             Printer printer,
             SpoolSlotId spoolSlotId,
-            PrintSpeedPreset speed,
-            PrintJobValidationResult result)
+            PrintJobValidationResult result,
+            out string side)
         {
+            side = null;
+
             if (printer.SpoolSlotCount == 0)
             {
                 result.Errors.Add("No spool slots are configured on this printer.");
-                return;
+                return null;
             }
 
             SpoolSlotDefinition slot = printer.GetSpoolSlot(spoolSlotId);
@@ -356,23 +406,23 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                     !spoolSlotId.IsValid
                         ? "No spool slot is selected."
                         : $"Spool slot '{spoolSlotId.Value}' is not configured.");
-                return;
+                return null;
             }
 
-            string side = slot.DisplayLabel;
+            side = slot.DisplayLabel;
             PartLocation location = printer.GetSpoolLocation(slot);
 
             if (location == null)
             {
                 result.Errors.Add($"Spool slot is not configured ({side}).");
-                return;
+                return null;
             }
 
             if (!location.IsOccupied || location.InstalledPart == null)
             {
                 result.Errors.Add(
                     $"No filament spool installed on the {side} side.");
-                return;
+                return null;
             }
 
             ItemFFFSpoolDataHolder spool =
@@ -383,9 +433,18 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             {
                 result.Errors.Add(
                     $"The {side} spool slot does not contain a filament spool.");
-                return;
+                return null;
             }
 
+            return spool;
+        }
+
+        private static void CheckSpoolFilament(
+            ItemFFFSpoolDataHolder spool,
+            string side,
+            PrintSpeedPreset speed,
+            PrintJobValidationResult result)
+        {
             ItemWearState wear =
                 spool.GetComponentInChildren<ItemWearState>(true);
 
@@ -427,6 +486,14 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 result.Warnings.Add(
                     $"Fast speed may reduce quality with {Label(spool.MaterialType)}.");
             }
+        }
+
+        private static bool IsFilamentMaterial(ItemType type)
+        {
+            return type == ItemType.PLA ||
+                type == ItemType.PETG ||
+                type == ItemType.ABS ||
+                type == ItemType.TPU;
         }
 
         private static float HardwareQualityPenalty(Printer printer)

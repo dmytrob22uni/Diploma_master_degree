@@ -48,10 +48,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             SimulationSpeedSettings.DefaultPreset;
         private bool spoolInitialized;
         private int selectedIndex;
-        private InfillPattern infill = InfillPattern.Grid;
-        private SupportsMode supports = SupportsMode.None;
-        private LayerHeightPreset layerHeight = LayerHeightPreset.Normal;
-        private PrintSpeedPreset speed = PrintSpeedPreset.Normal;
+        private PrintSettings settings = PrintSettings.Default;
 
         private RawImage icon;
         private TextMeshProUGUI nameText;
@@ -108,20 +105,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         public event System.Action<
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             SpoolSlotId,
             PrintPlacement> StartRequested;
 
         public event System.Action<
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             PrintPlacement> PlaceOnBedRequested;
 
         public void Build(RectTransform card)
@@ -213,10 +204,6 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 hardStopArmed = false;
             }
 
-            ObjectToPrintPrintProfile profile = meta != null
-                ? meta.PrintProfile
-                : null;
-
             if (icon != null)
             {
                 icon.texture = meta != null ? meta.Icon : null;
@@ -241,33 +228,11 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     : "Size unavailable";
             }
 
-            float uniformScale = placement != null
-                ? placement.UniformScale
-                : 1.0f;
-
-            float filament = PrintEstimates.FilamentMeters(
-                profile,
-                infill,
-                supports,
-                uniformScale,
-                geometry);
-            float seconds = PrintEstimates.TimeSeconds(
-                profile,
-                infill,
-                layerHeight,
-                speed,
-                supports,
-                uniformScale,
-                geometry);
-
             PrintJobValidationResult result = PrintJobValidator.Validate(
                 device,
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 spoolSlotId,
                 placement);
 
@@ -276,9 +241,17 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 float simulationMultiplier = printer != null
                     ? printer.PrintSpeedMultiplier
                     : SimulationSpeedSettings.Multiplier(simulationSpeed);
+                string timeText = result.HasEstimate
+                    ? FormatEstimateTime(
+                        result.EstimatedSeconds,
+                        simulationMultiplier)
+                    : "—";
+                string filamentText = result.HasEstimate
+                    ? $"{result.EstimatedFilamentMeters:0.0} m"
+                    : "—";
+
                 estimateText.text =
-                    $"{FormatEstimateTime(seconds, simulationMultiplier)}  |  " +
-                    $"{filament:0.0} m  |  " +
+                    $"{timeText}  |  {filamentText}  |  " +
                     $"raw {result.EstimatedQualityMin:0}-" +
                     $"{result.EstimatedQualityMax:0}";
             }
@@ -363,15 +336,15 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             RefreshPresetStyles(
                 layerButtons,
                 layerLabels,
-                (int)layerHeight);
+                (int)settings.Layer);
             RefreshPresetStyles(
                 speedButtons,
                 speedLabels,
-                (int)speed);
+                (int)settings.Speed);
             RefreshPresetStyles(
                 supportsButtons,
                 supportsLabels,
-                (int)supports);
+                (int)settings.Supports);
             int selectedSpoolIndex = printer != null
                 ? printer.GetSpoolSlotIndex(spoolSlotId)
                 : -1;
@@ -388,7 +361,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             RefreshPresetStyles(
                 infillButtons,
                 infillLabels,
-                (int)infill);
+                (int)settings.Infill);
 
             StoreCurrentDraft();
         }
@@ -417,10 +390,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             if (meta == null)
             {
-                infill = InfillPattern.Grid;
-                supports = SupportsMode.None;
-                layerHeight = LayerHeightPreset.Normal;
-                speed = PrintSpeedPreset.Normal;
+                settings = PrintSettings.Default;
                 placement = null;
                 return;
             }
@@ -428,10 +398,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             PrinterJobDraftStore.ObjectDraft draft =
                 currentDraft.GetObject(meta);
 
-            infill = draft.Infill;
-            supports = draft.Supports;
-            layerHeight = draft.LayerHeight;
-            speed = draft.Speed;
+            settings = draft.Settings;
             placement = draft.Placement;
         }
 
@@ -456,10 +423,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             PrinterJobDraftStore.ObjectDraft draft =
                 currentDraft.GetObject(meta);
 
-            draft.Infill = infill;
-            draft.Supports = supports;
-            draft.LayerHeight = layerHeight;
-            draft.Speed = speed;
+            draft.Settings = settings;
             draft.Placement = placement;
         }
 
@@ -847,7 +811,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     LayerHeightSettings.Label(LayerHeightPreset.Normal),
                     LayerHeightSettings.Label(LayerHeightPreset.Fine)
                 },
-                index => layerHeight = (LayerHeightPreset)index,
+                index => settings.Layer = (LayerHeightPreset)index,
                 layerButtons,
                 layerLabels);
 
@@ -861,7 +825,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     PrintSpeedSettings.Label(PrintSpeedPreset.Normal),
                     PrintSpeedSettings.Label(PrintSpeedPreset.Fast)
                 },
-                index => speed = (PrintSpeedPreset)index,
+                index => settings.Speed = (PrintSpeedPreset)index,
                 speedButtons,
                 speedLabels);
 
@@ -875,7 +839,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     InfillSettings.Label(InfillPattern.Grid),
                     InfillSettings.Label(InfillPattern.Gyroid)
                 },
-                index => infill = (InfillPattern)index,
+                index => settings.Infill = (InfillPattern)index,
                 infillButtons,
                 infillLabels);
 
@@ -888,7 +852,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     SupportsSettings.Label(SupportsMode.None),
                     SupportsSettings.Label(SupportsMode.Auto)
                 },
-                index => supports = (SupportsMode)index,
+                index => settings.Supports = (SupportsMode)index,
                 supportsButtons,
                 supportsLabels);
 
@@ -1206,10 +1170,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             StartRequested?.Invoke(
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 spoolSlotId,
                 placement);
         }
@@ -1227,10 +1188,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             PlaceOnBedRequested?.Invoke(
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 placement);
         }
 

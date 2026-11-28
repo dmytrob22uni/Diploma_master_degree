@@ -331,10 +331,7 @@ namespace Coursework_Master_Degree.Game.Controller
             Device device,
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             SpoolSlotId spoolSlotId,
             PrintPlacement placement)
         {
@@ -349,14 +346,11 @@ namespace Coursework_Master_Degree.Game.Controller
                 targetDevice,
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 spoolSlotId,
                 placement);
 
-            if (!result.IsValid)
+            if (!result.IsValid || !result.HasEstimate)
             {
                 return;
             }
@@ -364,12 +358,12 @@ namespace Coursework_Master_Degree.Game.Controller
             PrintJobRequest request = new PrintJobRequest(
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
+                result.Material,
+                result.LayerHeightMillimeters,
                 result.EstimatedSeconds,
                 result.EstimatedFilamentMeters,
+                result.ScaleWorkRatio,
                 result.QualityMinBase,
                 result.QualityMaxBase,
                 result.QualityCap,
@@ -387,10 +381,7 @@ namespace Coursework_Master_Degree.Game.Controller
             Device device,
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             PrintPlacement previousPlacement)
         {
             Device targetDevice = device != null ? device : consoleDevice;
@@ -410,10 +401,7 @@ namespace Coursework_Master_Degree.Game.Controller
                     targetDevice,
                     printer,
                     meta,
-                    infill,
-                    supports,
-                    layerHeight,
-                    speed,
+                    settings,
                     previousPlacement,
                     returnState,
                     placement => Console?.SetPlacement(targetDevice, placement)));

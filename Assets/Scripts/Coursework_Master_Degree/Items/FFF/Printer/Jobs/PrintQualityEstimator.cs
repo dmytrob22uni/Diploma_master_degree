@@ -1,5 +1,4 @@
 using UnityEngine;
-using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint;
 
 namespace Coursework_Master_Degree.Items.FFF.Jobs
 {
@@ -27,11 +26,10 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public const float MaximumPauseQualityPenalty = 20.0f;
 
         public static void Calculate(
-            ObjectToPrintPrintProfile profile,
+            bool supportsRequired,
             LayerHeightPreset layerHeight,
             PrintSpeedPreset speed,
             SupportsMode supports,
-            bool supportsRequired,
             float hardwarePenalty,
             out float minimum,
             out float maximum,

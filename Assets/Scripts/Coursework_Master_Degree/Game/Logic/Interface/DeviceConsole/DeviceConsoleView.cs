@@ -96,20 +96,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         public event Action<
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             SpoolSlotId,
             PrintPlacement> StartPrintRequested;
 
         public event Action<
             Printer,
             ObjectToPrintMetaSO,
-            InfillPattern,
-            SupportsMode,
-            LayerHeightPreset,
-            PrintSpeedPreset,
+            PrintSettings,
             PrintPlacement> PlaceOnBedRequested;
 
         public static DeviceConsoleView Create(
@@ -1086,20 +1080,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         private void HandleJobStartRequested(
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             SpoolSlotId spoolSlotId,
             PrintPlacement placement)
         {
             StartPrintRequested?.Invoke(
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 spoolSlotId,
                 placement);
         }
@@ -1107,19 +1095,13 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         private void HandlePlaceOnBedRequested(
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             PrintPlacement placement)
         {
             PlaceOnBedRequested?.Invoke(
                 printer,
                 meta,
-                infill,
-                supports,
-                layerHeight,
-                speed,
+                settings,
                 placement);
         }
 

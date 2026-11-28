@@ -195,8 +195,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
             layerHeightMeters = Mathf.Max(
                 0.00001f,
-                LayerHeightSettings.Millimeters(
-                    printJob.Request.LayerHeight) / 1000.0f);
+                printJob.Request.LayerHeightMillimeters / 1000.0f);
             seed = CalculateSeed(meta);
             lastRevealTime = -1000.0f;
             isPartial = false;

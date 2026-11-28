@@ -19,10 +19,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
         public Device Device { get; }
         public Printer Printer { get; }
         public ObjectToPrintMetaSO Meta { get; }
-        public InfillPattern Infill { get; }
-        public SupportsMode Supports { get; }
-        public LayerHeightPreset LayerHeight { get; }
-        public PrintSpeedPreset Speed { get; }
+        public PrintSettings Settings { get; }
         public PrintPlacement PreviousPlacement { get; }
         public GameState ReturnState { get; }
 
@@ -34,10 +31,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             Device device,
             Printer printer,
             ObjectToPrintMetaSO meta,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
             PrintPlacement previousPlacement,
             GameState returnState,
             Action<PrintPlacement> onConfirmed = null)
@@ -45,10 +39,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             Device = device;
             Printer = printer;
             Meta = meta;
-            Infill = infill;
-            Supports = supports;
-            LayerHeight = layerHeight;
-            Speed = speed;
+            Settings = settings;
             PreviousPlacement = previousPlacement;
             ReturnState = returnState;
             this.onConfirmed = onConfirmed;

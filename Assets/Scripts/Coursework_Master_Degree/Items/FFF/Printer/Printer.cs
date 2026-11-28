@@ -37,6 +37,29 @@ namespace Coursework_Master_Degree.Items.FFF
         public PrinterMotionBase Motion;
         public PrintBedAnchor BedAnchor;
 
+        private PrinterPrintProfileHolder printProfileHolder;
+
+        /// <summary>
+        /// Generated print estimate profile for this printer model. Stored on
+        /// a small companion component so existing printer prefabs can adopt
+        /// it without re-serializing this large component.
+        /// </summary>
+        public PrinterPrintProfileSO PrintProfile
+        {
+            get
+            {
+                if (printProfileHolder == null)
+                {
+                    printProfileHolder =
+                        GetComponent<PrinterPrintProfileHolder>();
+                }
+
+                return printProfileHolder != null
+                    ? printProfileHolder.Profile
+                    : null;
+            }
+        }
+
         [Header("Environment")]
         public PrinterEnvironment Environment;
 
@@ -1813,33 +1836,12 @@ namespace Coursework_Master_Degree.Items.FFF
             workloadMultiplier = 1.0f;
             useMultiplier = 1.0f;
 
-            if (request == null ||
-                request.ObjectToPrint == null ||
-                request.ObjectToPrint.PrintProfile == null ||
-                request.Placement == null)
+            if (request == null)
             {
                 return;
             }
 
-            ObjectToPrintGeometry geometry =
-                ObjectToPrintSizing.GetGeometry(request.ObjectToPrint);
-            float reference = PrintEstimates.ScaleWorkFactor(
-                request.ObjectToPrint.PrintProfile,
-                request.Infill,
-                1.0f,
-                geometry);
-            float actual = PrintEstimates.ScaleWorkFactor(
-                request.ObjectToPrint.PrintProfile,
-                request.Infill,
-                Mathf.Max(0.0001f, request.Placement.UniformScale),
-                geometry);
-
-            if (reference <= 0.0001f || actual <= 0.0001f)
-            {
-                return;
-            }
-
-            float ratio = Mathf.Max(0.0001f, actual / reference);
+            float ratio = Mathf.Max(0.0001f, request.ScaleWorkRatio);
             float exponent = Mathf.Clamp01(WearWorkloadExponent);
             workloadMultiplier = Mathf.Pow(ratio, exponent - 1.0f);
             useMultiplier = Mathf.Pow(ratio, exponent);
@@ -2561,6 +2563,21 @@ namespace Coursework_Master_Degree.Items.FFF
             if (Motion == null)
             {
                 Debug.LogWarning("[Printer] PrinterMotionBase is not assigned.", this);
+            }
+
+            if (PrintProfile == null)
+            {
+                Debug.LogWarning(
+                    "[Printer] PrintProfile is not assigned; the console " +
+                    "cannot estimate or start prints.",
+                    this);
+            }
+            else if (!PrintProfile.IsValid)
+            {
+                Debug.LogWarning(
+                    $"[Printer] PrintProfile is invalid: " +
+                    $"{PrintProfile.ValidationError}",
+                    this);
             }
 
             if (ResolvedBedAnchor == null)

@@ -1,3 +1,4 @@
+using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint;
 
 namespace Coursework_Master_Degree.Items.FFF.Jobs
@@ -11,12 +12,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public PrintJobRequest(
             Printer printer,
             ObjectToPrintMetaSO objectToPrint,
-            InfillPattern infill,
-            SupportsMode supports,
-            LayerHeightPreset layerHeight,
-            PrintSpeedPreset speed,
+            PrintSettings settings,
+            ItemType material,
+            float layerHeightMillimeters,
             float estimatedSeconds,
             float estimatedFilamentMeters,
+            float scaleWorkRatio,
             float qualityMin,
             float qualityMax,
             float qualityCap,
@@ -25,12 +26,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         {
             Printer = printer;
             ObjectToPrint = objectToPrint;
-            Infill = infill;
-            Supports = supports;
-            LayerHeight = layerHeight;
-            Speed = speed;
+            Settings = settings;
+            Material = material;
+            LayerHeightMillimeters = layerHeightMillimeters;
             EstimatedSeconds = estimatedSeconds;
             EstimatedFilamentMeters = estimatedFilamentMeters;
+            ScaleWorkRatio = scaleWorkRatio;
             QualityMin = qualityMin;
             QualityMax = qualityMax;
             QualityCap = qualityCap;
@@ -42,17 +43,22 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 
         public ObjectToPrintMetaSO ObjectToPrint { get; }
 
-        public InfillPattern Infill { get; }
+        public PrintSettings Settings { get; }
 
-        public SupportsMode Supports { get; }
+        public ItemType Material { get; }
 
-        public LayerHeightPreset LayerHeight { get; }
-
-        public PrintSpeedPreset Speed { get; }
+        public float LayerHeightMillimeters { get; }
 
         public float EstimatedSeconds { get; }
 
         public float EstimatedFilamentMeters { get; }
+
+        /// <summary>
+        /// Filament at the actual placement scale divided by filament at
+        /// scale 1. Captured when the job is validated, so wear does not need
+        /// to re-read print data when the job starts.
+        /// </summary>
+        public float ScaleWorkRatio { get; }
 
         /// <summary>Base raw quality without the enclosure contribution.</summary>
         public float QualityMin { get; }
@@ -66,5 +72,13 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public SpoolSlotId SpoolSlotId { get; }
 
         public PrintPlacement Placement { get; }
+
+        public InfillPattern Infill => Settings.Infill;
+
+        public SupportsMode Supports => Settings.Supports;
+
+        public LayerHeightPreset LayerHeight => Settings.Layer;
+
+        public PrintSpeedPreset Speed => Settings.Speed;
     }
 }

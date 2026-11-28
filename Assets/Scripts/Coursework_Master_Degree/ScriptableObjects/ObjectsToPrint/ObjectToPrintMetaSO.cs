@@ -20,11 +20,5 @@ namespace Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint
         public Texture2D Icon;
 
         public ObjectToPrintType[] ObjectToPrintTypes;
-
-        public ObjectToPrintPrintProfile PrintProfile =
-            new ObjectToPrintPrintProfile();
-
-        public ObjectToPrintRequirements Requirements =
-            new ObjectToPrintRequirements();
     }
 }
