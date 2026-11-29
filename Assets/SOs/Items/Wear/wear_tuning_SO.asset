@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08e766790bef474aa1c78570d78f4c88, type: 3}
+  m_Name: wear_tuning_SO
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.ScriptableObjects.Items.Wear.WearTuningSO
+  Reference:
+    PrintSeconds: 109554
+    HeatCoolSeconds: 470
+    FilamentMeters: 155.70627
+    AxisTravelMetersPerSecond: 0.15
+    NozzleTemperature: 215
+    BedTemperature: 60
+    ChamberTemperature: 25
+    MaterialHardness: 0.75
+    MaterialAbrasiveness: 0.15
+    FanRPM: 3000
+    FumesDensity: 1
+    UseEnclosure: 1
+  MasterMultiplier: 1
+  WearWorkInfluence: 0.15
+  ThermalMultiplier: 1
+  AbrasionMultiplier: 1
+  MotionMultiplier: 1
+  AirflowMultiplier: 1
+  UseMultiplier: 1
+  HardStopNozzleBase: 3
+  HardStopNozzleScale: 7
+  HardStopHeaterBase: 1.5
+  HardStopHeaterScale: 3.5
+  HardStopBedBase: 0.5
+  HardStopBedScale: 1.5
+  HardStopMultiplier: 1

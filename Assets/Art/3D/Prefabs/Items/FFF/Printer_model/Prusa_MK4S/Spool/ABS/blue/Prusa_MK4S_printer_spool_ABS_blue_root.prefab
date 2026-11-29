@@ -1075,7 +1075,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e4e037322bc1aaed975ddd7d550311d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Wear.ItemWearState
-  currentCondition: 93.29123
+  currentCondition: 100
+  IsAllowRandomInitialCondition: 0
   isWornOut: 0
   ItemWearLogicSO: {fileID: 11400000, guid: 2051fdda68f187e60a057beb2bcb6272, type: 2}
 --- !u!1 &8001288940128299365

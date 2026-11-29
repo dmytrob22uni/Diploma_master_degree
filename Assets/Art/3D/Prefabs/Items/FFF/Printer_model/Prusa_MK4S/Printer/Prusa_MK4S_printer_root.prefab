@@ -2022,14 +2022,7 @@ MonoBehaviour:
   AxisTravelMetersPerSecond: 0.15
   FanRPM: 3000
   FumesDensity: 1
-  WearRateMultiplier: 1
-  WearWorkloadExponent: 0.15
-  HardStopNozzleBase: 3
-  HardStopNozzleScale: 7
-  HardStopHeaterBase: 1.5
-  HardStopHeaterScale: 3.5
-  HardStopBedBase: 0.5
-  HardStopBedScale: 1.5
+  WearTuning: {fileID: 11400000, guid: d2b6df5bb4854fd6999dd17dca386e43, type: 2}
   CalibrationGridSize: 5
   CalibrationPointDwellSeconds: 0.15
   CalibrationPaddingMeters: 0.01

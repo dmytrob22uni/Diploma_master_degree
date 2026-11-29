@@ -12,5 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9746c7992a808c43808a9cc99e785bb, type: 3}
   m_Name: cleaning_spray_wear_logic_uses_SO
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.ScriptableObjects.Items.Wear.ItemWearLogicUsesSO
-  WearRatio: 1
-  WearPerUse: 0.4
+  ExpectedLifetime: 250
