@@ -1,5 +1,5 @@
 using UnityEngine;
-using Coursework_Master_Degree.Items.Wear.Delta;
+using Coursework_Master_Degree.Items.Wear;
 
 namespace Coursework_Master_Degree.ScriptableObjects.Items.Wear
 {
@@ -7,24 +7,29 @@ namespace Coursework_Master_Degree.ScriptableObjects.Items.Wear
     public class ItemWearLogicUsesHardnessSO : ItemWearLogicSO
     {
         [Min(0.0f)]
-        [Tooltip("Base wear caused by one use on zero-hardness material")]
-        public float WearPerUse;
-
-        [Min(0.0f)]
         [Tooltip(
-            "Additional wear when materialHardness = 1.\n" +
-            "1.0 means hardest material doubles wear")]
+            "Additional response at materialHardness = 1.\n" +
+            "1.0 means the hardest material doubles the response.")]
         public float HardnessEffect = 1.0f;
 
-        public override float CalculateWear(WearDelta wearDelta)
+        public override WearGroup Group => WearGroup.Use;
+
+        protected override float CalculateEquivalentReferenceUnits(
+            in WearSample sample,
+            in WearContext context)
         {
-            WearDeltaUsesHardness delta = wearDelta as WearDeltaUsesHardness;
+            return Mathf.Max(0.0f, sample.CompletedUses) *
+                context.UseScale *
+                ItemWearMathTool.HardnessRatio(
+                    sample.MaterialHardness,
+                    context.Reference.MaterialHardness,
+                    HardnessEffect);
+        }
 
-            float hardness = Mathf.Clamp01(delta.MaterialHardness);
-
-            float hardnessMultiplier = 1.0f + hardness * HardnessEffect;
-
-            return WearPerUse * Mathf.Max(0.0f, delta.Uses) * hardnessMultiplier;
+        public override void OnValidate()
+        {
+            base.OnValidate();
+            HardnessEffect = Mathf.Max(0.0f, HardnessEffect);
         }
     }
 }

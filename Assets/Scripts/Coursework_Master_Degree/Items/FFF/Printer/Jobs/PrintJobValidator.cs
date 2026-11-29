@@ -16,9 +16,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
     /// </summary>
     public static class PrintJobValidator
     {
-        public const float WornOutConditionPercent = 0.0f;
-        public const float LowConditionWarningPercent = 20.0f;
-        public const float CriticalPartWarningPercent = 40.0f;
+        public const float WornOutConditionPercent =
+            WearCondition.WornOutPercent;
+        public const float LowConditionWarningPercent =
+            WearCondition.LowPercent;
+        public const float CriticalPartWarningPercent =
+            WearCondition.CriticalPartPercent;
 
         public static PrintJobValidationResult Validate(
             Device device,
@@ -101,20 +104,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                         result.EstimatedSeconds = estimate.Seconds;
                         result.EstimatedFilamentMeters =
                             estimate.FilamentMeters;
-
-                        if (printer.PrintProfile.TryEvaluate(
-                                objectToPrint,
-                                spool.MaterialType,
-                                settings,
-                                1.0f,
-                                out PrintEstimate reference) &&
-                            reference.FilamentMeters > 0.0001f)
-                        {
-                            result.ScaleWorkRatio = Mathf.Max(
-                                0.0001f,
-                                estimate.FilamentMeters /
-                                reference.FilamentMeters);
-                        }
                     }
                     else
                     {
@@ -328,18 +317,18 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                     0.0f,
                     wear.MaxCondition);
 
-                if (wear.IsWornOut || condition <= WornOutConditionPercent)
+                if (wear.IsWornOut || WearCondition.IsWornOut(condition))
                 {
                     result.Errors.Add(
                         $"Worn out: {name} ({locationName}, {condition:0}%).");
                 }
-                else if (condition <= LowConditionWarningPercent)
+                else if (WearCondition.IsLow(condition))
                 {
                     result.Warnings.Add(
                         $"Low condition: {name} ({locationName}, {condition:0}%).");
                 }
                 else if (criticalIndex >= 0 &&
-                    condition <= CriticalPartWarningPercent)
+                    WearCondition.IsCriticalPart(condition))
                 {
                     result.Warnings.Add(
                         $"Critical part condition: {name} " +
@@ -473,7 +462,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 result.Warnings.Add(
                     $"Low filament on the {side} spool: only {remainingMeters:0.0} m left.");
             }
-            else if (condition <= LowConditionWarningPercent)
+            else if (WearCondition.IsLow(condition))
             {
                 result.Warnings.Add(
                     $"Low condition on the {side} spool ({condition:0}%).");
@@ -544,8 +533,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                         wear.CurrentCondition,
                         0.0f,
                         wear.MaxCondition);
-                    float penalty =
-                        (1.0f - condition / 100.0f) * 20.0f;
+                    float penalty = WearCondition.QualityPenalty(condition);
                     partPenalty = Mathf.Max(partPenalty, penalty);
                 }
 

@@ -1,5 +1,6 @@
 using UnityEngine;
 using Coursework_Master_Degree.Items.FFF.Jobs;
+using Coursework_Master_Degree.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.FFF
 {
@@ -20,18 +21,11 @@ namespace Coursework_Master_Degree.Items.FFF
         public float ConsumedFilamentMeters;
 
         /// <summary>
-        /// Size/workload compensation captured when the job starts. Applied
-        /// to time, filament, distance, fan and fumes wear; use wear has its
-        /// own multiplier and hard-stop damage remains fixed.
+        /// Per-job wear context built when the job starts. It carries the
+        /// reference print, the size/settings compression, and the global
+        /// category multipliers.
         /// </summary>
-        public float WearWorkloadMultiplier = 1.0f;
-
-        /// <summary>
-        /// Scale factor for one-use wear (bed and plate). Uses are flat per
-        /// job, so this stores the compressed work factor directly rather
-        /// than the inverse compensation used for time/filament wear.
-        /// </summary>
-        public float WearUseMultiplier = 1.0f;
+        public WearContext WearContext = WearContext.Unscaled;
 
         public int PauseCount;
         public float PauseQualityPenalty;

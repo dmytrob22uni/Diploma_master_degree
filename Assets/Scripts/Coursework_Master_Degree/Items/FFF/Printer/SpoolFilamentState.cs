@@ -2,7 +2,6 @@ using UnityEngine;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Wear;
-using Coursework_Master_Degree.Items.Wear.Delta;
 using Coursework_Master_Degree.ScriptableObjects.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.FFF
@@ -79,13 +78,15 @@ namespace Coursework_Master_Degree.Items.FFF
 
             if (HasFilamentWearLogic)
             {
-                Wear.ApplyWear(new WearDeltaFilament
-                {
-                    FilamentLength = meters,
-                    FilamentLengthSpool = Mathf.Max(
-                        0.001f,
-                        Data.FilamentLengthSpoolMeters),
-                });
+                Wear.ApplyWear(
+                    new WearSample
+                    {
+                        FilamentMeters = meters,
+                        SpoolLengthMeters = Mathf.Max(
+                            0.001f,
+                            Data.FilamentLengthSpoolMeters),
+                    },
+                    WearContext.Unscaled);
             }
             else
             {

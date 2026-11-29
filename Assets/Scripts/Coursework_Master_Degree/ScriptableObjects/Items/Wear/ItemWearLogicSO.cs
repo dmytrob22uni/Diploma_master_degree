@@ -1,37 +1,61 @@
-using System;
 using UnityEngine;
-using NaughtyAttributes;
 using Coursework_Master_Degree.Items.Wear;
-using Coursework_Master_Degree.Items.Wear.Delta;
 
 namespace Coursework_Master_Degree.ScriptableObjects.Items.Wear
 {
+    /// <summary>
+    /// One wear mechanism. The asset no longer stores a raw points/hour or
+    /// points/metre rate; it stores how many reference prints (or uses) the
+    /// part should survive. The derivative only decides how the current job's
+    /// key factors change that reference budget.
+    /// </summary>
     public abstract class ItemWearLogicSO : ScriptableObject
     {
-        // naughty attributes enableif / disableif states
-        private bool NotEnabled => false;
-        private bool Enabled => true;
+        [HideInInspector]
+        public float ExpectedLifetime = 4.0f;
 
-        [TextArea]
-        public string WornOutDescription = "Worn out description TO REPLACE";
+        public abstract WearGroup Group { get; }
 
-        [SerializeField]
-        [EnableIf("NotEnabled")]
-        [Tooltip(
-            "Global multiplier to speed up / slow down items wear all at once.\n" +
-            "Doesn't influence:\n" +
-            "- Uses wear type\n" +
-            "- UsesHardness wear type\n" +
-            "Value is set via code")]
-        private float WearRatio = 1.0f;
+        /// <summary>
+        /// False for consumables such as a filament spool, where condition is
+        /// physical remaining material rather than a reference lifetime.
+        /// </summary>
+        public virtual bool UsesLifetime => true;
 
-        public float CalculateWearByRatio(WearDelta wearDelta)
+        public virtual float CalculateWear(
+            in WearSample sample,
+            in WearContext context)
         {
-            wearDelta.WearRatio = WearRatio;
+            WearContext activeContext = context ?? WearContext.Unscaled;
+            float equivalent = Mathf.Max(
+                0.0f,
+                CalculateEquivalentReferenceUnits(sample, activeContext));
 
-            return CalculateWear(wearDelta);
+            if (!UsesLifetime)
+            {
+                return equivalent * 100.0f *
+                    activeContext.MasterMultiplier;
+            }
+
+            return equivalent /
+                Mathf.Max(0.1f, ExpectedLifetime) *
+                100.0f *
+                activeContext.MasterMultiplier *
+                activeContext.GroupMultiplier(Group);
         }
 
-        public abstract float CalculateWear(WearDelta wearDelta);
+        /// <summary>
+        /// Returns how many reference lifetime units this sample consumes.
+        /// For time/filament/distance/airflow logic one unit is one reference
+        /// print. For use-based logic one unit is one use.
+        /// </summary>
+        protected abstract float CalculateEquivalentReferenceUnits(
+            in WearSample sample,
+            in WearContext context);
+
+        public virtual void OnValidate()
+        {
+            ExpectedLifetime = Mathf.Max(0.1f, ExpectedLifetime);
+        }
     }
 }

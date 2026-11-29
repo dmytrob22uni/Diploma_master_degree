@@ -1,5 +1,5 @@
 using UnityEngine;
-using Coursework_Master_Degree.Items.Wear.Delta;
+using Coursework_Master_Degree.Items.Wear;
 
 namespace Coursework_Master_Degree.ScriptableObjects.Items.Wear
 {
@@ -8,27 +8,34 @@ namespace Coursework_Master_Degree.ScriptableObjects.Items.Wear
     {
         [Min(0.0f)]
         [Tooltip(
-            "Condition percentage points lost per operating hour.\n" +
-            "Good starting point: 100 / expected lifetime in hours")]
-        public float WearPerHour;
-
-        [Min(0.0f)]
-        [Tooltip(
-            "Extra wear at fumesDensity = 1.\n" +
-            "1.0 means maximum fumes doubles the normal wear")]
+            "Extra response at fumesDensity = 1.\n" +
+            "1.0 means maximum fumes doubles the response relative to zero " +
+            "fumes; the reference print sets the actual baseline.")]
         public float FumesEffect = 1.0f;
 
-        public override float CalculateWear(WearDelta wearDelta)
+        public override WearGroup Group => WearGroup.Airflow;
+
+        protected override float CalculateEquivalentReferenceUnits(
+            in WearSample sample,
+            in WearContext context)
         {
-            WearDeltaTimeFumes delta = wearDelta as WearDeltaTimeFumes;
+            float referenceSeconds = Mathf.Max(
+                0.001f,
+                context.Reference.PrintSeconds);
 
-            float hours = Mathf.Max(0.0f, delta.DeltaTime) / 3600.0f;
+            return Mathf.Max(0.0f, sample.PrintingSeconds) /
+                referenceSeconds *
+                context.AirflowScale *
+                ItemWearMathTool.FumesRatio(
+                    sample.FumesDensity,
+                    context.Reference.FumesDensity,
+                    FumesEffect);
+        }
 
-            float fumes = Mathf.Clamp01(delta.FumesDensity);
-
-            float fumesMultiplier = 1.0f + fumes * FumesEffect;
-
-            return WearPerHour * hours * fumesMultiplier * wearDelta.WearRatio;
+        public override void OnValidate()
+        {
+            base.OnValidate();
+            FumesEffect = Mathf.Max(0.0f, FumesEffect);
         }
     }
 }

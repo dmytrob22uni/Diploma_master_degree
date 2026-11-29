@@ -3,20 +3,26 @@ using UnityEngine;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Wear;
-using Coursework_Master_Degree.Items.Wear.Delta;
 using Coursework_Master_Degree.ScriptableObjects.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.FFF
 {
     /// <summary>
     /// Applies simulated wear to every installed printer/enclosure part.
-    /// The delta type is selected from the part's authored wear logic, so a
-    /// part receives the same kind of wear it was designed for.
+    /// The integrator is deliberately generic: it builds one
+    /// <see cref="WearSample"/> per batch and lets each part's authored wear
+    /// logic decide which fields it uses. Adding a new wear mechanism no
+    /// longer requires editing this class.
     /// </summary>
     public sealed class PrinterWearIntegrator
     {
-        private readonly List<ItemWearState> targets =
-            new List<ItemWearState>();
+        private struct Target
+        {
+            public ItemWearState Wear;
+            public bool IsEnclosurePart;
+        }
+
+        private readonly List<Target> targets = new List<Target>();
 
         public void Refresh(Printer printer)
         {
@@ -27,9 +33,11 @@ namespace Coursework_Master_Degree.Items.FFF
                 return;
             }
 
-            AddTargets(printer.Assembly != null
-                ? printer.Assembly.gameObject
-                : null);
+            AddTargets(
+                printer.Assembly != null
+                    ? printer.Assembly.gameObject
+                    : null,
+                false);
 
             if (printer.Environment != null &&
                 printer.Environment.Enclosure != null &&
@@ -37,11 +45,13 @@ namespace Coursework_Master_Degree.Items.FFF
                  printer.Environment.Enclosure.gameObject !=
                  printer.Assembly.gameObject))
             {
-                AddTargets(printer.Environment.Enclosure.gameObject);
+                AddTargets(
+                    printer.Environment.Enclosure.gameObject,
+                    true);
             }
         }
 
-        private void AddTargets(GameObject root)
+        private void AddTargets(GameObject root, bool isEnclosurePart)
         {
             if (root == null)
             {
@@ -57,228 +67,101 @@ namespace Coursework_Master_Degree.Items.FFF
 
                 if (wear == null ||
                     wear.GetComponentInParent<ItemFFFSpoolDataHolder>(true) != null ||
-                    targets.Contains(wear))
+                    Contains(wear))
                 {
                     continue;
                 }
 
-                targets.Add(wear);
+                targets.Add(new Target
+                {
+                    Wear = wear,
+                    IsEnclosurePart = isEnclosurePart,
+                });
             }
         }
 
-        /// <summary>
-        /// Applies user-authored wear for the elapsed active job time.
-        /// Heating/cooling/paused time contributes to thermal wear, while
-        /// distance, fan, and fumes wear only accrue while the printer is
-        /// actually printing.
-        /// </summary>
+        private bool Contains(ItemWearState wear)
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (targets[i].Wear == wear)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void ApplyPrintWear(
             Printer printer,
-            float simulatedSeconds,
-            float printingSeconds,
-            float filamentMeters,
-            float materialHardness,
-            float materialAbrasiveness,
-            float workloadMultiplier)
+            in WearSample sample,
+            WearContext context)
         {
-            if (printer == null || simulatedSeconds <= 0.0f)
+            if (printer == null)
             {
                 return;
             }
 
-            float activePrintingSeconds = Mathf.Clamp(
-                printingSeconds,
-                0.0f,
-                simulatedSeconds);
-            float wearMultiplier = Mathf.Max(
-                0.0f,
-                printer.WearRateMultiplier) *
-                Mathf.Max(0.0f, workloadMultiplier);
-            PrinterTemperatureState temperature = printer.Temperature;
+            WearContext activeContext = context ?? WearContext.Unscaled;
 
             for (int i = 0; i < targets.Count; i++)
             {
-                ItemWearState wear = targets[i];
+                Target target = targets[i];
 
-                if (wear == null || wear.IsWornOut)
+                if (target.Wear == null || target.Wear.IsWornOut)
                 {
                     continue;
                 }
 
-                ItemWearLogicSO logic = wear.ItemWearLogicSO;
-
-                if (logic is ItemWearLogicFilamentTemperatureAbrasivenessSO)
-                {
-                    if (filamentMeters <= 0.0f)
-                    {
-                        continue;
-                    }
-
-                    wear.ApplyWear(
-                        new WearDeltaFilamentTemperatureAbrasiveness
-                        {
-                            FilamentLength = filamentMeters,
-                            Temperature = temperature.Nozzle,
-                            MaterialAbrasiveness = materialAbrasiveness,
-                        },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicTimeTemperatureSO
-                    timeTemperatureLogic)
-                {
-                    wear.ApplyWear(
-                        new WearDeltaTimeTemperature
-                        {
-                            DeltaTime = simulatedSeconds,
-                            Temperature = PartTemperature(
-                                wear,
-                                timeTemperatureLogic.TemperatureSource,
-                                temperature),
-                        },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicDistanceTemperatureSO)
-                {
-                    if (activePrintingSeconds <= 0.0f)
-                    {
-                        continue;
-                    }
-
-                    wear.ApplyWear(
-                        new WearDeltaDistanceTemperature
-                        {
-                            DistanceTravelled = activePrintingSeconds *
-                                Mathf.Max(
-                                    0.0f,
-                                    printer.AxisTravelMetersPerSecond),
-                            Temperature = temperature.Chamber,
-                        },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicTimeRpmSO)
-                {
-                    if (activePrintingSeconds <= 0.0f)
-                    {
-                        continue;
-                    }
-
-                    wear.ApplyWear(
-                        new WearDeltaTimeRPM
-                        {
-                            DeltaTime = activePrintingSeconds,
-                            RPM = Mathf.Max(0.0f, printer.FanRPM),
-                        },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicTimeFumesSO)
-                {
-                    if (activePrintingSeconds <= 0.0f)
-                    {
-                        continue;
-                    }
-
-                    wear.ApplyWear(
-                        new WearDeltaTimeFumes
-                        {
-                            DeltaTime = activePrintingSeconds,
-                            FumesDensity = Mathf.Max(
-                                0.0f,
-                                printer.FumesDensity),
-                        },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicTimeSO)
-                {
-                    wear.ApplyWear(
-                        new WearDeltaTime
-                        {
-                            DeltaTime = simulatedSeconds,
-                        },
-                        wearMultiplier);
-                }
+                WearSample targetSample = sample;
+                targetSample.IsEnclosurePart = target.IsEnclosurePart;
+                target.Wear.ApplyWear(targetSample, activeContext);
             }
         }
 
         public void ApplyCompletedPrintUse(
             Printer printer,
-            float materialHardness,
-            float useMultiplier)
+            in WearSample sample,
+            WearContext context)
         {
-            if (printer == null)
-            {
-                return;
-            }
-
-            float wearMultiplier = Mathf.Max(
-                0.0f,
-                printer.WearRateMultiplier) *
-                Mathf.Max(0.0f, useMultiplier);
-
-            for (int i = 0; i < targets.Count; i++)
-            {
-                ItemWearState wear = targets[i];
-
-                if (wear == null || wear.IsWornOut)
-                {
-                    continue;
-                }
-
-                ItemWearLogicSO logic = wear.ItemWearLogicSO;
-
-                if (logic is ItemWearLogicUsesSO)
-                {
-                    wear.ApplyWear(
-                        new WearDeltaUses { Uses = 1.0f },
-                        wearMultiplier);
-                }
-                else if (logic is ItemWearLogicUsesHardnessSO)
-                {
-                    wear.ApplyWear(
-                        new WearDeltaUsesHardness
-                        {
-                            Uses = 1.0f,
-                            MaterialHardness = Mathf.Clamp01(
-                                materialHardness),
-                        },
-                        wearMultiplier);
-                }
-            }
+            ApplyPrintWear(printer, sample, context);
         }
 
         public void ApplyHardStopPenalty(
             Printer printer,
-            float nozzleBase,
-            float nozzleScale,
-            float heaterBase,
-            float heaterScale,
-            float bedBase,
-            float bedScale)
+            WearTuningSO tuning)
         {
             if (printer == null)
             {
                 return;
             }
 
+            WearTuningSO activeTuning = tuning ?? WearTuningSO.Default;
             PrinterTemperatureState temperature = printer.Temperature;
-            float wearMultiplier = Mathf.Max(
+            float multiplier = Mathf.Max(
                 0.0f,
-                printer.WearRateMultiplier);
+                activeTuning.MasterMultiplier) *
+                Mathf.Max(0.0f, activeTuning.HardStopMultiplier);
 
             ApplyConditionLoss(
                 printer.NozzleWearLocation,
-                (nozzleBase +
-                 nozzleScale * temperature.NormalizedNozzleTemperature) *
-                wearMultiplier);
+                (activeTuning.HardStopNozzleBase +
+                 activeTuning.HardStopNozzleScale *
+                 temperature.NormalizedNozzleTemperature) *
+                multiplier);
 
             ApplyConditionLoss(
                 printer.HeaterWearLocation,
-                (heaterBase +
-                 heaterScale * temperature.NormalizedNozzleTemperature) *
-                wearMultiplier);
+                (activeTuning.HardStopHeaterBase +
+                 activeTuning.HardStopHeaterScale *
+                 temperature.NormalizedNozzleTemperature) *
+                multiplier);
 
-            float bedLoss = (bedBase +
-                bedScale * temperature.NormalizedBedTemperature) *
-                wearMultiplier;
+            float bedLoss = (activeTuning.HardStopBedBase +
+                activeTuning.HardStopBedScale *
+                temperature.NormalizedBedTemperature) *
+                multiplier;
 
             ApplyConditionLoss(printer.PrintBedWearLocation, bedLoss);
             ApplyConditionLoss(printer.PrintPlateLocation, bedLoss);
@@ -302,26 +185,6 @@ namespace Coursework_Master_Degree.Items.FFF
             for (int i = 0; i < states.Length; i++)
             {
                 states[i]?.ApplyConditionLoss(amount);
-            }
-        }
-
-        private static float PartTemperature(
-            ItemWearState wear,
-            WearTemperatureSource source,
-            PrinterTemperatureState temperature)
-        {
-            switch (source)
-            {
-                case WearTemperatureSource.Nozzle:
-                    return temperature.Nozzle;
-                case WearTemperatureSource.Bed:
-                    return temperature.Bed;
-                case WearTemperatureSource.Chamber:
-                    return temperature.Chamber;
-                default:
-                    return wear.GetComponentInParent<PrinterEnclosure>() != null
-                        ? temperature.Chamber
-                        : temperature.Bed;
             }
         }
     }

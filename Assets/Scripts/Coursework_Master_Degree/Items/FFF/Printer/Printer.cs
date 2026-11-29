@@ -6,6 +6,7 @@ using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Wear;
+using Coursework_Master_Degree.ScriptableObjects.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.FFF
 {
@@ -149,28 +150,11 @@ namespace Coursework_Master_Degree.Items.FFF
         public float FumesDensity = 1.0f;
 
         [Header("Wear tuning")]
-        [Min(0.0f)]
         [Tooltip(
-            "Global multiplier for printer and enclosure part wear. " +
-            "Values above 1 wear faster; 1 is the calibrated rate. " +
-            "Spool filament consumption is not scaled.")]
-        public float WearRateMultiplier = 1.0f;
-
-        [Range(0.0f, 1.0f)]
-        [Tooltip(
-            "Compresses size-driven wear. 1 = full physical work scaling; " +
-            "0 = size-independent per-job wear. The default keeps a " +
-            "maximum-volume print around two medium-print lifetimes for " +
-            "parts calibrated at three prints.")]
-        public float WearWorkloadExponent = 0.15f;
-
-        [Header("Hard-stop condition loss")]
-        [Min(0.0f)] public float HardStopNozzleBase = 3.0f;
-        [Min(0.0f)] public float HardStopNozzleScale = 7.0f;
-        [Min(0.0f)] public float HardStopHeaterBase = 1.5f;
-        [Min(0.0f)] public float HardStopHeaterScale = 3.5f;
-        [Min(0.0f)] public float HardStopBedBase = 0.5f;
-        [Min(0.0f)] public float HardStopBedScale = 1.5f;
+            "Global wear calibration asset. Defines the reference print, " +
+            "the size/settings influence and the optional category " +
+            "multipliers. Per-part lifetimes live on each wear logic asset.")]
+        public WearTuningSO WearTuning;
 
         [Header("Calibration")]
         [Min(2)]
@@ -1448,12 +1432,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
             wearIntegrator.ApplyHardStopPenalty(
                 this,
-                HardStopNozzleBase,
-                HardStopNozzleScale,
-                HardStopHeaterBase,
-                HardStopHeaterScale,
-                HardStopBedBase,
-                HardStopBedScale);
+                ResolveWearTuning());
 
             BeginHomeMove();
             SetState(PrinterOperationalState.Cooling);
@@ -1785,12 +1764,10 @@ namespace Coursework_Master_Degree.Items.FFF
             }
 
             activeJob = new PrinterJob(PendingJob);
-            CalculateWearWorkloadMultipliers(
-                activeJob.Request,
-                out float workloadMultiplier,
-                out float useMultiplier);
-            activeJob.WearWorkloadMultiplier = workloadMultiplier;
-            activeJob.WearUseMultiplier = useMultiplier;
+            activeJob.WearContext = ResolveWearTuning().CreateContext(
+                activeJob.Request.EstimatedSeconds,
+                activeJob.Request.EstimatedFilamentMeters,
+                AxisTravelMetersPerSecond);
             PendingJob = null;
             completedJob = null;
             partialJob = null;
@@ -1828,23 +1805,9 @@ namespace Coursework_Master_Degree.Items.FFF
             SetState(PrinterOperationalState.Preheating);
         }
 
-        private void CalculateWearWorkloadMultipliers(
-            PrintJobRequest request,
-            out float workloadMultiplier,
-            out float useMultiplier)
+        private WearTuningSO ResolveWearTuning()
         {
-            workloadMultiplier = 1.0f;
-            useMultiplier = 1.0f;
-
-            if (request == null)
-            {
-                return;
-            }
-
-            float ratio = Mathf.Max(0.0001f, request.ScaleWorkRatio);
-            float exponent = Mathf.Clamp01(WearWorkloadExponent);
-            workloadMultiplier = Mathf.Pow(ratio, exponent - 1.0f);
-            useMultiplier = Mathf.Pow(ratio, exponent);
+            return WearTuning != null ? WearTuning : WearTuningSO.Default;
         }
 
         private void SetTargetsFromJob()
@@ -2322,18 +2285,27 @@ namespace Coursework_Master_Degree.Items.FFF
                 ? ActiveSpool.Data.MaterialAbrasiveness
                 : 0.0f;
 
-            float workloadMultiplier = activeJob != null
-                ? activeJob.WearWorkloadMultiplier
-                : 1.0f;
+            WearSample sample = new WearSample
+            {
+                DeltaTime = wearTimeAccumulator,
+                PrintingSeconds = wearPrintingTimeAccumulator,
+                FilamentMeters = wearFilamentAccumulator,
+                AxisKilometers = wearPrintingTimeAccumulator *
+                    Mathf.Max(0.0f, AxisTravelMetersPerSecond) / 1000.0f,
+                NozzleTemperature = Temperature.Nozzle,
+                BedTemperature = Temperature.Bed,
+                ChamberTemperature = Temperature.Chamber,
+                MaterialHardness = hardness,
+                MaterialAbrasiveness = abrasiveness,
+                FanRPM = Mathf.Max(0.0f, FanRPM),
+                FumesDensity = Mathf.Max(0.0f, FumesDensity),
+            };
 
-            wearIntegrator.ApplyPrintWear(
-                this,
-                wearTimeAccumulator,
-                wearPrintingTimeAccumulator,
-                wearFilamentAccumulator,
-                hardness,
-                abrasiveness,
-                workloadMultiplier);
+            WearContext context = activeJob != null
+                ? activeJob.WearContext
+                : WearContext.Unscaled;
+
+            wearIntegrator.ApplyPrintWear(this, sample, context);
 
             wearTimeAccumulator = 0.0f;
             wearPrintingTimeAccumulator = 0.0f;
@@ -2359,10 +2331,22 @@ namespace Coursework_Master_Degree.Items.FFF
                 return;
             }
 
+            WearSample sample = new WearSample
+            {
+                CompletedUses = 1.0f,
+                MaterialHardness = ActiveSpool.Data.MaterialHardness,
+                MaterialAbrasiveness = ActiveSpool.Data.MaterialAbrasiveness,
+                NozzleTemperature = Temperature.Nozzle,
+                BedTemperature = Temperature.Bed,
+                ChamberTemperature = Temperature.Chamber,
+                FanRPM = Mathf.Max(0.0f, FanRPM),
+                FumesDensity = Mathf.Max(0.0f, FumesDensity),
+            };
+
             wearIntegrator.ApplyCompletedPrintUse(
                 this,
-                ActiveSpool.Data.MaterialHardness,
-                activeJob.WearUseMultiplier);
+                sample,
+                activeJob.WearContext);
         }
 
         private void CompletePrint()

@@ -22,12 +22,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float EstimatedSeconds;
         public float EstimatedFilamentMeters;
 
-        /// <summary>
-        /// Filament at the actual placement scale divided by filament at
-        /// scale 1. Used by wear workload compensation.
-        /// </summary>
-        public float ScaleWorkRatio = 1.0f;
-
         /// <summary>Display estimate with the printer's current enclosure state.</summary>
         public float EstimatedQualityMin;
         public float EstimatedQualityMax;

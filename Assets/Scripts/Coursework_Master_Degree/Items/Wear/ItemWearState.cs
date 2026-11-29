@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using NaughtyAttributes;
-using Coursework_Master_Degree.Items.Wear.Delta;
 using Coursework_Master_Degree.ScriptableObjects.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.Wear
@@ -98,16 +97,15 @@ namespace Coursework_Master_Degree.Items.Wear
         }
 
         public void ApplyWear(
-            WearDelta wearDelta,
-            float externalMultiplier = 1.0f)
+            in WearSample sample,
+            WearContext context)
         {
             if (isWornOut || ItemWearLogicSO == null)
             {
                 return;
             }
 
-            float amount = ItemWearLogicSO.CalculateWearByRatio(wearDelta) *
-                Mathf.Max(0.0f, externalMultiplier);
+            float amount = ItemWearLogicSO.CalculateWear(sample, context);
             ApplyConditionLoss(amount);
         }
 

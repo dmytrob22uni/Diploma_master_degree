@@ -17,7 +17,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             float layerHeightMillimeters,
             float estimatedSeconds,
             float estimatedFilamentMeters,
-            float scaleWorkRatio,
             float qualityMin,
             float qualityMax,
             float qualityCap,
@@ -31,7 +30,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             LayerHeightMillimeters = layerHeightMillimeters;
             EstimatedSeconds = estimatedSeconds;
             EstimatedFilamentMeters = estimatedFilamentMeters;
-            ScaleWorkRatio = scaleWorkRatio;
             QualityMin = qualityMin;
             QualityMax = qualityMax;
             QualityCap = qualityCap;
@@ -52,13 +50,6 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float EstimatedSeconds { get; }
 
         public float EstimatedFilamentMeters { get; }
-
-        /// <summary>
-        /// Filament at the actual placement scale divided by filament at
-        /// scale 1. Captured when the job is validated, so wear does not need
-        /// to re-read print data when the job starts.
-        /// </summary>
-        public float ScaleWorkRatio { get; }
 
         /// <summary>Base raw quality without the enclosure contribution.</summary>
         public float QualityMin { get; }

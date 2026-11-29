@@ -34,10 +34,12 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         [Header("Sell Rules")]
         [Range(0.0f, 100.0f)]
         [Tooltip("Item condition at which it is still sold with income")]
-        public float WearLevelThresholdPercent = 70.0f;
+        public float WearLevelThresholdPercent =
+            WearCondition.SellItemPercent;
         [Range(0.0f, 100.0f)]
         [Tooltip("Installed part condition below which the assembly loses income")]
-        public float PartWearLevelThresholdPercent = 20.0f;
+        public float PartWearLevelThresholdPercent =
+            WearCondition.SellPartPercent;
         [Min(1)]
         [Tooltip("Number of worn installed parts needed to lose income")]
         public int WornPartsCountThreshold = 1;

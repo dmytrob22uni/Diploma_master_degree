@@ -226,7 +226,8 @@ namespace Coursework_Master_Degree.Game.Helper
         {
             float wearLevelPercent = DefaultWearLevelPercent;
 
-            ItemWearState partWearState = part.GetComponent<ItemWearState>();
+            ItemWearState partWearState =
+                part.GetComponentInChildren<ItemWearState>(true);
             if (partWearState != null)
             {
                 wearLevelPercent = partWearState.CurrentCondition;

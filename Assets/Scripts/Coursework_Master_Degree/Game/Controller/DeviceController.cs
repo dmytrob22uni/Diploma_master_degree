@@ -363,7 +363,6 @@ namespace Coursework_Master_Degree.Game.Controller
                 result.LayerHeightMillimeters,
                 result.EstimatedSeconds,
                 result.EstimatedFilamentMeters,
-                result.ScaleWorkRatio,
                 result.QualityMinBase,
                 result.QualityMaxBase,
                 result.QualityCap,
