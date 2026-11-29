@@ -8,3 +8,4 @@ This diploma work aims to minimally reproduce 3D-printing factory with all its o
 
 - [Architecture decisions](Docs/Architecture/README.md)
 - [Print estimate architecture](Docs/Manufacturing/print_estimate_architecture.md)
+- [Wear architecture](Docs/Manufacturing/wear_architecture.md)

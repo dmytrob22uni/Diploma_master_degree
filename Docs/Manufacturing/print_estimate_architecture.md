@@ -386,17 +386,15 @@ invalid profile rather than silently dropping cells.
    `printer.PrintProfile.TryEvaluate(meta, material, settings, scale, out estimate)`.
 5. If the cell is missing, the validator adds a hard error and the panel
    renders `—`.
-6. The validator computes `ScaleWorkRatio`:
-   `filament(material, settings, actualScale) / filament(material, settings, 1)`.
-7. The validator computes quality from `estimate.SupportsRequired` and the
+6. The validator computes quality from `estimate.SupportsRequired` and the
    existing game quality rules.
-8. `DeviceJobPanel` displays the validator result. It does not call a separate
+7. `DeviceJobPanel` displays the validator result. It does not call a separate
    estimator.
-9. `PrintJobRequest` stores `PrintSettings`, the resolved layer height, the
-   material, the estimates and `ScaleWorkRatio`.
-10. `Printer` uses `ScaleWorkRatio` for wear workload. It does not read print
-    profiles.
-11. `PrintedObjectPresenter` uses the request's resolved layer height.
+8. `PrintJobRequest` stores `PrintSettings`, the resolved layer height, the
+   material and the estimates.
+9. `Printer` builds a `WearContext` from the estimates and `WearTuningSO`. It
+   does not read print profiles during wear.
+10. `PrintedObjectPresenter` uses the request's resolved layer height.
 
 ## Bake pipeline
 
@@ -593,15 +591,13 @@ G-code. Those belong to `bake.py`.
 - It consumes `SupportsRequired` from the baked estimate.
 - Layer/speed quality deltas, support marks, hardware penalty, enclosure bonus
   and pause penalty stay as authored game rules.
-- Wear workload uses the baked filament ratio, not an analytic shell/volume
-  rule:
-
-```text
-ScaleWorkRatio = filament(material, settings, scale)
-               / filament(material, settings, 1)
-```
-
-`Printer` applies `WearWorkloadExponent` to that ratio as before.
+- Wear uses the baked estimate directly for its reference print. Part assets
+  author `ExpectedLifetime` in reference prints; `WearTuningSO` holds the
+  reference job and `WearWorkInfluence`. See
+  [`wear_architecture.md`](wear_architecture.md).
+- The old `ScaleWorkRatio`/`WearWorkloadExponent` pipeline was removed: one
+  filament ratio could not serve time, filament, distance, fan/fume and use
+  drivers that scale differently.
 
 ## Adding content
 
@@ -727,7 +723,8 @@ Assets/SOs/Printing/Printers/<printer>/<printer>.printprofile
 - [ ] No spool or unknown material shows `—` and a warning.
 - [ ] Missing matrix cell shows `—` and blocks start.
 - [ ] `SupportsRequired` drives the warning and quality cap.
-- [ ] Wear workload uses the baked filament ratio.
+- [ ] Wear calibration uses the reference print and tool described in
+      [`wear_architecture.md`](wear_architecture.md).
 - [ ] Editor tool exports non-readable FBX meshes correctly.
 - [ ] Generated profiles import and validate.
 - [ ] Bake cache skips unchanged cells.
