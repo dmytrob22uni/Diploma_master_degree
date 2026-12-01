@@ -3,24 +3,36 @@ using UnityEngine;
 namespace Coursework_Master_Degree.Items.FFF.Jobs
 {
     /// <summary>
-    /// One baked estimate. Seconds and filament metres are already resolved
-    /// for the selected material, settings and placement scale.
+    /// One baked estimate. Seconds, filament metres and toolpath metres are
+    /// already resolved for the selected material, settings and scale.
     /// </summary>
     public readonly struct PrintEstimate
     {
         public readonly float Seconds;
         public readonly float FilamentMeters;
+        public readonly float ToolpathMeters;
         public readonly bool SupportsRequired;
 
         public PrintEstimate(
             float seconds,
             float filamentMeters,
+            float toolpathMeters,
             bool supportsRequired)
         {
             Seconds = seconds;
             FilamentMeters = filamentMeters;
+            ToolpathMeters = toolpathMeters;
             SupportsRequired = supportsRequired;
         }
+
+        /// <summary>
+        /// Actual average print-space head speed for the baked cell. This is
+        /// the value the visual head path should use when available.
+        /// </summary>
+        public float AverageHeadSpeedMetersPerSecond =>
+            Seconds > 0.0001f
+                ? ToolpathMeters / Seconds
+                : 0.0f;
     }
 
     /// <summary>

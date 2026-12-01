@@ -13,7 +13,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
     /// </summary>
     public sealed class PrinterPrintProfileSO : ScriptableObject
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         [SerializeField] private int schemaVersion;
         [SerializeField] private string profileId;
@@ -124,7 +124,8 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             int baseIndex = settings.Index * scaleCount;
 
             if (!HasRange(materialEstimate.Seconds, baseIndex, scaleCount) ||
-                !HasRange(materialEstimate.FilamentMeters, baseIndex, scaleCount))
+                !HasRange(materialEstimate.FilamentMeters, baseIndex, scaleCount) ||
+                !HasRange(materialEstimate.ToolpathMeters, baseIndex, scaleCount))
             {
                 return false;
             }
@@ -142,7 +143,14 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                     baseIndex,
                     scaleCount,
                     uniformScale,
-                    out float filamentMeters))
+                    out float filamentMeters) ||
+                !PrintEstimateScale.TrySample(
+                    scalePoints,
+                    materialEstimate.ToolpathMeters,
+                    baseIndex,
+                    scaleCount,
+                    uniformScale,
+                    out float toolpathMeters))
             {
                 return false;
             }
@@ -150,6 +158,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             estimate = new PrintEstimate(
                 seconds,
                 filamentMeters,
+                toolpathMeters,
                 objectEstimate.SupportsRequired);
 
             return true;
@@ -319,5 +328,11 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 
         /// <summary>54 permutations × scale sample count.</summary>
         public float[] FilamentMeters = Array.Empty<float>();
+
+        /// <summary>
+        /// XYZ distance travelled by the object print moves, in metres.
+        /// Runtime average head speed = ToolpathMeters / Seconds.
+        /// </summary>
+        public float[] ToolpathMeters = Array.Empty<float>();
     }
 }

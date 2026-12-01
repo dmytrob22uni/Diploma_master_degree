@@ -78,10 +78,16 @@ PRINT_BAKE_WORK_DIR=/tmp/bunny-bake \
 Validation methods:
 
 ```text
+PrintBakeBatch.ExportReferenceObject   # one configured reference object
 PrintBakeBatch.ValidateProfiles
 PrintBakeBatch.SmokeTest
+PrintBakeBatch.ValidateSpeedOrdering
 PrintBakeBatch.SmokeTestAll
 ```
+
+`SmokeTestAll` now checks every baked cell, the printer prefab/profile, and
+Slow/Normal/Fast ordering. `ExportReferenceObject` reads
+`PRINT_BAKE_OBJECT_ID` and `PRINT_BAKE_WORK_DIR` when set.
 
 ### From the terminal
 
@@ -118,13 +124,20 @@ python3 Tools/Manufacturing/print-bake/generate_profiles.py --force
 ```
 
 The generated files live in `profiles/prusa_mk4s/` and are committed. They
-define the actual Slow/Normal/Fast profiles and the TPU overrides. Do not
-reintroduce runtime speed multipliers; change the INIs and regenerate if the
-game balance needs different speeds.
+define the actual Slow/Normal/Fast profiles, the TPU overrides and the
+estimate-only ABS cooling/acceleration overrides. Each baked cell stores
+seconds, filament metres and toolpath metres; the runtime derives the visual
+head's average speed from the last two. Do not reintroduce runtime speed
+multipliers; change the INIs and regenerate if the game balance needs
+different speeds.
 
-The generator also sets `autoemit_temperature_commands = 0` and a minimal
-start/end G-code. The game simulates preheat and cooling separately; the
-estimate must cover the object print phase, not the vendor startup sequence.
+The generator also sets `autoemit_temperature_commands = 0`, a minimal
+start/end G-code, disables arc fitting for deterministic toolpath length, and
+removes the vendor per-layer `M201` schedule. Fast raises the machine
+acceleration limits to match its 6000 mm/s² profile. ABS uses estimate-only
+cooling thresholds so Slow/Normal/Fast do not collapse to the same print time.
+The game simulates preheat and cooling separately; the estimate must cover the
+object print phase, not the vendor startup sequence.
 
 The existing full bunny profile is the fixed reference. Do not regenerate the
 bunny matrix when only new objects are being calibrated; calibrated mode

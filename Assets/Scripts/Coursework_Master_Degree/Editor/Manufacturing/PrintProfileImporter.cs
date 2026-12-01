@@ -18,7 +18,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
     /// the runtime PrinterPrintProfileSO. The JSON is the reviewable source;
     /// the imported profile is generated data and must not be hand-edited.
     /// </summary>
-    [ScriptedImporter(1, "printprofile")]
+    [ScriptedImporter(2, "printprofile")]
     public sealed class PrintProfileImporter : ScriptedImporter
     {
         private const int PermutationCount = 54;
@@ -63,6 +63,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             public string supports;
             public float[] seconds;
             public float[] filamentMeters;
+            public float[] toolpathMeters;
         }
 
         public override void OnImportAsset(AssetImportContext ctx)
@@ -360,6 +361,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         Material = material,
                         Seconds = new float[PermutationCount * scaleCount],
                         FilamentMeters =
+                            new float[PermutationCount * scaleCount],
+                        ToolpathMeters =
                             new float[PermutationCount * scaleCount]
                     };
 
@@ -448,12 +451,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             if (dto.seconds == null ||
                 dto.seconds.Length != scaleCount ||
                 dto.filamentMeters == null ||
-                dto.filamentMeters.Length != scaleCount)
+                dto.filamentMeters.Length != scaleCount ||
+                dto.toolpathMeters == null ||
+                dto.toolpathMeters.Length != scaleCount)
             {
                 errors.Add(
                     $"Object '{objectId}' material '{materialName}' entry " +
                     $"{dto.layer}/{dto.speed}/{dto.infill}/{dto.supports} " +
-                    $"must have {scaleCount} scale values.");
+                    $"must have {scaleCount} scale values (seconds, " +
+                    $"filamentMeters, toolpathMeters).");
                 return;
             }
 
@@ -471,8 +477,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             {
                 float seconds = dto.seconds[i];
                 float meters = dto.filamentMeters[i];
+                float toolpathMeters = dto.toolpathMeters[i];
 
-                if (seconds <= 0.0f || meters <= 0.0f)
+                if (seconds <= 0.0f ||
+                    meters <= 0.0f ||
+                    toolpathMeters <= 0.0f)
                 {
                     errors.Add(
                         $"Object '{objectId}' material '{materialName}' " +
@@ -484,6 +493,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
                 target.Seconds[baseIndex + i] = seconds;
                 target.FilamentMeters[baseIndex + i] = meters;
+                target.ToolpathMeters[baseIndex + i] = toolpathMeters;
             }
         }
 

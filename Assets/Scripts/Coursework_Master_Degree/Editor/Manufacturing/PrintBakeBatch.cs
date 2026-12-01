@@ -50,6 +50,55 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 $"{workDirectory}.\nManifest: {manifestPath}");
         }
 
+        /// <summary>
+        /// Exports only the configured reference object. Use
+        /// PRINT_BAKE_OBJECT_ID to override the id and
+        /// PRINT_BAKE_WORK_DIR to choose the output directory.
+        /// </summary>
+        public static void ExportReferenceObject()
+        {
+            string objectId = Environment.GetEnvironmentVariable(
+                "PRINT_BAKE_OBJECT_ID");
+
+            if (string.IsNullOrWhiteSpace(objectId))
+            {
+                objectId = "object_to_print_stanford_bunny";
+            }
+
+            List<ObjectToPrintMetaSO> metas = FindMetas();
+            metas.RemoveAll(meta => meta.Id != objectId);
+
+            if (metas.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Reference object '{objectId}' has no printable meta.");
+            }
+
+            string workDirectory = Environment.GetEnvironmentVariable(
+                "PRINT_BAKE_WORK_DIR");
+
+            if (string.IsNullOrWhiteSpace(workDirectory))
+            {
+                workDirectory = Path.Combine(
+                    Path.GetTempPath(),
+                    "DiplomaPrintBake",
+                    "reference");
+            }
+
+            PrintBakeManifest manifest = PrintModelExporter.Export(
+                metas,
+                workDirectory);
+
+            string manifestPath = Path.Combine(
+                workDirectory,
+                "manifest.json");
+            PrintModelExporter.WriteManifest(manifest, manifestPath);
+
+            Debug.Log(
+                $"[PrintBakeBatch] Exported reference {objectId} to " +
+                $"{workDirectory}. Manifest: {manifestPath}");
+        }
+
         public static void ValidateProfiles()
         {
             string[] guids = AssetDatabase.FindAssets(
@@ -225,7 +274,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                                                     profile.ScalePoints[s],
                                                     out PrintEstimate estimate) ||
                                                 estimate.Seconds <= 0.0f ||
-                                                estimate.FilamentMeters <= 0.0f)
+                                                estimate.FilamentMeters <= 0.0f ||
+                                                estimate.ToolpathMeters <= 0.0f)
                                             {
                                                 failed++;
                                                 Debug.LogError(
@@ -276,6 +326,191 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             SmokeTestConfig();
             SmokeTest();
             SmokeTestPrinter();
+            ValidateSpeedOrdering();
+        }
+
+        /// <summary>
+        /// Flags baked cells where the SPEED presets do not produce the
+        /// expected ordering: Slow should be slower than Normal, and Fast
+        /// should be meaningfully faster than Normal. This is an authoring
+        /// check, not a runtime rule.
+        /// </summary>
+        public static void ValidateSpeedOrdering()
+        {
+            string[] profileGuids = AssetDatabase.FindAssets(
+                "t:PrinterPrintProfileSO");
+
+            if (profileGuids.Length == 0)
+            {
+                Debug.LogError(
+                    "[PrintBakeBatch] No print profiles found for speed " +
+                    "ordering validation.");
+                return;
+            }
+
+            int slowAnomalies = 0;
+            int fastAnomalies = 0;
+            int checkedCells = 0;
+
+            for (int p = 0; p < profileGuids.Length; p++)
+            {
+                string profilePath =
+                    AssetDatabase.GUIDToAssetPath(profileGuids[p]);
+                PrinterPrintProfileSO profile =
+                    AssetDatabase.LoadAssetAtPath<PrinterPrintProfileSO>(
+                        profilePath);
+
+                if (profile == null || !profile.IsValid)
+                {
+                    continue;
+                }
+
+                for (int o = 0; o < profile.Objects.Count; o++)
+                {
+                    ObjectPrintEstimate obj = profile.Objects[o];
+
+                    if (obj?.Meta == null || obj.Materials == null)
+                    {
+                        continue;
+                    }
+
+                    for (int m = 0; m < obj.Materials.Length; m++)
+                    {
+                        MaterialPrintEstimate material = obj.Materials[m];
+
+                        if (material == null)
+                        {
+                            continue;
+                        }
+
+                        for (int layer = 0; layer < 3; layer++)
+                        {
+                            for (int infill = 0; infill < 3; infill++)
+                            {
+                                for (int supports = 0; supports < 2; supports++)
+                                {
+                                    for (int s = 0;
+                                        s < profile.ScalePoints.Count;
+                                        s++)
+                                    {
+                                        float scale = profile.ScalePoints[s];
+
+                                        if (!TrySpeedEstimate(
+                                                profile,
+                                                obj,
+                                                material,
+                                                (LayerHeightPreset)layer,
+                                                PrintSpeedPreset.Slow,
+                                                (InfillPattern)infill,
+                                                (SupportsMode)supports,
+                                                scale,
+                                                out PrintEstimate slow) ||
+                                            !TrySpeedEstimate(
+                                                profile,
+                                                obj,
+                                                material,
+                                                (LayerHeightPreset)layer,
+                                                PrintSpeedPreset.Normal,
+                                                (InfillPattern)infill,
+                                                (SupportsMode)supports,
+                                                scale,
+                                                out PrintEstimate normal) ||
+                                            !TrySpeedEstimate(
+                                                profile,
+                                                obj,
+                                                material,
+                                                (LayerHeightPreset)layer,
+                                                PrintSpeedPreset.Fast,
+                                                (InfillPattern)infill,
+                                                (SupportsMode)supports,
+                                                scale,
+                                                out PrintEstimate fast))
+                                        {
+                                            continue;
+                                        }
+
+                                        checkedCells++;
+
+                                        // Small objects are dominated by
+                                        // fixed travel/overhead, so require a
+                                        // meaningful inversion rather than a
+                                        // few percent of slicer noise at
+                                        // scale 0.25.
+                                        if (slow.Seconds <
+                                            normal.Seconds * 0.98f)
+                                        {
+                                            slowAnomalies++;
+                                            Debug.LogWarning(
+                                                $"[PrintBakeBatch] Slow is " +
+                                                $"not slower: {profile.ProfileId}/" +
+                                                $"{obj.ObjectId}/" +
+                                                $"{material.Material}/" +
+                                                $"{(LayerHeightPreset)layer}/" +
+                                                $"{(InfillPattern)infill}/" +
+                                                $"{(SupportsMode)supports}/" +
+                                                $"scale {scale:0.###} " +
+                                                $"(slow {slow.Seconds:0}s, " +
+                                                $"normal {normal.Seconds:0}s).",
+                                                profile);
+                                        }
+
+                                        if (fast.Seconds >=
+                                            normal.Seconds * 0.995f)
+                                        {
+                                            fastAnomalies++;
+                                            Debug.LogWarning(
+                                                $"[PrintBakeBatch] Fast is " +
+                                                $"not faster: " +
+                                                $"{profile.ProfileId}/" +
+                                                $"{obj.ObjectId}/" +
+                                                $"{material.Material}/" +
+                                                $"{(LayerHeightPreset)layer}/" +
+                                                $"{(InfillPattern)infill}/" +
+                                                $"{(SupportsMode)supports}/" +
+                                                $"scale {scale:0.###} " +
+                                                $"(normal {normal.Seconds:0}s, " +
+                                                $"fast {fast.Seconds:0}s).",
+                                                profile);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Debug.Log(
+                $"[PrintBakeBatch] Speed ordering check: {checkedCells} " +
+                $"cells, {slowAnomalies} Slow anomaly(s), " +
+                $"{fastAnomalies} Fast anomaly(s).");
+        }
+
+        private static bool TrySpeedEstimate(
+            PrinterPrintProfileSO profile,
+            ObjectPrintEstimate obj,
+            MaterialPrintEstimate material,
+            LayerHeightPreset layer,
+            PrintSpeedPreset speed,
+            InfillPattern infill,
+            SupportsMode supports,
+            float scale,
+            out PrintEstimate estimate)
+        {
+            PrintSettings settings = new PrintSettings
+            {
+                Layer = layer,
+                Speed = speed,
+                Infill = infill,
+                Supports = supports
+            };
+
+            return profile.TryEvaluate(
+                obj.Meta,
+                material.Material,
+                settings,
+                scale,
+                out estimate);
         }
 
         public static void SmokeTestConfig()
