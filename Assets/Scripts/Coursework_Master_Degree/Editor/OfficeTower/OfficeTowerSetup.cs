@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.ScriptableObjects.Items.Types;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -37,9 +38,34 @@ namespace Coursework_Master_Degree.Editor
         private const string TexturedPrefabPath = PrefabRoot + "/office_tower_textured.prefab";
         private const string MainScenePath = "Assets/Scenes/MainScene.unity";
         private const string PlayableScenePath = "Assets/Scenes/OfficeTowerScene.unity";
+        private const string LightingSettingsPath = "Assets/Settings/OfficeTowerLightingSettings.asset";
         private const string DocsRoot = "Docs/Art/office_tower";
 
         private const int FloorLayer = 12;
+
+        private static readonly HashSet<string> LightmappedShellObjects = new HashSet<string>
+        {
+            "office_floor",
+            "office_walls",
+            "office_ceiling_deck",
+            "office_ceiling_structure",
+            "office_columns",
+            "office_window_frames",
+            "office_door_frames",
+            "office_door_leaf_0",
+            "office_door_leaf_1",
+            "office_ducts",
+            "office_pipes_red",
+            "office_pipes_dark",
+            "office_cable_tray",
+            "office_light_housings",
+            "office_skirting_back_0",
+            "office_skirting_back_1",
+            "office_skirting_back_2",
+            "office_skirting_pier",
+            "office_skirting_short_north",
+            "office_skirting_short_south",
+        };
 
         private sealed class Materials
         {
@@ -59,6 +85,7 @@ namespace Coursework_Master_Degree.Editor
             public Material CityWindowCool;
             public Material CityWindowWarm;
             public Material CityLand;
+            public Material CityRoad;
             public Material CityWater;
             public Material Backdrop;
         }
@@ -252,6 +279,14 @@ namespace Coursework_Master_Degree.Editor
             importer.optimizeMeshPolygons = true;
             importer.optimizeMeshVertices = true;
             importer.isReadable = false;
+            // The office shell is lightmapped, so Unity needs a non-overlapping
+            // second UV channel.  Generating it from the FBX keeps the source
+            // artistic UVs on UV0 intact.
+            importer.generateSecondaryUV = true;
+            importer.secondaryUVMinLightmapResolution = 40f;
+            importer.secondaryUVPackMargin = 4f;
+            importer.secondaryUVAngleDistortion = 8f;
+            importer.secondaryUVAreaDistortion = 15f;
             importer.SaveAndReimport();
         }
 
@@ -395,9 +430,13 @@ namespace Coursework_Master_Degree.Editor
                 {
                     SetUnlit(m, Linear(0.055f, 0.065f, 0.060f));
                 }),
+                CityRoad = CreateMaterial(MaterialRoot + "/mat_office_city_road.mat", unlitShader, m =>
+                {
+                    SetUnlit(m, Linear(0.145f, 0.155f, 0.165f));
+                }),
                 CityWater = CreateMaterial(MaterialRoot + "/mat_office_city_water.mat", unlitShader, m =>
                 {
-                    SetUnlit(m, Linear(0.13f, 0.32f, 0.40f));
+                    SetUnlit(m, Linear(0.10f, 0.40f, 0.62f));
                 }),
                 Backdrop = CreateMaterial(MaterialRoot + "/mat_office_backdrop.mat", gradientShader, m =>
                 {
@@ -627,6 +666,7 @@ namespace Coursework_Master_Degree.Editor
             AddCollidersAndSurface(root);
             AddLights(root);
             ConfigureRenderers(root);
+            ConfigureStaticLightmapping(root);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -728,6 +768,7 @@ namespace Coursework_Master_Degree.Editor
             Assign(root, "city_window_cool", mats.CityWindowCool);
             Assign(root, "city_window_warm", mats.CityWindowWarm);
             Assign(root, "city_land", mats.CityLand);
+            Assign(root, "city_roads", mats.CityRoad);
             Assign(root, "city_ocean", mats.CityWater);
             Assign(root, "city_backdrop", mats.Backdrop);
         }
@@ -872,6 +913,21 @@ namespace Coursework_Master_Degree.Editor
             }
         }
 
+        private static void ConfigureStaticLightmapping(GameObject root)
+        {
+            foreach (var transform in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!LightmappedShellObjects.Contains(transform.name))
+                {
+                    continue;
+                }
+
+                GameObjectUtility.SetStaticEditorFlags(
+                    transform.gameObject,
+                    StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
+            }
+        }
+
         private static Transform FindDeep(Transform root, string name)
         {
             if (root.name == name)
@@ -925,23 +981,17 @@ namespace Coursework_Master_Degree.Editor
 
             var oldItems = new List<GameObject>(oldSurface.ItemsOnShelvesList);
 
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TexturedPrefabPath);
             if (prefab == null)
             {
-                throw new InvalidOperationException("Office tower prefab is missing: " + PrefabPath);
+                throw new InvalidOperationException("Textured office tower prefab is missing: " + TexturedPrefabPath);
             }
 
             var office = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             office.transform.position = Vector3.zero;
             office.name = "office_tower";
 
-            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
-            {
-                if (light.type == LightType.Directional)
-                {
-                    light.intensity = 2.5f;
-                }
-            }
+            ConfigurePlayableScene(scene, office);
 
             var newSurface = office.GetComponentsInChildren<ItemSurfaceDataHolder>(true).FirstOrDefault();
             if (newSurface == null)
@@ -957,6 +1007,250 @@ namespace Coursework_Master_Degree.Editor
             EditorSceneManager.SaveScene(scene);
             EnsurePlayableSceneInBuildSettings();
             Debug.Log("[OfficeTower] created playable scene: " + PlayableScenePath);
+        }
+
+        private static void ConfigurePlayableScene(Scene scene, GameObject office)
+        {
+            // --- Main light -------------------------------------------------
+            var sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)
+                .FirstOrDefault(light => light.type == LightType.Directional);
+            if (sun != null)
+            {
+                sun.intensity = 2.5f;
+                sun.shadows = LightShadows.Soft;
+                sun.lightmapBakeType = LightmapBakeType.Realtime;
+                RenderSettings.sun = sun;
+            }
+
+            // --- Camera / Cinemachine --------------------------------------
+            // The room is in a mid-rise tower and the far skyline/backdrop sits
+            // at ~1.7 km; 1 km was clipping the outer city when looking along
+            // the window.  Cinemachine owns the runtime lens, so update it too.
+            foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
+            {
+                camera.nearClipPlane = 0.1f;
+                camera.farClipPlane = 2200f;
+                var cameraData = camera.GetUniversalAdditionalCameraData();
+                if (cameraData == null) continue;
+                cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                cameraData.antialiasingQuality = AntialiasingQuality.High;
+                cameraData.renderPostProcessing = true;
+            }
+
+            foreach (var cinemachineCamera in Object.FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Exclude))
+            {
+                var lens = cinemachineCamera.Lens;
+                lens.NearClipPlane = 0.1f;
+                lens.FarClipPlane = 2200f;
+                cinemachineCamera.Lens = lens;
+            }
+
+            // --- Practical lights ------------------------------------------
+            // Keep the prefab lights Realtime so the temporary preview scenes
+            // still work; the playable scene overrides them to Baked.  This is
+            // what makes the lightmap a reusable scene asset rather than a
+            // change that breaks every other user of the prefab.
+            foreach (var light in office.GetComponentsInChildren<Light>(true))
+            {
+                if (light.type != LightType.Point) continue;
+                light.lightmapBakeType = LightmapBakeType.Baked;
+                light.shadows = LightShadows.Soft;
+                light.renderMode = LightRenderMode.Auto;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(light);
+            }
+
+            // --- Aerial perspective ----------------------------------------
+            // Linear fog starts outside the office and fades the megapolis and
+            // far shoreline.  The room itself is <40 m, so it stays clear.
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.64f, 0.74f, 0.81f);
+            RenderSettings.fogStartDistance = 150f;
+            RenderSettings.fogEndDistance = 3500f;
+
+            CreateLightProbeGroup(scene, office);
+            CreateReflectionProbe(scene, office);
+
+            var lightingSettings = EnsureLightingSettings();
+            Lightmapping.lightingSettings = lightingSettings;
+            Lightmapping.bakeOnSceneLoad = Lightmapping.BakeOnSceneLoadMode.Never;
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        private static void CreateLightProbeGroup(Scene scene, GameObject office)
+        {
+            var probeObject = new GameObject("office_light_probes");
+            SceneManager.MoveGameObjectToScene(probeObject, scene);
+            probeObject.transform.position = office.transform.position;
+
+            var probes = new List<Vector3>();
+            var xs = new[] { -6.4f, -3.2f, 0f, 3.2f, 6.4f };
+            var zs = new[] { -18f, -14f, -10f, -6f, -2f, 2f, 6f, 10f, 14f, 18f };
+            var ys = new[] { 0.7f, 2.0f, 3.4f, 4.8f };
+            foreach (var x in xs)
+            {
+                foreach (var z in zs)
+                {
+                    foreach (var y in ys)
+                    {
+                        probes.Add(new Vector3(x, y, z));
+                    }
+                }
+            }
+
+            var group = probeObject.AddComponent<LightProbeGroup>();
+            group.probePositions = probes.ToArray();
+        }
+
+        private static void CreateReflectionProbe(Scene scene, GameObject office)
+        {
+            var probeObject = new GameObject("office_reflection_probe");
+            SceneManager.MoveGameObjectToScene(probeObject, scene);
+            probeObject.transform.position = office.transform.position + new Vector3(0f, 2.9f, 0f);
+
+            var probe = probeObject.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Baked;
+            probe.size = new Vector3(15.5f, 5.2f, 39f);
+            probe.center = Vector3.zero;
+            probe.resolution = 256;
+            probe.hdr = true;
+            probe.boxProjection = true;
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            probe.nearClipPlane = 0.3f;
+            probe.farClipPlane = 2200f;
+            probe.importance = 1;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.cullingMask = ~0;
+        }
+
+        private static LightingSettings EnsureLightingSettings()
+        {
+            EnsureFolder("Assets/Settings");
+            var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(LightingSettingsPath);
+            if (settings == null)
+            {
+                settings = new LightingSettings();
+                settings.name = "OfficeTowerLightingSettings";
+                AssetDatabase.CreateAsset(settings, LightingSettingsPath);
+            }
+
+            settings.bakedGI = true;
+            settings.realtimeGI = false;
+            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
+            settings.lightmapResolution = 40f;
+            settings.lightmapMaxSize = 2048;
+            settings.lightmapPadding = 2;
+            settings.ao = true;
+            settings.aoMaxDistance = 1.5f;
+            settings.aoExponentIndirect = 1.0f;
+            settings.aoExponentDirect = 0.0f;
+            settings.directSampleCount = 64;
+            settings.indirectSampleCount = 512;
+            settings.environmentSampleCount = 256;
+            settings.maxBounces = 2;
+            settings.minBounces = 1;
+            settings.filteringMode = LightingSettings.FilterMode.Auto;
+            settings.directionalityMode = LightmapsMode.NonDirectional;
+            settings.mixedBakeMode = MixedLightingMode.IndirectOnly;
+            settings.lightProbeSampleCountMultiplier = 4;
+
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            return settings;
+        }
+
+        [MenuItem("Tools/Office Tower/Bake Playable Scene Lighting")]
+        public static void BakePlayableSceneMenu()
+        {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("Office Tower", "Exit Play Mode before baking.", "OK");
+                return;
+            }
+
+            try
+            {
+                BakePlayableScene();
+                EditorUtility.DisplayDialog("Office Tower", "Baked lighting for " + PlayableScenePath, "OK");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("Office Tower", "Bake failed. See the Console for details.", "OK");
+            }
+        }
+
+        public static void BakePlayableSceneFromCommandLine()
+        {
+            try
+            {
+                BakePlayableScene();
+                Debug.Log("[OfficeTower] command-line bake complete");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void BakePlayableScene()
+        {
+            var scene = EditorSceneManager.OpenScene(PlayableScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                throw new InvalidOperationException("Could not open " + PlayableScenePath);
+            }
+
+            var settings = EnsureLightingSettings();
+            Lightmapping.lightingSettings = settings;
+            Lightmapping.bakeOnSceneLoad = Lightmapping.BakeOnSceneLoadMode.Never;
+
+            Debug.Log("[OfficeTower] starting GI bake (this can take several minutes)");
+            var baked = Lightmapping.Bake();
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[OfficeTower] GI bake " + (baked ? "completed" : "failed"));
+        }
+
+        public static void RebuildPlayableFromCommandLine()
+        {
+            try
+            {
+                EnsureMaterialsAndPrefab(out _, out _);
+                CreatePlayableScene();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                Debug.Log("[OfficeTower] playable scene rebuild complete");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void RenderPreviewsFromCommandLine()
+        {
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                if (prefab == null)
+                {
+                    throw new InvalidOperationException("Procedural office tower prefab is missing: " + PrefabPath);
+                }
+
+                RenderUnityPreviews(prefab);
+                Debug.Log("[OfficeTower] preview renders complete");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
         }
 
         private static void EnsurePlayableSceneInBuildSettings()
@@ -1065,7 +1359,11 @@ namespace Coursework_Master_Degree.Editor
             RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
             RenderSettings.ambientMode = AmbientMode.Skybox;
             RenderSettings.ambientIntensity = 1.0f;
-            RenderSettings.fog = false;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.64f, 0.74f, 0.81f);
+            RenderSettings.fogStartDistance = 150f;
+            RenderSettings.fogEndDistance = 3500f;
 
             var sunObject = new GameObject("preview_sun");
             var sun = sunObject.AddComponent<Light>();
@@ -1083,7 +1381,7 @@ namespace Coursework_Master_Degree.Editor
             camera.transform.LookAt(target);
             camera.fieldOfView = verticalFov;
             camera.nearClipPlane = 0.05f;
-            camera.farClipPlane = 1500f;
+            camera.farClipPlane = 2500f;
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.allowHDR = true;
             camera.allowMSAA = true;
