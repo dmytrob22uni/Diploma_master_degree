@@ -3,7 +3,9 @@
 
 PrusaSlicer profiles are the source of truth for all hidden slicer values.
 This helper selects vendor profiles and applies the game's explicit speed,
-material, and estimate-only start/end G-code overrides. The generated INIs are
+material, and estimate-only overrides. Estimate profiles disable arc fitting,
+remove the vendor per-layer M201 schedule, and use explicit Fast machine
+limits so the baked time follows the selected speed. The generated INIs are
 committed; run this again only when intentionally changing the printer, speed
 or material profile definitions.
 """
@@ -43,9 +45,17 @@ FAST_OVERRIDES = {
     "max_print_speed": "350",
     "default_acceleration": "6000",
     "perimeter_acceleration": "6000",
+    "external_perimeter_acceleration": "6000",
     "infill_acceleration": "6000",
     "first_layer_acceleration": "1000",
     "travel_acceleration": "6000",
+    # The vendor machine limits still cap the emitted M201/M204 at 4000
+    # even when the print profile asks for 6000. Raise them for the Fast
+    # estimate so the baked time reflects the profile, not the vendor cap.
+    "machine_max_acceleration_extruding": "6000,6000",
+    "machine_max_acceleration_travel": "6000,6000",
+    "machine_max_acceleration_x": "6000,6000",
+    "machine_max_acceleration_y": "6000,6000",
 }
 
 TPU_OVERRIDES = {
@@ -66,6 +76,15 @@ TPU_OVERRIDES = {
     "slowdown_below_layer_time": "10",
 }
 
+ABS_OVERRIDES = {
+    # The vendor ABS cooling profile slows every thin layer to 20 s and
+    # turns the fan on below 30 s, which collapses Slow/Normal/Fast into
+    # nearly the same print time. These estimate-only values keep the ABS
+    # speed presets meaningful; the game's quality model owns the tradeoff.
+    "slowdown_below_layer_time": "6",
+    "fan_below_layer_time": "10",
+}
+
 TPU_MVS = {
     "slow": "1.5",
     "normal": "2.5",
@@ -75,7 +94,10 @@ TPU_MVS = {
 MATERIAL_MVS = {
     "PLA": "30",
     "PETG": "28",
-    "ABS": "24",
+    # Fast ABS must not be slower than Normal ABS. The vendor limit is 25;
+    # 26 lets the high-speed profile use the extra travel without becoming a
+    # flow-limited downgrade.
+    "ABS": "26",
 }
 
 MATERIALS = ("PLA", "PETG", "ABS", "TPU")
@@ -177,6 +199,10 @@ def generate(slicer: str, output: Path, force: bool) -> int:
                 {
                     "binary_gcode": "0",
                     "gcode_comments": "1",
+                    "arc_fitting": "disabled",
+                    "before_layer_gcode": (
+                        r";BEFORE_LAYER_CHANGE\nG92 E0.0\n;[layer_z]"
+                    ),
                     "start_gcode": ESTIMATE_START_GCODE,
                     "end_gcode": ESTIMATE_END_GCODE,
                     "autoemit_temperature_commands": "0",
@@ -195,6 +221,9 @@ def generate(slicer: str, output: Path, force: bool) -> int:
                 overrides = dict(TPU_OVERRIDES)
                 overrides["filament_max_volumetric_speed"] = TPU_MVS[speed]
                 append_overrides(target, overrides)
+
+            if material == "ABS":
+                append_overrides(target, ABS_OVERRIDES)
 
     return 1 if failures else 0
 
