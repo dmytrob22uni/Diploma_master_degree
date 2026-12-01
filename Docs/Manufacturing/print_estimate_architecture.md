@@ -19,9 +19,13 @@ and filament estimates are produced, stored and consumed.
 - Material is **categorical**. Do not interpolate between materials and do not
   apply a runtime material time multiplier.
 - Speed presets are **three complete PrusaSlicer print profiles**, not
-  runtime speed multipliers.
+  runtime speed multipliers. Console `SPEED` selects the profile; console
+  `SIM SPEED` is a separate time multiplier.
 - Scale is the only continuous axis; runtime uses log-log interpolation
   between baked scale samples.
+- Every cell stores `seconds`, `filamentMeters` and `toolpathMeters`.
+  `toolpathMeters / seconds` is the baked average print-space head speed used
+  by the visual path.
 - `ObjectToPrintMetaSO` must not contain print calibration fields.
 - One generated `PrinterPrintProfileSO` exists per printer model. The printer
   prefab references it through `PrinterPrintProfileHolder`.
@@ -89,7 +93,8 @@ Printer model
          └─ Supports: None / Auto
             └─ Scale samples: 0.25 / 0.5 / 1.0 / 2.0 (configurable)
                ├─ seconds
-               └─ filamentMetres
+               ├─ filamentMetres
+               └─ toolpathMetres
 ```
 
 With four scale samples the full matrix is:
@@ -147,7 +152,11 @@ public readonly struct PrintEstimate
 {
     public readonly float Seconds;
     public readonly float FilamentMeters;
+    public readonly float ToolpathMeters;
     public readonly bool SupportsRequired;
+
+    public float AverageHeadSpeedMetersPerSecond =>
+        Seconds > 0.0001f ? ToolpathMeters / Seconds : 0.0f;
 }
 ```
 
@@ -183,6 +192,7 @@ public sealed class MaterialPrintEstimate
     public ItemType Material;
     public float[] Seconds;              // 54 × scaleCount
     public float[] FilamentMeters;       // 54 × scaleCount
+    public float[] ToolpathMeters;       // 54 × scaleCount
 }
 ```
 
@@ -212,7 +222,7 @@ Rules:
 - Require positive values.
 - Extrapolate below the first and above the last point using the end segment.
 - Clamp the scale to a positive minimum before sampling.
-- Use the same interpolation for seconds and filament metres.
+- Use the same interpolation for seconds, filament metres and toolpath metres.
 
 Do not replace this with an analytic `s²`/`s³` shell rule. Scale changes the
 layer count, support volume and per-layer cost in ways a single exponent does
@@ -314,7 +324,7 @@ The Python CLI writes one file per printer:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "printerId": "prusa_mk4s",
   "generatedAtUtc": "2026-11-28T12:00:00Z",
   "prusaSlicerVersion": "2.9.x",
@@ -337,7 +347,8 @@ The Python CLI writes one file per printer:
               "infill": "None",
               "supports": "None",
               "seconds": [0.0, 0.0, 0.0, 0.0],
-              "filamentMeters": [0.0, 0.0, 0.0, 0.0]
+              "filamentMeters": [0.0, 0.0, 0.0, 0.0],
+              "toolpathMeters": [0.0, 0.0, 0.0, 0.0]
             }
           ]
         }
@@ -350,9 +361,10 @@ The Python CLI writes one file per printer:
 Requirements:
 
 - Exactly 54 entries per material.
-- Exactly `len(scalePoints)` values per metric.
+- Exactly `len(scalePoints)` values for `seconds`, `filamentMeters` and
+  `toolpathMeters`.
 - All enum names valid.
-- All values positive.
+- All values positive; `toolpathMeters` must cover the actual object moves.
 - `1.0` present in `scalePoints`.
 - No duplicate object IDs, materials or permutations.
 - Record hashes/versions for stale detection.
@@ -367,7 +379,7 @@ Location:
 Assets/Scripts/Coursework_Master_Degree/Editor/Manufacturing/PrintProfileImporter.cs
 ```
 
-`[ScriptedImporter(1, "printprofile")]` reads the JSON, resolves `objectId` to
+`[ScriptedImporter(2, "printprofile")]` reads the JSON, resolves `objectId` to
 `ObjectToPrintMetaSO` via `AssetDatabase.FindAssets("t:ObjectToPrintMetaSO")`,
 maps material strings to `ItemType`, builds `PrinterPrintProfileSO`, validates
 coverage and sets it as the main object. Log a clear error and produce an
@@ -391,10 +403,54 @@ invalid profile rather than silently dropping cells.
 7. `DeviceJobPanel` displays the validator result. It does not call a separate
    estimator.
 8. `PrintJobRequest` stores `PrintSettings`, the resolved layer height, the
-   material and the estimates.
+   material, the estimates and the baked visual head speed.
 9. `Printer` builds a `WearContext` from the estimates and `WearTuningSO`. It
    does not read print profiles during wear.
-10. `PrintedObjectPresenter` uses the request's resolved layer height.
+10. `PrintedObjectPresenter` uses the request's resolved layer height and the
+    printer's visual head speed for the chosen SPEED preset.
+
+## Head motion and simulation speed
+
+The visible head path is a presentation layer, not a second print estimate.
+
+- `SPEED` (`PrintSpeedPreset`) selects the baked matrix cell and therefore
+  the job duration. `SIM SPEED` (`SimulationSpeedPreset`) is a time
+  multiplier: 1x, 4x, 64x, 120x or 240x.
+- `Printer.SimulationSpeedMultiplier` stores the SIM SPEED value. It is not a
+  second print-profile speed.
+- The head path is generated in **print space** (relative to the bed), not as
+  a world-space nozzle-only animation. `PrinterMotionBase` maps print-space
+  X/Z onto the concrete axes. On a bed-slinger such as the MK4S, print-space
+  Z moves the bed; the printed object is parented to the bed anchor, so the
+  nozzle and bed already work in tandem.
+- The visible speed is the print-space vector speed, not the sum of axis
+  speeds. Individual axes move at the components of that vector. A diagonal
+  move can therefore move the nozzle and bed at less than the print speed
+  while their relative speed is correct.
+- Each baked entry stores `toolpathMeters`, the XYZ distance travelled by the
+  object print moves. The runtime average head speed is
+  `toolpathMeters / seconds`; it is per material, settings and scale.
+- `PrinterMotionSimulator` builds a per-layer raster whose path length is
+  `averageHeadSpeed × layerTime`. At 1x the head covers that path at the baked
+  average speed; at Nx progress advances Nx faster, so the head and bed also
+  move Nx faster. The baked `EstimatedSeconds` remains the job clock, so wear,
+  economy and estimates do not change. For the reference PLA cell (Normal
+  layer, Grid, no supports, scale 1) the baked averages are about 75.4 /
+  107.4 / 117.8 mm/s for Slow / Normal / Fast, not the profile's peak 80 /
+  250 / 300 mm/s.
+- `Printer.Slow/Normal/FastPrintHeadSpeedMetersPerSecond` are fallback values
+  for a profile that has no toolpath speed. They are not the primary source;
+  the baked average takes precedence. The fallback defaults are
+  0.08 / 0.25 / 0.30 m/s.
+- The visual speed never changes `EstimatedSeconds`. If a baked cell is not
+  meaningfully faster, the head reflects that real average; fix the bake
+  profile rather than hiding the discrepancy in the visual layer.
+- At 64x and above a real nozzle would cross the bed in about one frame. The
+  head path state is still exact Nx, but the render aliases; treat those
+  presets as fast-forward presentation and hide, cap or trail the head if the
+  alias becomes distracting.
+- Home, park and calibration moves use real frame time and their authored
+  metres-per-second speed. Only the printing path is scaled by SIM SPEED.
 
 ## Bake pipeline
 
@@ -425,6 +481,8 @@ Tools/Manufacturing/print-bake/
 
 The bunny full matrix is intentionally left untouched after its initial bake.
 Calibrated runs preserve it and only add/replace the selected new objects.
+Schema-2 calibrated derivation requires the reference profile to contain
+`toolpathMeters`; re-bake the reference after switching from schema 1.
 
 Calibrated mode requires an existing profile containing a full reference
 object (`referenceObjectId`). It measures one-factor anchors at scale 1 plus
@@ -515,19 +573,29 @@ separately, so the baked time must represent the object print phase only.
 Do not restore the vendor start G-code (mesh bed leveling, heater waits) in
 the estimate profiles.
 
+The estimate profiles also disable arc fitting (so toolpath length is a
+simple G1 sum), remove the vendor per-layer `M201` acceleration schedule, and
+raise the Fast machine acceleration limits to match the profile's 6000 mm/s².
+ABS uses estimate-only cooling thresholds so its Slow/Normal/Fast cells do not
+collapse to the same cooling-limited time. These are estimate-profile rules;
+do not apply them blindly to a physical printer profile.
+
 Parse the G-code summary (the estimate lines may be near the footer):
 
 - `; estimated printing time (normal mode) = ...`
 - `; filament used [mm] = ...`
 
-Convert time to seconds and filament to metres. Delete the G-code after
-parsing.
+Convert time to seconds and filament to metres. Sum the XYZ distance of the
+G0/G1/G2/G3 moves after the first `;LAYER_CHANGE` for `toolpathMeters`.
+Estimate profiles disable arc fitting so the normal form is G1; G2/G3 I/J is
+handled defensively. Delete the G-code after parsing.
 
 ### Step 3 — Validate and write
 
 - Validate coverage and positivity.
 - Warn on suspicious monotonicity (finer slower, fast faster, supports not
-  cheaper, etc.).
+  cheaper, etc.). The Unity-side `PrintBakeBatch.ValidateSpeedOrdering`
+  check reports Slow/Fast ordering anomalies after import.
 - Write pretty JSON with rounded values.
 - Write `status.json` and `bake.log` for the editor tool.
 - Record `prusaSlicerVersion`, config hashes and mesh hashes.
@@ -727,5 +795,8 @@ Assets/SOs/Printing/Printers/<printer>/<printer>.printprofile
       [`wear_architecture.md`](wear_architecture.md).
 - [ ] Editor tool exports non-readable FBX meshes correctly.
 - [ ] Generated profiles import and validate.
+- [ ] Every cell has positive `toolpathMeters`; schema is 2.
+- [ ] `PrintBakeBatch.ValidateSpeedOrdering` reports no meaningful
+      Slow/Fast anomalies.
 - [ ] Bake cache skips unchanged cells.
 - [ ] No runtime PrusaSlicer, Python or external process dependency.
