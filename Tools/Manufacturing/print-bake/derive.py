@@ -36,7 +36,8 @@ AXIS_ANCHORS = (
 
 SettingKey = tuple[str, str, str, str]
 AnchorKey = tuple[str, str, str, str, float]
-ScaleValues = list[tuple[float, float]]
+ScaleValue = tuple[float, float, float]
+ScaleValues = list[ScaleValue]
 MaterialValues = dict[SettingKey, ScaleValues]
 
 
@@ -180,7 +181,7 @@ def value_at(
     key: SettingKey,
     scale_points: list[float],
     scale: float,
-) -> tuple[float, float]:
+) -> tuple[float, float, float]:
     entries = indexed.get(material)
     if entries is None:
         raise DeriveError(f"Reference is missing material {material}.")
@@ -194,19 +195,27 @@ def value_at(
     index = scale_index(scale_points, scale)
     seconds = entry.get("seconds")
     meters = entry.get("filamentMeters")
+    toolpath_meters = entry.get("toolpathMeters")
 
     if (
         not isinstance(seconds, list)
         or not isinstance(meters, list)
+        or not isinstance(toolpath_meters, list)
         or index >= len(seconds)
         or index >= len(meters)
+        or index >= len(toolpath_meters)
     ):
         raise DeriveError(
             f"Reference scale array is incomplete for {material}/" +
-            "/".join(key) + "."
+            "/".join(key) + ". Re-bake the reference profile with " +
+            "toolpathMeters."
         )
 
-    return float(seconds[index]), float(meters[index])
+    return (
+        float(seconds[index]),
+        float(meters[index]),
+        float(toolpath_meters[index]),
+    )
 
 
 def scale_values_at(
@@ -249,7 +258,7 @@ def derive_object(
     reference_object: dict[str, Any],
     target_object: dict[str, Any],
     materials: list[str],
-    measured: dict[str, dict[AnchorKey, tuple[float, float]]],
+    measured: dict[str, dict[AnchorKey, tuple[float, float, float]]],
     scale_points: list[float],
     anchors: list[dict[str, Any]],
     reference_object_id: str,
@@ -317,7 +326,7 @@ def derive_object(
 def derive_material(
     reference_index: dict[str, dict[SettingKey, dict[str, Any]]],
     material: str,
-    anchors: dict[AnchorKey, tuple[float, float]],
+    anchors: dict[AnchorKey, tuple[float, float, float]],
     scale_points: list[float],
 ) -> MaterialValues:
     base_anchor = anchor_key(*BASE_KEY, 1.0)
@@ -337,14 +346,18 @@ def derive_material(
         1.0,
     )
 
-    if base_object[0] <= 0.0 or base_object[1] <= 0.0:
+    if (
+        base_object[0] <= 0.0
+        or base_object[1] <= 0.0
+        or base_object[2] <= 0.0
+    ):
         raise DeriveError(f"{material}: base anchor is not positive.")
 
     axis_names = ("layer", "speed", "infill", "supports")
-    axis_corrections: dict[int, dict[str, tuple[float, float]]] = {}
+    axis_corrections: dict[int, dict[str, tuple[float, float, float]]] = {}
 
     for axis_index, _ in enumerate(axis_names):
-        values: dict[str, tuple[float, float]] = {}
+        values: dict[str, tuple[float, float, float]] = {}
 
         for anchor, object_value in anchors.items():
             if abs(anchor[4] - 1.0) > 1e-6:
@@ -370,11 +383,13 @@ def derive_material(
                 (reference_value[0] / base_reference[0]),
                 (object_value[1] / base_object[1]) /
                 (reference_value[1] / base_reference[1]),
+                (object_value[2] / base_object[2]) /
+                (reference_value[2] / base_reference[2]),
             )
 
         axis_corrections[axis_index] = values
 
-    scale_corrections: dict[float, tuple[float, float]] = {}
+    scale_corrections: dict[float, tuple[float, float, float]] = {}
 
     for scale in scale_points:
         object_value = anchors.get(anchor_key(*BASE_KEY, scale))
@@ -394,6 +409,8 @@ def derive_material(
             (reference_value[0] / base_reference[0]),
             (object_value[1] / base_object[1]) /
             (reference_value[1] / base_reference[1]),
+            (object_value[2] / base_object[2]) /
+            (reference_value[2] / base_reference[2]),
         )
 
     result: MaterialValues = {}
@@ -413,6 +430,11 @@ def derive_material(
                     )
                     seconds = base_object[0] * reference_target[0] / base_reference[0]
                     meters = base_object[1] * reference_target[1] / base_reference[1]
+                    toolpath_meters = (
+                        base_object[2] *
+                        reference_target[2] /
+                        base_reference[2]
+                    )
 
                     for axis_index, axis_value in enumerate(target):
                         if axis_value == base_tuple[axis_index]:
@@ -422,6 +444,7 @@ def derive_material(
                             continue
                         seconds *= correction[0]
                         meters *= correction[1]
+                        toolpath_meters *= correction[2]
 
                     reference_scale = scale_values_at(
                         reference_index,
@@ -452,13 +475,17 @@ def derive_material(
                                 (reference_scale[index][1] /
                                  reference_at_one[1]) *
                                 scale_correction[1],
+                                toolpath_meters *
+                                (reference_scale[index][2] /
+                                 reference_at_one[2]) *
+                                scale_correction[2],
                             )
                         )
 
                     result[target] = serialized
 
     residuals: list[
-        tuple[SettingKey, float, float, float]
+        tuple[SettingKey, float, float, float, float]
     ] = []
 
     for anchor, actual in anchors.items():
@@ -469,7 +496,14 @@ def derive_material(
         except (KeyError, DeriveError):
             continue
 
-        if actual[0] <= 0.0 or actual[1] <= 0.0 or raw[0] <= 0.0 or raw[1] <= 0.0:
+        if (
+            actual[0] <= 0.0
+            or actual[1] <= 0.0
+            or actual[2] <= 0.0
+            or raw[0] <= 0.0
+            or raw[1] <= 0.0
+            or raw[2] <= 0.0
+        ):
             continue
 
         residuals.append(
@@ -478,6 +512,7 @@ def derive_material(
                 scale,
                 math.log(actual[0] / raw[0]),
                 math.log(actual[1] / raw[1]),
+                math.log(actual[2] / raw[2]),
             )
         )
 
@@ -493,9 +528,16 @@ def derive_material(
             exact = None
             weighted_time = 0.0
             weighted_meters = 0.0
+            weighted_toolpath = 0.0
             total_weight = 0.0
 
-            for key, anchor_scale, residual_time, residual_meters in residuals:
+            for (
+                key,
+                anchor_scale,
+                residual_time,
+                residual_meters,
+                residual_toolpath,
+            ) in residuals:
                 distance = feature_distance(
                     target,
                     scale,
@@ -504,27 +546,35 @@ def derive_material(
                 )
 
                 if distance <= 1e-9:
-                    exact = (residual_time, residual_meters)
+                    exact = (
+                        residual_time,
+                        residual_meters,
+                        residual_toolpath,
+                    )
                     break
 
                 weight = 1.0 / (distance * distance + 0.05)
                 weighted_time += weight * residual_time
                 weighted_meters += weight * residual_meters
+                weighted_toolpath += weight * residual_toolpath
                 total_weight += weight
 
             if exact is not None:
-                residual_time, residual_meters = exact
+                residual_time, residual_meters, residual_toolpath = exact
             elif total_weight > 0.0:
                 residual_time = weighted_time / total_weight
                 residual_meters = weighted_meters / total_weight
+                residual_toolpath = weighted_toolpath / total_weight
             else:
                 residual_time = 0.0
                 residual_meters = 0.0
+                residual_toolpath = 0.0
 
             corrected.append(
                 (
                     values[index][0] * math.exp(residual_time),
                     values[index][1] * math.exp(residual_meters),
+                    values[index][2] * math.exp(residual_toolpath),
                 )
             )
 
@@ -557,7 +607,11 @@ def transfer_material(
         )
         serialized: ScaleValues = []
 
-        for index, (base_seconds, base_meters) in enumerate(base_values_by_scale):
+        for index, (
+            base_seconds,
+            base_meters,
+            base_toolpath,
+        ) in enumerate(base_values_by_scale):
             serialized.append(
                 (
                     base_seconds *
@@ -566,6 +620,9 @@ def transfer_material(
                     base_meters *
                     reference_target[index][1] /
                     reference_base[index][1],
+                    base_toolpath *
+                    reference_target[index][2] /
+                    reference_base[index][2],
                 )
             )
 
@@ -598,6 +655,10 @@ def material_entries(
                             ],
                             "filamentMeters": [
                                 round(value[1], 6)
+                                for value in values_by_scale
+                            ],
+                            "toolpathMeters": [
+                                round(value[2], 6)
                                 for value in values_by_scale
                             ],
                         }

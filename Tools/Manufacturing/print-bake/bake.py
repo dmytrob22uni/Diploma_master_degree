@@ -16,6 +16,7 @@ import collections
 import concurrent.futures
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -31,7 +32,8 @@ from typing import Any
 
 import derive
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+CACHE_VERSION = 2
 PERMUTATION_COUNT = 54
 
 LAYER_NAMES = ("Draft", "Normal", "Fine")
@@ -80,6 +82,7 @@ class Job:
     def cache_key(self) -> str:
         return "|".join(
             [
+                f"v{CACHE_VERSION}",
                 self.object_hash,
                 self.profile_hash,
                 f"{self.layer_mm:.6f}",
@@ -359,6 +362,138 @@ def parse_filament_mm(text: str) -> float:
     return total
 
 
+def parse_toolpath_meters(path: Path) -> float:
+    """Return the XYZ distance travelled by the object print moves.
+
+    The estimate profiles disable arc fitting, but G2/G3 with I/J is still
+    handled so a profile change cannot silently produce a wrong visual speed.
+    The pre-print start G-code is excluded; it is a fixed startup cost and its
+    home position is not encoded as a normal move.
+    """
+    current: tuple[float, float, float] | None = None
+    absolute = True
+    in_print = False
+    distance = 0.0
+    argument_re = re.compile(r"([A-Za-z])([-+]?(?:\d+(?:\.\d*)?|\.\d+))")
+
+    with path.open("r", encoding="utf-8", errors="replace") as stream:
+        for raw_line in stream:
+            line = raw_line.split(";", 1)[0].strip()
+
+            if not line:
+                if raw_line.strip().upper() == ";LAYER_CHANGE":
+                    in_print = True
+                continue
+
+            words = argument_re.findall(line)
+            if not words:
+                continue
+
+            command = words[0][0].upper() + words[0][1]
+            args = {
+                key.upper(): float(value)
+                for key, value in words[1:]
+            }
+
+            if command == "G90":
+                absolute = True
+                continue
+            if command == "G91":
+                absolute = False
+                continue
+            if command == "G92":
+                if current is not None and any(
+                    axis in args for axis in ("X", "Y", "Z")
+                ):
+                    x, y, z = current
+                    current = (
+                        args.get("X", x),
+                        args.get("Y", y),
+                        args.get("Z", z),
+                    )
+                continue
+            if command == "G28":
+                current = None
+                continue
+            if command not in ("G0", "G1", "G2", "G3"):
+                continue
+            if not in_print:
+                continue
+
+            if current is None:
+                # The first print move establishes the local origin. Do not
+                # count the jump from the machine home into the toolpath.
+                if any(axis in args for axis in ("X", "Y", "Z")):
+                    current = (
+                        args.get("X", 0.0),
+                        args.get("Y", 0.0),
+                        args.get("Z", 0.0),
+                    )
+                continue
+
+            x, y, z = current
+            target_x = args.get("X", x)
+            target_y = args.get("Y", y)
+            target_z = args.get("Z", z)
+
+            if not absolute:
+                target_x += x
+                target_y += y
+                target_z += z
+
+            if command in ("G0", "G1"):
+                distance += math.dist(
+                    (x, y, z),
+                    (target_x, target_y, target_z),
+                )
+            else:
+                # G2/G3. Prefer the I/J centre form; fall back to the chord
+                # if R or a degenerate arc is used.
+                arc = 0.0
+                i = args.get("I", 0.0)
+                j = args.get("J", 0.0)
+
+                if i != 0.0 or j != 0.0:
+                    cx = x + i
+                    cy = y + j
+                    radius = math.hypot(x - cx, y - cy)
+                    end_radius = math.hypot(target_x - cx, target_y - cy)
+
+                    if (
+                        radius > 1e-6
+                        and abs(radius - end_radius) <= max(0.05, radius * 0.05)
+                    ):
+                        start_angle = math.atan2(y - cy, x - cx)
+                        end_angle = math.atan2(
+                            target_y - cy,
+                            target_x - cx,
+                        )
+                        if command == "G2":
+                            sweep = (start_angle - end_angle) % (
+                                2.0 * math.pi
+                            )
+                        else:
+                            sweep = (end_angle - start_angle) % (
+                                2.0 * math.pi
+                            )
+
+                        if sweep <= 1e-9:
+                            sweep = 2.0 * math.pi
+                        arc = radius * sweep
+
+                if arc <= 0.0:
+                    arc = math.dist(
+                        (x, y),
+                        (target_x, target_y),
+                    )
+
+                distance += math.hypot(arc, target_z - z)
+
+            current = (target_x, target_y, target_z)
+
+    return distance / 1000.0
+
+
 def read_gcode_summary(path: Path) -> str:
     head: list[str] = []
     tail: collections.deque[str] = collections.deque(maxlen=1600)
@@ -372,7 +507,7 @@ def read_gcode_summary(path: Path) -> str:
     return "".join(head) + "".join(tail)
 
 
-def parse_gcode(path: Path) -> tuple[float, float]:
+def parse_gcode(path: Path) -> tuple[float, float, float]:
     header = read_gcode_summary(path)
 
     time_match = TIME_RE.search(header)
@@ -393,7 +528,11 @@ def parse_gcode(path: Path) -> tuple[float, float]:
     if meters <= 0.0:
         raise BakeError("G-code filament use is zero.")
 
-    return seconds, meters
+    toolpath_meters = parse_toolpath_meters(path)
+    if toolpath_meters <= 0.0:
+        raise BakeError("G-code toolpath length is zero.")
+
+    return seconds, meters, toolpath_meters
 
 
 def run_job(
@@ -401,7 +540,7 @@ def run_job(
     executable: Path,
     threads: int,
     gcode_dir: Path,
-) -> tuple[float, float]:
+) -> tuple[float, float, float]:
     gcode_dir.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(
         prefix=f"{job.object_id}_",
@@ -458,6 +597,22 @@ def run_job(
         return parse_gcode(gcode_path)
     finally:
         gcode_path.unlink(missing_ok=True)
+
+
+def _cached_result(
+    cached: dict[str, Any],
+) -> tuple[float, float, float] | None:
+    try:
+        seconds = float(cached["seconds"])
+        meters = float(cached["meters"])
+        toolpath_meters = float(cached["toolpathMeters"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    if seconds <= 0.0 or meters <= 0.0 or toolpath_meters <= 0.0:
+        return None
+
+    return seconds, meters, toolpath_meters
 
 
 class StatusWriter:
@@ -766,10 +921,7 @@ def merge_profile(
         objects.append(obj)
 
     return {
-        "schemaVersion": int(
-            existing.get("schemaVersion", SCHEMA_VERSION)
-            if existing else SCHEMA_VERSION
-        ),
+        "schemaVersion": SCHEMA_VERSION,
         "printerId": printer_id,
         "generatedAtUtc": datetime.now(timezone.utc).isoformat(),
         "prusaSlicerVersion": version,
@@ -788,7 +940,10 @@ def run_jobs(
     executable: Path,
     args: argparse.Namespace,
 ) -> tuple[
-    dict[tuple[str, str, str, str, str, str, int], tuple[float, float]],
+    dict[
+        tuple[str, str, str, str, str, str, int],
+        tuple[float, float, float],
+    ],
     list[str],
     StatusWriter,
 ]:
@@ -812,7 +967,7 @@ def run_jobs(
 
     results: dict[
         tuple[str, str, str, str, str, str, int],
-        tuple[float, float],
+        tuple[float, float, float],
     ] = {}
     cache_lock = threading.Lock()
     cancel_path = work_dir / "cancel"
@@ -828,7 +983,7 @@ def run_jobs(
 
     def execute(job: Job, printer_id: str) -> tuple[
         tuple[str, str, str, str, str, str, int],
-        tuple[float, float],
+        tuple[float, float, float],
     ]:
         if cancel_path.exists():
             raise BakeError("Bake cancelled.")
@@ -846,13 +1001,12 @@ def run_jobs(
             job.scale_index,
         )
 
-        if cached and not args.force:
-            return key, (
-                float(cached["seconds"]),
-                float(cached["meters"]),
-            )
+        if cached is not None and not args.force:
+            cached_result = _cached_result(cached)
+            if cached_result is not None:
+                return key, cached_result
 
-        seconds, meters = run_job(
+        seconds, meters, toolpath_meters = run_job(
             job,
             executable,
             threads,
@@ -863,9 +1017,10 @@ def run_jobs(
             caches[printer_id][job.cache_key] = {
                 "seconds": seconds,
                 "meters": meters,
+                "toolpathMeters": toolpath_meters,
             }
 
-        return key, (seconds, meters)
+        return key, (seconds, meters, toolpath_meters)
 
     failures: list[str] = []
     completed = 0
@@ -944,7 +1099,10 @@ def build_profile(
     objects: list[dict[str, Any]],
     materials: list[str],
     scales: list[float],
-    results: dict[tuple[str, str, str, str, str, int], tuple[float, float]],
+    results: dict[
+        tuple[str, str, str, str, str, str, int],
+        tuple[float, float, float],
+    ],
     slicer: Path,
     version: str,
 ) -> dict[str, Any]:
@@ -972,6 +1130,7 @@ def build_profile(
                         for supports_name in SUPPORTS_NAMES:
                             seconds: list[float] = []
                             meters: list[float] = []
+                            toolpath_meters: list[float] = []
                             missing = False
 
                             for scale_index in range(len(scales)):
@@ -990,6 +1149,7 @@ def build_profile(
                                     break
                                 seconds.append(round(result[0], 3))
                                 meters.append(round(result[1], 6))
+                                toolpath_meters.append(round(result[2], 6))
 
                             if missing:
                                 raise BakeError(
@@ -1006,6 +1166,7 @@ def build_profile(
                                     "supports": supports_name,
                                     "seconds": seconds,
                                     "filamentMeters": meters,
+                                    "toolpathMeters": toolpath_meters,
                                 }
                             )
 
@@ -1350,7 +1511,7 @@ def bake(args: argparse.Namespace) -> int:
                 object_id = str(target.get("objectId", ""))
                 measured: dict[str, dict[
                     tuple[str, str, str, str, float],
-                    tuple[float, float],
+                    tuple[float, float, float],
                 ]] = {}
 
                 for material in plan["anchor_materials"]:
