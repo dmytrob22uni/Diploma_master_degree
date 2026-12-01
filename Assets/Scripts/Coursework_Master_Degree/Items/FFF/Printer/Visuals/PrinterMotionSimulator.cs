@@ -3,20 +3,47 @@ using UnityEngine;
 namespace Coursework_Master_Degree.Items.FFF
 {
     /// <summary>
-    /// Cheap procedural nozzle path for the active print. The path stays inside
-    /// the placed object's per-layer bed-local bounds and uses a continuous
-    /// global layer parameter so layer changes do not reset the X/Z phase or
-    /// teleport the head.
+    /// Procedural print-space nozzle path for the active print. The head and
+    /// bed share one print-space speed vector; the concrete
+    /// <see cref="PrinterMotionBase"/> maps X/Z onto the physical axes. On the
+    /// MK4S, Z moves the bed, so the bed and nozzle already work in tandem.
     ///
-    /// Each job gets a seeded motion profile: two primary Lissajous harmonics
-    /// plus a slower harmonic and low-frequency Perlin drift. Progress comes
-    /// from PrinterJob.Progress01, whose duration already includes the console
-    /// SPEED preset; do not scale visual speed again here.
+    /// The job clock remains the baked estimate. The visible path is a
+    /// per-layer visual raster, not the slicer toolpath, whose length is
+    /// chosen so that at 1x the head covers it at the baked average toolpath
+    /// speed. The simulation multiplier advances progress by Nx, so the same
+    /// path plays Nx faster without a second timer.
     /// </summary>
     internal sealed class PrinterMotionSimulator
     {
-        private const float ReturnSpeedMetersPerSecond = 0.25f;
+        private const float MinReturnSpeedMetersPerSecond = 0.25f;
         private const float ZHopMeters = 0.0006f;
+        private const int MaxRasterRows = 256;
+        private const float MinRasterExtentMeters = 0.0001f;
+
+        /// <summary>
+        /// Closed raster polyline with cumulative distances for O(log n)
+        /// lookup. Built once per layer, never per frame.
+        /// </summary>
+        private sealed class LayerRaster
+        {
+            public Vector2[] Points;
+            public float[] Distances;
+            public float Length;
+        }
+
+        /// <summary>
+        /// One layer's motion: a travel from the previous layer's end point to
+        /// the raster start, followed by the looping raster.
+        /// </summary>
+        private sealed class LayerMotion
+        {
+            public Vector2 TravelStart;
+            public Vector2 TravelEnd;
+            public float TravelLength;
+            public LayerRaster Raster;
+            public float PathLength;
+        }
 
         private PrinterMotionBase motion;
         private Vector2 fallbackMin;
@@ -26,33 +53,38 @@ namespace Coursework_Master_Degree.Items.FFF
         private float totalHeight;
         private float layerHeight;
         private int layerCount;
+        private float printSpeedMetersPerSecond;
+        private float estimatedSeconds;
         private bool returning;
 
-        private float phaseX;
-        private float phaseZ;
-        private float frequencyX;
-        private float frequencyZ;
-        private float harmonicWeight;
-        private float harmonicFrequencyX;
-        private float harmonicFrequencyZ;
-        private float harmonicPhaseX;
-        private float harmonicPhaseZ;
-        private float noiseOffsetX;
-        private float noiseOffsetY;
-        private float noiseOffsetZ;
+        private int currentLayer = -1;
+        private LayerMotion currentLayerMotion;
+        private Vector3 lastHeadTarget;
+        private bool hasLastHeadTarget;
 
         public void Begin(
             PrinterMotionBase targetMotion,
             Bounds targetBedBounds,
             float targetLayerHeight,
-            int targetSeed,
-            PrintLayerBounds[] targetLayerBounds)
+            PrintLayerBounds[] targetLayerBounds,
+            float targetPrintSpeedMetersPerSecond,
+            float targetEstimatedSeconds)
         {
             motion = targetMotion;
             bedBounds = targetBedBounds;
             layerHeight = Mathf.Max(0.00001f, targetLayerHeight);
             layerBounds = targetLayerBounds;
-            returning = false;
+            printSpeedMetersPerSecond = Mathf.Max(
+                0.0001f,
+                targetPrintSpeedMetersPerSecond);
+            estimatedSeconds = Mathf.Max(0.001f, targetEstimatedSeconds);
+            returning = motion != null;
+            currentLayer = -1;
+            currentLayerMotion = null;
+            hasLastHeadTarget = motion != null;
+            lastHeadTarget = motion != null
+                ? motion.GetNozzlePrintPosition()
+                : Vector3.zero;
 
             if (motion == null)
             {
@@ -88,8 +120,6 @@ namespace Coursework_Master_Degree.Items.FFF
             layerCount = Mathf.Max(
                 1,
                 Mathf.CeilToInt(totalHeight / layerHeight));
-
-            InitializePath(targetSeed);
         }
 
         public void Resume()
@@ -97,7 +127,7 @@ namespace Coursework_Master_Degree.Items.FFF
             returning = motion != null;
         }
 
-        public void Tick(float progress, float delta)
+        public void Tick(float progress, float simulatedDelta)
         {
             if (motion == null)
             {
@@ -109,11 +139,16 @@ namespace Coursework_Master_Degree.Items.FFF
             if (returning)
             {
                 Vector3 current = motion.GetNozzlePrintPosition();
-                float step = Mathf.Max(
-                    0.02f,
-                    ReturnSpeedMetersPerSecond *
-                    Mathf.Max(0.0001f, delta));
-                Vector3 next = Vector3.MoveTowards(current, target, step);
+                // A resume/start return is a travel move. Keep it faster
+                // than the print path so a moving target can be caught.
+                float returnSpeed = Mathf.Max(
+                    MinReturnSpeedMetersPerSecond,
+                    printSpeedMetersPerSecond * 1.5f);
+                float step = returnSpeed *
+                    Mathf.Max(0.0f, simulatedDelta);
+                Vector3 next = step > 0.0f
+                    ? Vector3.MoveTowards(current, target, step)
+                    : current;
 
                 motion.ApplyNozzlePosition(next);
 
@@ -128,32 +163,19 @@ namespace Coursework_Master_Degree.Items.FFF
             motion.ApplyNozzlePosition(target);
         }
 
-        private void InitializePath(int targetSeed)
-        {
-            System.Random random = new System.Random(targetSeed);
-
-            phaseX = NextAngle(random);
-            phaseZ = NextAngle(random);
-            frequencyX = Mathf.Lerp(1.3f, 2.7f, Next01(random));
-            frequencyZ = Mathf.Lerp(2.0f, 3.8f, Next01(random));
-            harmonicWeight = Mathf.Lerp(0.10f, 0.32f, Next01(random));
-            harmonicFrequencyX = frequencyX *
-                Mathf.Lerp(0.35f, 0.65f, Next01(random));
-            harmonicFrequencyZ = frequencyZ *
-                Mathf.Lerp(0.35f, 0.65f, Next01(random));
-            harmonicPhaseX = NextAngle(random);
-            harmonicPhaseZ = NextAngle(random);
-            noiseOffsetX = Next01(random) * 1000.0f;
-            noiseOffsetY = Next01(random) * 1000.0f;
-            noiseOffsetZ = Next01(random) * 1000.0f;
-        }
-
         private Vector3 CalculateTarget(float progress)
         {
             if (totalHeight <= 0.0001f || layerCount <= 0)
             {
                 Vector2 center = (fallbackMin + fallbackMax) * 0.5f;
-                return new Vector3(center.x, bedBounds.min.y, center.y);
+                Vector3 fallback = new Vector3(
+                    center.x,
+                    bedBounds.min.y,
+                    center.y);
+
+                lastHeadTarget = fallback;
+                hasLastHeadTarget = true;
+                return fallback;
             }
 
             float p = Mathf.Clamp01(progress);
@@ -163,54 +185,31 @@ namespace Coursework_Master_Degree.Items.FFF
                 Mathf.FloorToInt(layerPosition));
             float layerT = Mathf.Clamp01(layerPosition - layer);
 
-            PrintLayerBounds current = GetLayerBounds(layer);
-            PrintLayerBounds next = GetLayerBounds(
-                Mathf.Min(layer + 1, layerCount - 1));
+            PrintLayerBounds bounds = GetLayerBounds(layer);
+            float layerTime = estimatedSeconds / Mathf.Max(1, layerCount);
+            float pathLength = printSpeedMetersPerSecond * layerTime;
 
-            // Stay inside the current layer's bounds for most of the layer,
-            // then blend into the next layer near the top. This matches the
-            // per-layer silhouette without a hard bounds switch.
-            float blend = Mathf.SmoothStep(
-                0.0f,
-                1.0f,
-                Mathf.Clamp01((layerT - 0.8f) / 0.2f));
-            float minX = Mathf.Lerp(current.Min.x, next.Min.x, blend);
-            float maxX = Mathf.Lerp(current.Max.x, next.Max.x, blend);
-            float minZ = Mathf.Lerp(current.Min.y, next.Min.y, blend);
-            float maxZ = Mathf.Lerp(current.Max.y, next.Max.y, blend);
+            if (currentLayer != layer ||
+                currentLayerMotion == null ||
+                !Mathf.Approximately(
+                    currentLayerMotion.PathLength,
+                    pathLength))
+            {
+                Vector2 travelStart = hasLastHeadTarget
+                    ? new Vector2(lastHeadTarget.x, lastHeadTarget.z)
+                    : new Vector2(bounds.Min.x, bounds.Min.y);
 
-            // Seeded low-frequency drift makes each job feel different while
-            // staying continuous across layers.
-            float driftX = Mathf.PerlinNoise(
-                layerPosition * 0.37f + noiseOffsetX,
-                noiseOffsetY) * 2.0f - 1.0f;
-            float driftZ = Mathf.PerlinNoise(
-                layerPosition * 0.29f + noiseOffsetZ,
-                noiseOffsetY + 19.7f) * 2.0f - 1.0f;
+                currentLayerMotion = BuildLayerMotion(
+                    bounds,
+                    pathLength,
+                    travelStart);
+                currentLayer = layer;
+            }
 
-            float angleX = (layerPosition * frequencyX +
-                phaseX + driftX * 0.18f) * Mathf.PI * 2.0f;
-            float angleZ = (layerPosition * frequencyZ +
-                phaseZ + driftZ * 0.18f) * Mathf.PI * 2.0f;
+            Vector2 xz = PointAtDistance(
+                currentLayerMotion,
+                layerT * currentLayerMotion.PathLength);
 
-            float secondaryX = Mathf.Sin(
-                (layerPosition * harmonicFrequencyX + harmonicPhaseX) *
-                Mathf.PI * 2.0f);
-            float secondaryZ = Mathf.Cos(
-                (layerPosition * harmonicFrequencyZ + harmonicPhaseZ) *
-                Mathf.PI * 2.0f);
-
-            float primaryWeight = 1.0f - harmonicWeight;
-            float x01 = 0.5f + 0.5f * (primaryWeight *
-                Mathf.Sin(angleX) + harmonicWeight * secondaryX);
-            float z01 = 0.5f + 0.5f * (primaryWeight *
-                Mathf.Cos(angleZ) + harmonicWeight * secondaryZ);
-
-            x01 = Mathf.Clamp01(x01 + driftX * 0.05f);
-            z01 = Mathf.Clamp01(z01 + driftZ * 0.05f);
-
-            float x = Mathf.Lerp(minX, maxX, x01);
-            float z = Mathf.Lerp(minZ, maxZ, z01);
             float y = bedBounds.min.y + Mathf.Min(
                 totalHeight,
                 layerPosition * layerHeight);
@@ -222,7 +221,10 @@ namespace Coursework_Master_Degree.Items.FFF
             float hop = Mathf.SmoothStep(0.0f, 1.0f, hopT);
             y += ZHopMeters * Mathf.Sin(Mathf.PI * hop);
 
-            return new Vector3(x, y, z);
+            Vector3 target = new Vector3(xz.x, y, xz.y);
+            lastHeadTarget = target;
+            hasLastHeadTarget = true;
+            return target;
         }
 
         private PrintLayerBounds GetLayerBounds(int layer)
@@ -238,14 +240,166 @@ namespace Coursework_Master_Degree.Items.FFF
             return new PrintLayerBounds(fallbackMin, fallbackMax);
         }
 
-        private static float Next01(System.Random random)
+        private static LayerMotion BuildLayerMotion(
+            PrintLayerBounds bounds,
+            float pathLength,
+            Vector2 travelStart)
         {
-            return (float)random.NextDouble();
+            Vector2 rasterStart = new Vector2(
+                bounds.Min.x,
+                bounds.Min.y);
+
+            return new LayerMotion
+            {
+                TravelStart = travelStart,
+                TravelEnd = rasterStart,
+                TravelLength = Vector2.Distance(
+                    travelStart,
+                    rasterStart),
+                Raster = BuildRaster(bounds, pathLength),
+                PathLength = Mathf.Max(0.0001f, pathLength)
+            };
         }
 
-        private static float NextAngle(System.Random random)
+        /// <summary>
+        /// Builds a closed serpentine raster inside the layer bounds. Rows run
+        /// along print-space X so the MK4S bed only steps by the row pitch on
+        /// Z; the nozzle carries most of the visible motion.
+        /// </summary>
+        private static LayerRaster BuildRaster(
+            PrintLayerBounds bounds,
+            float targetLength)
         {
-            return Next01(random) * Mathf.PI * 2.0f;
+            float minX = bounds.Min.x;
+            float maxX = bounds.Max.x;
+            float minZ = bounds.Min.y;
+            float maxZ = bounds.Max.y;
+            float width = Mathf.Max(
+                MinRasterExtentMeters,
+                maxX - minX);
+            float depth = Mathf.Max(
+                MinRasterExtentMeters,
+                maxZ - minZ);
+
+            float rowEstimate =
+                (Mathf.Max(0.0001f, targetLength) - depth) / width;
+            int rows = Mathf.Clamp(
+                Mathf.CeilToInt(Mathf.Min(
+                    rowEstimate,
+                    MaxRasterRows)),
+                1,
+                MaxRasterRows);
+
+            float pitch = depth / rows;
+            int pointCount = rows * 2 + 2;
+            Vector2[] points = new Vector2[pointCount];
+            int index = 0;
+
+            points[index++] = new Vector2(minX, minZ);
+
+            for (int i = 0; i < rows; i++)
+            {
+                float z = minZ + (i + 0.5f) * pitch;
+                bool leftToRight = (i & 1) == 0;
+
+                points[index++] = new Vector2(
+                    leftToRight ? minX : maxX,
+                    z);
+                points[index++] = new Vector2(
+                    leftToRight ? maxX : minX,
+                    z);
+            }
+
+            points[index] = new Vector2(minX, minZ);
+
+            float[] distances = new float[points.Length];
+
+            for (int i = 1; i < points.Length; i++)
+            {
+                distances[i] = distances[i - 1] +
+                    Vector2.Distance(points[i - 1], points[i]);
+            }
+
+            return new LayerRaster
+            {
+                Points = points,
+                Distances = distances,
+                Length = distances[distances.Length - 1]
+            };
+        }
+
+        private static Vector2 PointAtDistance(
+            LayerMotion layerMotion,
+            float distance)
+        {
+            if (layerMotion == null)
+            {
+                return Vector2.zero;
+            }
+
+            if (distance <= layerMotion.TravelLength)
+            {
+                float t = layerMotion.TravelLength > 0.000001f
+                    ? distance / layerMotion.TravelLength
+                    : 0.0f;
+
+                return Vector2.Lerp(
+                    layerMotion.TravelStart,
+                    layerMotion.TravelEnd,
+                    Mathf.Clamp01(t));
+            }
+
+            return PointAtDistance(
+                layerMotion.Raster,
+                distance - layerMotion.TravelLength);
+        }
+
+        private static Vector2 PointAtDistance(
+            LayerRaster raster,
+            float distance)
+        {
+            if (raster == null ||
+                raster.Points == null ||
+                raster.Points.Length == 0)
+            {
+                return Vector2.zero;
+            }
+
+            if (raster.Length <= 0.000001f)
+            {
+                return raster.Points[0];
+            }
+
+            distance = Mathf.Repeat(distance, raster.Length);
+
+            float[] distances = raster.Distances;
+            int low = 0;
+            int high = distances.Length - 1;
+
+            while (low < high)
+            {
+                int mid = (low + high) >> 1;
+
+                if (distances[mid] < distance)
+                {
+                    low = mid + 1;
+                }
+                else
+                {
+                    high = mid;
+                }
+            }
+
+            int index = Mathf.Max(1, low);
+            float segment = distances[index] - distances[index - 1];
+            float t = segment > 0.000001f
+                ? (distance - distances[index - 1]) / segment
+                : 0.0f;
+
+            return Vector2.Lerp(
+                raster.Points[index - 1],
+                raster.Points[index],
+                Mathf.Clamp01(t));
         }
     }
 }

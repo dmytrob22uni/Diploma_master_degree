@@ -22,6 +22,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float EstimatedSeconds;
         public float EstimatedFilamentMeters;
 
+        /// <summary>
+        /// Baked average print-space head speed, or the printer's nominal
+        /// fallback when the profile has no toolpath data.
+        /// </summary>
+        public float VisualHeadSpeedMetersPerSecond;
+
         /// <summary>Display estimate with the printer's current enclosure state.</summary>
         public float EstimatedQualityMin;
         public float EstimatedQualityMax;

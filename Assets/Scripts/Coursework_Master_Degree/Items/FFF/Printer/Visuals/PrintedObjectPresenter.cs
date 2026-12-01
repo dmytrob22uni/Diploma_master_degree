@@ -69,7 +69,6 @@ namespace Coursework_Master_Degree.Items.FFF
         private float uniformScale = 1.0f;
         private float layerHeightMeters = 0.0002f;
         private float lastRevealTime = -1000.0f;
-        private int seed;
         private bool isPartial;
         private bool isCompleted;
         private bool isFinalized;
@@ -196,7 +195,6 @@ namespace Coursework_Master_Degree.Items.FFF
             layerHeightMeters = Mathf.Max(
                 0.00001f,
                 printJob.Request.LayerHeightMillimeters / 1000.0f);
-            seed = CalculateSeed(meta);
             lastRevealTime = -1000.0f;
             isPartial = false;
             isCompleted = false;
@@ -247,12 +245,22 @@ namespace Coursework_Master_Degree.Items.FFF
                 buildVolume,
                 out Bounds bedBounds);
 
+            float visualHeadSpeed =
+                printJob.Request.VisualHeadSpeedMetersPerSecond;
+
+            if (visualHeadSpeed <= 0.0f)
+            {
+                visualHeadSpeed = printer.ResolvePrintHeadSpeed(
+                    printJob.Request.Speed);
+            }
+
             motion.Begin(
                 printer.Motion,
                 bedBounds,
                 layerHeightMeters,
-                seed,
-                layerBounds);
+                layerBounds,
+                visualHeadSpeed,
+                printJob.Request.EstimatedSeconds);
 
             UpdateVisuals(0.0f);
         }
@@ -714,16 +722,5 @@ namespace Coursework_Master_Degree.Items.FFF
             return Mathf.Clamp01((float)layer / layerCount);
         }
 
-        private int CalculateSeed(ObjectToPrintMetaSO meta)
-        {
-            int metaHash = meta != null && !string.IsNullOrEmpty(meta.Id)
-                ? meta.Id.GetHashCode()
-                : 0;
-            int jobHash = UnityEngine.Random.Range(1, int.MaxValue);
-
-            return (metaHash * 397) ^
-                (printer != null ? printer.GetHashCode() : 0) ^
-                jobHash;
-        }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Coursework_Master_Degree.Items.Computing;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
@@ -122,11 +123,34 @@ namespace Coursework_Master_Degree.Items.FFF
         public float SafeServiceTemperatureC = 50.0f;
 
         [Header("Simulation")]
+        [FormerlySerializedAs("PrintSpeedMultiplier")]
         [Min(1.0f)]
         [Tooltip(
-            "Simulation speed multiplier. Console presets are " +
-            "1x, 4x, 64x, 120x and 240x.")]
-        public float PrintSpeedMultiplier = SimulationSpeedSettings.DefaultMultiplier;
+            "Simulation time multiplier. Console presets are " +
+            "1x, 4x, 64x, 120x and 240x. It scales the job clock and the " +
+            "visible print-space head path; it is not the print profile speed.")]
+        public float SimulationSpeedMultiplier =
+            SimulationSpeedSettings.DefaultMultiplier;
+
+        [Header("Print head motion")]
+        [Tooltip(
+            "Fallback print-space head speed when the baked profile has no " +
+            "toolpath speed for the Slow preset. Baked average speed takes " +
+            "precedence when available.")]
+        [Min(0.0001f)]
+        public float SlowPrintHeadSpeedMetersPerSecond = 0.08f;
+
+        [Tooltip(
+            "Fallback print-space head speed when the baked profile has no " +
+            "toolpath speed for the Normal preset.")]
+        [Min(0.0001f)]
+        public float NormalPrintHeadSpeedMetersPerSecond = 0.25f;
+
+        [Tooltip(
+            "Fallback print-space head speed when the baked profile has no " +
+            "toolpath speed for the Fast preset.")]
+        [Min(0.0001f)]
+        public float FastPrintHeadSpeedMetersPerSecond = 0.30f;
 
         [Min(0.1f)]
         public float TemperatureToleranceC = 2.0f;
@@ -139,8 +163,9 @@ namespace Coursework_Master_Degree.Items.FFF
 
         [Min(0.0f)]
         [Tooltip(
-            "Approximate axis travel used by distance-based wear while " +
-            "the printer is actively printing.")]
+            "Approximate axis travel used only by distance-based wear while " +
+            "the printer is actively printing. This is not the visible head " +
+            "speed.")]
         public float AxisTravelMetersPerSecond = 0.15f;
 
         [Min(0.0f)]
@@ -385,6 +410,31 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public bool IsPrintActive =>
             stateMachine.IsActiveJobState;
+
+        /// <summary>
+        /// Fallback print-space speed used by the visual head path when the
+        /// baked profile has no average toolpath speed. The bed and nozzle
+        /// share this speed as components of the same vector; it does not
+        /// change the baked job duration.
+        /// </summary>
+        public float ResolvePrintHeadSpeed(PrintSpeedPreset preset)
+        {
+            switch (preset)
+            {
+                case PrintSpeedPreset.Slow:
+                    return Mathf.Max(
+                        0.0001f,
+                        SlowPrintHeadSpeedMetersPerSecond);
+                case PrintSpeedPreset.Fast:
+                    return Mathf.Max(
+                        0.0001f,
+                        FastPrintHeadSpeedMetersPerSecond);
+                default:
+                    return Mathf.Max(
+                        0.0001f,
+                        NormalPrintHeadSpeedMetersPerSecond);
+            }
+        }
 
         public bool IsCalibrated => isCalibrated;
 
@@ -1190,9 +1240,10 @@ namespace Coursework_Master_Degree.Items.FFF
 
         private void Update()
         {
-            // Home/park moves are a physical action the player watches, so
-            // they stay on real time instead of being multiplied by the
-            // simulation preset. Otherwise 120x/240x teleport the head home.
+            // Home/park and calibration moves are physical actions the player
+            // watches, so they stay on real time instead of being multiplied
+            // by the simulation preset. Otherwise 120x/240x teleport the head
+            // home or make calibration instantaneous.
             float realDelta = Mathf.Max(0.0f, Time.deltaTime);
 
             // Do not clamp the real frame delta before applying the
@@ -1200,7 +1251,7 @@ namespace Coursework_Master_Degree.Items.FFF
             // presets when the frame rate drops. 1 s still protects against
             // editor pauses and large hitches.
             float simulatedDelta = Mathf.Min(realDelta, 1.0f) *
-                Mathf.Max(1.0f, PrintSpeedMultiplier);
+                Mathf.Max(1.0f, SimulationSpeedMultiplier);
 
             PrinterEnclosure enclosure = DockedEnclosure;
 
@@ -1260,7 +1311,10 @@ namespace Coursework_Master_Degree.Items.FFF
                     break;
 
                 case PrinterOperationalState.Calibrating:
-                    TickCalibration(simulatedDelta);
+                    // Calibration is a watched physical move like home/park.
+                    // Keep its authored metres-per-second speed real-time at
+                    // every SIM SPEED preset.
+                    TickCalibration(realDelta);
                     break;
             }
 
@@ -1803,6 +1857,22 @@ namespace Coursework_Master_Degree.Items.FFF
             SetTargetsFromJob();
             wearIntegrator.Refresh(this);
             SetState(PrinterOperationalState.Preheating);
+
+            float visualHeadSpeed =
+                activeJob.Request.VisualHeadSpeedMetersPerSecond;
+
+            if (visualHeadSpeed <= 0.0f)
+            {
+                visualHeadSpeed = ResolvePrintHeadSpeed(
+                    activeJob.Request.Speed);
+            }
+
+            Debug.Log(
+                $"[Printer] {DisplayName} started " +
+                $"{activeJob.Request.Speed} print; head " +
+                $"{visualHeadSpeed:0.00} m/s " +
+                $"({Mathf.Max(1.0f, SimulationSpeedMultiplier):0}x sim).",
+                this);
         }
 
         private WearTuningSO ResolveWearTuning()
@@ -2377,7 +2447,7 @@ namespace Coursework_Master_Degree.Items.FFF
                 $"[Printer] {DisplayName} finished {simulatedSeconds:0} " +
                 $"simulated s in {printElapsedRealSeconds:0.0} s real " +
                 $"(effective {effectiveMultiplier:0.#}x, preset " +
-                $"{Mathf.Max(1.0f, PrintSpeedMultiplier):0}x).",
+                $"{Mathf.Max(1.0f, SimulationSpeedMultiplier):0}x).",
                 this);
 
             FlushWear();

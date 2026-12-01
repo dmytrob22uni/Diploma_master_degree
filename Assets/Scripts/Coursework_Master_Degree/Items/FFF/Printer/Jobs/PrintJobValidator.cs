@@ -104,6 +104,11 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                         result.EstimatedSeconds = estimate.Seconds;
                         result.EstimatedFilamentMeters =
                             estimate.FilamentMeters;
+                        result.VisualHeadSpeedMetersPerSecond =
+                            estimate.AverageHeadSpeedMetersPerSecond > 0.0f
+                                ? estimate.AverageHeadSpeedMetersPerSecond
+                                : printer.ResolvePrintHeadSpeed(
+                                    settings.Speed);
                     }
                     else
                     {

@@ -17,6 +17,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             float layerHeightMillimeters,
             float estimatedSeconds,
             float estimatedFilamentMeters,
+            float visualHeadSpeedMetersPerSecond,
             float qualityMin,
             float qualityMax,
             float qualityCap,
@@ -30,6 +31,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             LayerHeightMillimeters = layerHeightMillimeters;
             EstimatedSeconds = estimatedSeconds;
             EstimatedFilamentMeters = estimatedFilamentMeters;
+            VisualHeadSpeedMetersPerSecond = visualHeadSpeedMetersPerSecond;
             QualityMin = qualityMin;
             QualityMax = qualityMax;
             QualityCap = qualityCap;
@@ -50,6 +52,11 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float EstimatedSeconds { get; }
 
         public float EstimatedFilamentMeters { get; }
+
+        /// <summary>
+        /// Baked average print-space head speed for the visual path.
+        /// </summary>
+        public float VisualHeadSpeedMetersPerSecond { get; }
 
         /// <summary>Base raw quality without the enclosure contribution.</summary>
         public float QualityMin { get; }

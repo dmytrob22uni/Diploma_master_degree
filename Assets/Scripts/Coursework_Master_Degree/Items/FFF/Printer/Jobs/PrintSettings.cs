@@ -16,9 +16,10 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
     }
 
     /// <summary>
-    /// Player-facing print speed. The three presets map to complete
-    /// PrusaSlicer print profiles during the offline bake; there is no runtime
-    /// speed multiplier.
+    /// Player-facing print profile speed. The three presets map to complete
+    /// PrusaSlicer print profiles during the offline bake; the runtime uses
+    /// their baked duration and a separate visual head speed. This is not the
+    /// console SIM SPEED time multiplier.
     /// </summary>
     public enum PrintSpeedPreset
     {

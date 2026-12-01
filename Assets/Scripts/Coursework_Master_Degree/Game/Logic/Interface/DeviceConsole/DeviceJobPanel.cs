@@ -178,7 +178,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 hardStopArmed = false;
                 simulationSpeed = printer != null
                     ? SimulationSpeedSettings.Closest(
-                        printer.PrintSpeedMultiplier)
+                        printer.SimulationSpeedMultiplier)
                     : SimulationSpeedSettings.DefaultPreset;
             }
             else if (currentDraft == null)
@@ -239,7 +239,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             if (estimateText != null)
             {
                 float simulationMultiplier = printer != null
-                    ? printer.PrintSpeedMultiplier
+                    ? printer.SimulationSpeedMultiplier
                     : SimulationSpeedSettings.Multiplier(simulationSpeed);
                 string timeText = result.HasEstimate
                     ? FormatEstimateTime(
@@ -1086,7 +1086,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             if (printer != null)
             {
-                printer.PrintSpeedMultiplier =
+                printer.SimulationSpeedMultiplier =
                     SimulationSpeedSettings.Multiplier(simulationSpeed);
             }
 

@@ -148,7 +148,12 @@ namespace Coursework_Master_Degree.Items.FFF
         /// <summary>Returns every axis to its authored local position.</summary>
         public abstract void Home();
 
-        /// <summary>Moves the nozzle to a point in print space.</summary>
+        /// <summary>
+        /// Moves the nozzle to a point in print space. A caller-driven path's
+        /// speed is the print-space vector speed; concrete implementations
+        /// distribute it across the physical axes. On a bed-slinger the bed
+        /// therefore moves as one component of the same relative motion.
+        /// </summary>
         public abstract void ApplyNozzlePosition(Vector3 printSpacePosition);
 
         /// <summary>Moves the nozzle to the configured single home position.</summary>

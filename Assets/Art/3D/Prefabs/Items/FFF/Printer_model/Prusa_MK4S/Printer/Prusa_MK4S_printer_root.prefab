@@ -2015,7 +2015,10 @@ MonoBehaviour:
   - {fileID: 8193525627608041013}
   - {fileID: 3042372913035685079}
   SafeServiceTemperatureC: 50
-  PrintSpeedMultiplier: 1
+  SimulationSpeedMultiplier: 1
+  SlowPrintHeadSpeedMetersPerSecond: 0.08
+  NormalPrintHeadSpeedMetersPerSecond: 0.25
+  FastPrintHeadSpeedMetersPerSecond: 0.3
   TemperatureToleranceC: 2
   PreheatTimeoutSimulatedSeconds: 900
   PauseQualityPenalty: 4
