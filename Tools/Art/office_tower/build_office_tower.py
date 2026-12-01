@@ -53,8 +53,12 @@ BACK_X = WIDTH / 2.0
 CITY_GROUND_Z = -140.0
 CITY_GROUND_TOP = CITY_GROUND_Z
 CITY_MIN_X = -24.0
-CITY_MAX_X = -930.0
-CITY_Y = 1200.0
+CITY_MAX_X = -3050.0
+CITY_Y = 1800.0
+CITY_LAND_X = -3300.0
+CITY_LAND_Y = 2100.0
+FLOOR_HEIGHT = 3.4
+SERVICE_END_Y = LENGTH * 0.5 - 0.16
 
 # Colours are authored in sRGB and converted for Blender's linear inputs.
 PALETTE = {
@@ -78,10 +82,6 @@ PALETTE = {
     "city_window_warm": (0.88, 0.58, 0.30),
     "city_land": (0.055, 0.065, 0.060),
     "city_road": (0.145, 0.155, 0.165),
-    "city_ocean": (0.09, 0.24, 0.30),
-    "backdrop_bottom": (0.08, 0.19, 0.24),
-    "backdrop_horizon": (0.82, 0.85, 0.83),
-    "backdrop_top": (0.62, 0.78, 0.92),
 }
 
 
@@ -322,44 +322,6 @@ def make_metal_material() -> bpy.types.Material:
     return mat
 
 
-def make_backdrop_material() -> bpy.types.Material:
-    mat = bpy.data.materials.new("city_backdrop")
-    mat.use_nodes = True
-    mat.diffuse_color = linear_rgba(PALETTE["backdrop_horizon"])
-    nodes = mat.node_tree.nodes
-    links = mat.node_tree.links
-    nodes.clear()
-
-    output = nodes.new("ShaderNodeOutputMaterial")
-    output.location = (520, 0)
-    emission = nodes.new("ShaderNodeEmission")
-    emission.location = (220, 0)
-    emission.inputs["Strength"].default_value = 1.0
-    links.new(emission.outputs["Emission"], output.inputs["Surface"])
-
-    texcoord = nodes.new("ShaderNodeTexCoord")
-    texcoord.location = (-620, 0)
-    sep = nodes.new("ShaderNodeSeparateXYZ")
-    sep.location = (-420, 0)
-    links.new(texcoord.outputs["Generated"], sep.inputs["Vector"])
-
-    ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.location = (-140, 0)
-    ramp.color_ramp.interpolation = "EASE"
-    els = ramp.color_ramp.elements
-    els[0].position = 0.0
-    els[0].color = linear_rgba(PALETTE["backdrop_bottom"])
-    els[1].position = 0.18
-    els[1].color = linear_rgba(PALETTE["backdrop_horizon"])
-    mid = ramp.color_ramp.elements.new(0.55)
-    mid.color = linear_rgba(PALETTE["backdrop_top"])
-    top = ramp.color_ramp.elements.new(1.0)
-    top.color = linear_rgba(PALETTE["backdrop_top"])
-    links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    links.new(ramp.outputs["Color"], emission.inputs["Color"])
-    return mat
-
-
 # ---------------------------------------------------------------------------
 # Geometry helpers
 # ---------------------------------------------------------------------------
@@ -522,8 +484,10 @@ def cylinder_between(
             ring = vi // 2
             side = vi % 2
             uv[li].uv = (ring / segments * 3.0, side * length)
-    for poly in mesh.polygons:
-        poly.use_smooth = False
+    # Smooth the cylindrical wall but keep the end caps flat.  Boxes and
+    # other rectangular service parts remain faceted on purpose.
+    for index, poly in enumerate(mesh.polygons):
+        poly.use_smooth = index < segments
     mesh.materials.append(material)
     obj = bpy.data.objects.new(name, mesh)
     link_object(obj, collection, parent)
@@ -659,8 +623,6 @@ class OfficeMaterials:
     city_window_warm: bpy.types.Material
     city_land: bpy.types.Material
     city_road: bpy.types.Material
-    city_ocean: bpy.types.Material
-    backdrop: bpy.types.Material
 
 
 def build_materials() -> OfficeMaterials:
@@ -682,8 +644,6 @@ def build_materials() -> OfficeMaterials:
         city_window_warm=make_emission("city_window_warm", PALETTE["city_window_warm"], strength=1.35),
         city_land=make_principled("city_land", PALETTE["city_land"], roughness=1.0),
         city_road=make_emission("city_road", PALETTE["city_road"], strength=1.0),
-        city_ocean=make_principled("city_ocean", PALETTE["city_ocean"], roughness=0.18, metallic=0.0),
-        backdrop=make_backdrop_material(),
     )
 
 
@@ -789,6 +749,7 @@ def build_walls(root: bpy.types.Object, collection: bpy.types.Collection, mats: 
 def build_windows(root: bpy.types.Object, collection: bpy.types.Collection, mats: OfficeMaterials) -> dict[str, bpy.types.Object]:
     frame_parts: list[bpy.types.Object] = []
     glass_parts: list[bpy.types.Object] = []
+    sill_parts: list[bpy.types.Object] = []
 
     starts_ends = [
         (-LENGTH * 0.5, -PIER_WIDTH * 0.5),
@@ -799,6 +760,13 @@ def build_windows(root: bpy.types.Object, collection: bpy.types.Collection, mats
     for run_i, (y0, y1) in enumerate(starts_ends):
         run_len = y1 - y0
         mid_y = (y0 + y1) * 0.5
+        # Stop the ledges at the short-wall inner faces and at the centre
+        # pier.  The spandrel/header can remain full length because they are
+        # recessed into the wall, but the protruding ledges must not.
+        sill_y0 = y0 + (0.16 if y0 <= -LENGTH * 0.5 + 1e-4 else 0.0)
+        sill_y1 = y1 - (0.16 if y1 >= LENGTH * 0.5 - 1e-4 else 0.0)
+        sill_len = sill_y1 - sill_y0
+        sill_mid_y = (sill_y0 + sill_y1) * 0.5
 
         # Sill / spandrel below the glass.
         frame_parts.append(add_box(
@@ -814,17 +782,20 @@ def build_windows(root: bpy.types.Object, collection: bpy.types.Collection, mats
             (0.40, run_len, HEIGHT - HEAD),
             mats.metal, collection, root,
         ))
-        # Interior and exterior sill ledges.
-        frame_parts.append(add_box(
-            f"office_window_sill_in_{run_i}",
-            (WINDOW_X + 0.38 * 0.5 + 0.07, mid_y, SILL + 0.04),
-            (0.14, run_len, 0.08),
-            mats.metal, collection, root,
-        ))
+        # Exterior sill: its inner edge meets the spandrel's outer face at
+        # x = WINDOW_X - 0.19, so there is no floating gap.
         frame_parts.append(add_box(
             f"office_window_sill_out_{run_i}",
-            (WINDOW_X - 0.40, mid_y, SILL - 0.02),
-            (0.24, run_len, 0.12),
+            (WINDOW_X - 0.38 * 0.5 - 0.12, sill_mid_y, SILL - 0.04),
+            (0.24, sill_len, 0.08),
+            mats.metal, collection, root,
+        ))
+        # Deep interior sill.  This is a separate object so it can carry the
+        # item-placement surface and its own collider.
+        sill_parts.append(add_box(
+            f"office_window_sill_in_{run_i}",
+            (WINDOW_X + 0.19 + 0.225, sill_mid_y, SILL - 0.04),
+            (0.45, sill_len, 0.08),
             mats.metal, collection, root,
         ))
         # Glass: a single thin volume per run.
@@ -891,7 +862,8 @@ def build_windows(root: bpy.types.Object, collection: bpy.types.Collection, mats
 
     frames = join_and_parent(frame_parts, "office_window_frames", root)
     glass = join_and_parent(glass_parts, "office_glazing", root)
-    return {"frames": frames, "glass": glass}
+    sills = join_and_parent(sill_parts, "office_window_sills", root)
+    return {"frames": frames, "glass": glass, "sills": sills}
 
 
 def build_doors(root: bpy.types.Object, collection: bpy.types.Collection, mats: OfficeMaterials) -> list[bpy.types.Object]:
@@ -1077,7 +1049,7 @@ def build_services(root: bpy.types.Object, collection: bpy.types.Collection, mat
 
     duct_x = (-3.2, 3.2)
     for i, x in enumerate(duct_x):
-        y0, y1 = -19.15, 19.15
+        y0, y1 = -SERVICE_END_Y, SERVICE_END_Y
         duct_parts.append(cylinder_between(
             f"office_duct_{i}", (x, y0, 4.94), (x, y1, 4.94),
             0.225, mats.duct, collection, root, segments=16,
@@ -1113,7 +1085,7 @@ def build_services(root: bpy.types.Object, collection: bpy.types.Collection, mat
 
     # Red sprinkler main.
     red_parts.append(cylinder_between(
-        "office_sprinkler_main", (5.7, -19.2, 5.06), (5.7, 19.2, 5.06),
+        "office_sprinkler_main", (5.7, -SERVICE_END_Y, 5.06), (5.7, SERVICE_END_Y, 5.06),
         0.038, mats.pipe_red, collection, root, segments=10,
     ))
     for y in (-18.0, -13.5, -9.0, -4.5, 0.0, 4.5, 9.0, 13.5, 18.0):
@@ -1128,7 +1100,7 @@ def build_services(root: bpy.types.Object, collection: bpy.types.Collection, mat
 
     # Dark electrical conduit.
     dark_parts.append(cylinder_between(
-        "office_conduit", (6.6, -19.2, 5.03), (6.6, 19.2, 5.03),
+        "office_conduit", (6.6, -SERVICE_END_Y, 5.03), (6.6, SERVICE_END_Y, 5.03),
         0.026, mats.pipe_dark, collection, root, segments=8,
     ))
     for y in (-14.0, -4.0, 6.0, 16.0):
@@ -1141,18 +1113,19 @@ def build_services(root: bpy.types.Object, collection: bpy.types.Collection, mat
 
     # Cable tray near the window side.
     tx = -6.35
+    tray_length = SERVICE_END_Y * 2.0
     tray_parts.append(add_box(
-        "office_cable_tray_bottom", (tx, 0, 4.95), (0.38, 38.4, 0.025),
+        "office_cable_tray_bottom", (tx, 0, 4.95), (0.38, tray_length, 0.025),
         mats.metal, collection, root,
     ))
     for sx in (-0.18, 0.18):
         tray_parts.append(add_box(
             f"office_cable_tray_side_{sx}", (tx + sx, 0, 5.01),
-            (0.025, 38.4, 0.12), mats.metal, collection, root,
+            (0.025, tray_length, 0.12), mats.metal, collection, root,
         ))
     for i, sx in enumerate((-0.09, 0.02, 0.11)):
         dark_parts.append(cylinder_between(
-            f"office_tray_cable_{i}", (tx + sx, -18.8, 4.985), (tx + sx, 18.8, 4.985),
+            f"office_tray_cable_{i}", (tx + sx, -SERVICE_END_Y + 0.14, 4.985), (tx + sx, SERVICE_END_Y - 0.14, 4.985),
             0.012, mats.pipe_dark, collection, root, segments=5,
         ))
     for y in (-14.0, 0.0, 14.0):
@@ -1295,93 +1268,61 @@ def add_tower(acc: dict[str, MeshAccumulator], spec: TowerSpec, ground_z: float)
 
 
 @dataclass
-class District:
+class Zone:
     x0: float
     x1: float
     y0: float
     y1: float
-    block_w: float
-    block_d: float
-    street: float
     kind: str
     seed: int
 
 
-# Block sizes are intentionally grouped: neighbouring districts often repeat
-# one of these footprints, then the grid changes to a wider/deeper parcel.
+# The city is zoned by AREA, not by a sequence of distance bands.  Rows run
+# from the far edge toward the office; the type table deliberately places
+# suburbs and industry beside the centre instead of only at the horizon.
+ZONE_X_EDGES = (-3050.0, -2100.0, -1400.0, -900.0, -520.0, -220.0, -24.0)
+ZONE_Y_EDGES = (-1800.0, -1000.0, -400.0, 400.0, 1000.0, 1800.0)
+ZONE_TYPES = (
+    ("suburb", "suburb", "residential", "suburb", "suburb"),
+    ("industrial", "residential", "commercial", "residential", "industrial"),
+    ("suburb", "residential", "residential", "residential", "suburb"),
+    ("residential", "commercial", "downtown", "commercial", "residential"),
+    ("industrial", "suburb", "commercial", "suburb", "industrial"),
+    ("suburb", "residential", "downtown", "residential", "suburb"),
+)
+
 BLOCK_GROUPS = {
-    "near": [
-        (58.0, 58.0, 12.0),
-        (68.0, 68.0, 14.0),
-        (78.0, 78.0, 14.0),
-        (64.0, 94.0, 14.0),
-        (94.0, 64.0, 14.0),
-        (84.0, 84.0, 15.0),
+    "downtown": [
+        (90.0, 120.0, 18.0),
+        (110.0, 110.0, 20.0),
+        (120.0, 90.0, 18.0),
+        (100.0, 140.0, 20.0),
     ],
-    "mid": [
-        (76.0, 76.0, 16.0),
-        (92.0, 92.0, 18.0),
-        (72.0, 116.0, 16.0),
-        (116.0, 72.0, 16.0),
-        (104.0, 104.0, 18.0),
+    "commercial": [
+        (75.0, 100.0, 16.0),
+        (95.0, 95.0, 18.0),
+        (85.0, 120.0, 18.0),
     ],
-    "far": [
-        (84.0, 84.0, 18.0),
-        (104.0, 104.0, 20.0),
-        (88.0, 132.0, 18.0),
-        (132.0, 88.0, 18.0),
-        (96.0, 96.0, 18.0),
+    "residential": [
+        (60.0, 85.0, 14.0),
+        (80.0, 60.0, 14.0),
+        (75.0, 75.0, 16.0),
+    ],
+    "industrial": [
+        (150.0, 220.0, 22.0),
+        (180.0, 160.0, 22.0),
+        (130.0, 190.0, 20.0),
     ],
     "suburb": [
-        (58.0, 58.0, 12.0),
-        (70.0, 70.0, 14.0),
-        (64.0, 86.0, 12.0),
-        (86.0, 64.0, 12.0),
-        (78.0, 78.0, 14.0),
+        (70.0, 90.0, 12.0),
+        (90.0, 70.0, 12.0),
+        (80.0, 80.0, 14.0),
     ],
 }
 
-DEPTH_BANDS = (
-    (CITY_MIN_X, -170.0, "near", 12.0),
-    (-170.0, -370.0, "mid", 16.0),
-    (-370.0, -620.0, "far", 18.0),
-    (-620.0, CITY_MAX_X, "suburb", 12.0),
-)
-
-
-def rotated_rect(cx: float, cy: float, width: float, depth: float, angle_deg: float) -> list[tuple[float, float]]:
-    angle = math.radians(angle_deg)
-    ca, sa = math.cos(angle), math.sin(angle)
-    hw, hd = width * 0.5, depth * 0.5
-    local = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
-    return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in local]
-
-
-def point_in_polygon(x: float, y: float, poly: Sequence[tuple[float, float]]) -> bool:
-    inside = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi) + xi):
-            inside = not inside
-        j = i
-    return inside
-
-
-def expand_polygon(poly: Sequence[tuple[float, float]], margin: float) -> list[tuple[float, float]]:
-    cx = sum(p[0] for p in poly) / len(poly)
-    cy = sum(p[1] for p in poly) / len(poly)
-    out = []
-    for x, y in poly:
-        dx, dy = x - cx, y - cy
-        length = max(1e-6, math.hypot(dx, dy))
-        out.append((x + dx / length * margin, y + dy / length * margin))
-    return out
-
 
 def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: OfficeMaterials) -> dict[str, bpy.types.Object]:
-    rng = random.Random(20261202)
+    rng = random.Random(20261203)
     acc = {
         "city_wall_near": MeshAccumulator(),
         "city_wall_mid": MeshAccumulator(),
@@ -1391,182 +1332,165 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
     }
     road_acc = MeshAccumulator()
 
-    # A diagonal bay on the right side of the window view.  It is deliberately
-    # not perpendicular to the facade and starts beyond the dense near/mid
-    # districts, so it reads as an arm of the sea rather than a fountain.
-    bay = rotated_rect(-1050.0, 500.0, 700.0, 250.0, -22.0)
-    bay_keepout = expand_polygon(bay, 14.0)
-
-    def in_bay(x: float, y: float, margin_poly: Sequence[tuple[float, float]] = bay_keepout) -> bool:
-        return point_in_polygon(x, y, margin_poly)
-
-    def in_bay_view_corridor(x: float, y: float) -> bool:
-        # A diagonal sightline from the office window to the bay.  Keeping it
-        # free of towers makes the water readable from the room while the
-        # districts still close around it on both sides.
-        if x < -700.0:
-            return False
-        target_y = -0.48 * x   # the bay is on the right of the window view
-        half_width = max(85.0, 0.24 * (-x))
-        return abs(y - target_y) < half_width
-
-    districts: list[District] = []
-    for band_index, (x0, x1, kind, band_street) in enumerate(DEPTH_BANDS):
-        y = -CITY_Y
-        segment = 0
-        while y < CITY_Y - 1.0:
-            width = (180.0, 220.0, 260.0, 300.0, 340.0)[(segment + band_index * 2) % 5]
-            if y + width > CITY_Y:
-                width = CITY_Y - y
-            if width < 80.0:
-                break
-            groups = BLOCK_GROUPS[kind]
-            block_w, block_d, street = groups[(segment // 2 + band_index) % len(groups)]
-            x_lo, x_hi = min(x0, x1), max(x0, x1)
-            districts.append(District(
-                x_lo, x_hi, y, y + width,
-                block_w=max(block_w, 40.0), block_d=max(block_d, 40.0),
-                street=max(street, band_street * 0.75),
-                kind=kind, seed=band_index * 10000 + segment,
+    zones: list[Zone] = []
+    for row in range(len(ZONE_X_EDGES) - 1):
+        for col in range(len(ZONE_Y_EDGES) - 1):
+            zones.append(Zone(
+                ZONE_X_EDGES[row], ZONE_X_EDGES[row + 1],
+                ZONE_Y_EDGES[col], ZONE_Y_EDGES[col + 1],
+                ZONE_TYPES[row][col], row * 100 + col,
             ))
-            y += width
-            segment += 1
 
-    def cell_layout(d: District) -> tuple[int, int, float, float, float]:
-        margin = d.street * 0.5
-        usable_w = max(20.0, (d.y1 - d.y0) - 2.0 * margin)
-        usable_d = max(20.0, (d.x1 - d.x0) - 2.0 * margin)
-        nx = max(1, int(round((usable_w + d.street) / (d.block_w + d.street))))
-        nz = max(1, int(round((usable_d + d.street) / (d.block_d + d.street))))
-        bw = max(18.0, (usable_w - (nx - 1) * d.street) / nx)
-        bd = max(18.0, (usable_d - (nz - 1) * d.street) / nz)
-        return nx, nz, bw, bd, margin
+    def cell_layout(z: Zone) -> tuple[int, int, float, float, float]:
+        groups = BLOCK_GROUPS[z.kind]
+        block_w, block_d, street = groups[(z.seed // 3) % len(groups)]
+        margin = street * 0.5
+        usable_w = max(20.0, (z.y1 - z.y0) - 2.0 * margin)
+        usable_d = max(20.0, (z.x1 - z.x0) - 2.0 * margin)
+        nx = max(1, int(round((usable_w + street) / (block_w + street))))
+        nz = max(1, int(round((usable_d + street) / (block_d + street))))
+        bw = max(18.0, (usable_w - (nx - 1) * street) / nx)
+        bd = max(18.0, (usable_d - (nz - 1) * street) / nz)
+        return nx, nz, bw, bd, street
 
-    def add_roads(d: District) -> None:
-        nx, nz, bw, bd, margin = cell_layout(d)
+    def add_zone_roads(z: Zone) -> None:
+        nx, nz, bw, bd, street = cell_layout(z)
+        margin = street * 0.5
         for i in range(nx + 1):
-            yy = d.y0 + margin + i * (bw + d.street) - d.street * 0.5
-            if yy < d.y0 - 1.0 or yy > d.y1 + 1.0:
+            yy = z.y0 + margin + i * (bw + street) - street * 0.5
+            if yy < z.y0 - 1.0 or yy > z.y1 + 1.0:
                 continue
-            if not in_bay((d.x0 + d.x1) * 0.5, yy):
-                road_acc.add_box(
-                    ((d.x0 + d.x1) * 0.5, yy, CITY_GROUND_TOP + 0.07),
-                    (d.x1 - d.x0 + 1.0, d.street, 0.10),
-                )
+            road_acc.add_box(
+                ((z.x0 + z.x1) * 0.5, yy, CITY_GROUND_TOP + 0.07),
+                (z.x1 - z.x0 + 1.0, street, 0.10),
+            )
         for j in range(nz + 1):
-            xx = d.x0 + margin + j * (bd + d.street) - d.street * 0.5
-            if xx < d.x0 - 1.0 or xx > d.x1 + 1.0:
+            xx = z.x0 + margin + j * (bd + street) - street * 0.5
+            if xx < z.x0 - 1.0 or xx > z.x1 + 1.0:
                 continue
-            if not in_bay(xx, (d.y0 + d.y1) * 0.5):
-                road_acc.add_box(
-                    (xx, (d.y0 + d.y1) * 0.5, CITY_GROUND_TOP + 0.07),
-                    (d.street, d.y1 - d.y0 + 1.0, 0.10),
-                )
-
-    def urban_height(kind: str, cx: float, cy: float) -> float:
-        if kind == "near":
-            # The office floor is 140 m above the street.  The nearest band is
-            # a low/mid-rise roofscape, so the player looks over it; only a few
-            # side towers break the 140 m line.
-            height = rng.uniform(28.0, 122.0)
-            if abs(cy) > 130.0 and rng.random() < 0.09:
-                height = rng.uniform(145.0, 215.0)
-        elif kind == "mid":
-            height = rng.uniform(48.0, 185.0)
-            # Supertalls stay in the deeper half of the mid-band, not in the
-            # first row of towers looking straight out of the window.
-            if cx < -300.0 and abs(cy) > 140.0 and rng.random() < 0.13:
-                height = rng.uniform(235.0, 365.0)
-        else:
-            height = rng.uniform(40.0, 175.0)
-            if cx < -500.0 and rng.random() < 0.11:
-                height = rng.uniform(210.0, 330.0)
-        # Keep the immediate centre-of-view skyline layered instead of putting
-        # a single supertall wall in front of the window.
-        if abs(cy) < 105.0 and cx > -260.0 and height > 200.0:
-            height = rng.uniform(120.0, 200.0)
-        return height
-
-    def add_urban_block(cx: float, cy: float, bw: float, bd: float, kind: str) -> None:
-        if rng.random() < 0.07:
-            return
-        # bw is the lot extent along Y; bd is the extent along X.
-        tower_x = bd * rng.uniform(0.52, 0.78)
-        tower_y = bw * rng.uniform(0.52, 0.78)
-        tone = "city_wall_near" if cx > -210.0 else ("city_wall_mid" if cx > -470.0 else "city_wall_far")
-        height = urban_height(kind, cx, cy)
-
-        # A low, wider base gives blocks the mass of a real downtown parcel.
-        base_h = rng.uniform(5.0, 13.0)
-        acc[tone].add_box((cx, cy, CITY_GROUND_TOP + base_h * 0.5), (bd * 0.90, bw * 0.90, base_h))
-        ox = rng.uniform(-0.18, 0.18) * max(1.0, bd - tower_x)
-        oy = rng.uniform(-0.18, 0.18) * max(1.0, bw - tower_y)
-        add_tower(acc, TowerSpec(cx + ox, cy + oy, tower_x, tower_y, height, 0, tone, rng.randrange(1_000_000)), CITY_GROUND_TOP)
-
-        # A smaller annex on some wide parcels keeps the roofscape varied.
-        if bw > 80.0 and bd > 80.0 and rng.random() < 0.30:
-            aw = bd * rng.uniform(0.20, 0.34)
-            ad = bw * rng.uniform(0.20, 0.34)
-            ah = rng.uniform(18.0, 58.0)
-            ax = cx + rng.choice((-1.0, 1.0)) * (bd * 0.30)
-            ay = cy + rng.choice((-1.0, 1.0)) * (bw * 0.30)
-            acc[tone].add_box((ax, ay, CITY_GROUND_TOP + ah * 0.5), (aw, ad, ah))
-
-    def add_suburb_block(cx: float, cy: float, bw: float, bd: float) -> None:
-        if rng.random() < 0.10:
-            return
-        count = rng.randint(1, 3)
-        for _ in range(count):
-            house_x = bd * rng.uniform(0.22, 0.42)
-            house_y = bw * rng.uniform(0.22, 0.42)
-            height = rng.uniform(6.0, 22.0)
-            ox = rng.uniform(-0.30, 0.30) * max(1.0, bd - house_x)
-            oy = rng.uniform(-0.30, 0.30) * max(1.0, bw - house_y)
-            acc["city_wall_far"].add_box(
-                (cx + ox, cy + oy, CITY_GROUND_TOP + height * 0.5),
-                (house_x, house_y, height),
+            road_acc.add_box(
+                (xx, (z.y0 + z.y1) * 0.5, CITY_GROUND_TOP + 0.07),
+                (street, z.y1 - z.y0 + 1.0, 0.10),
             )
 
-    for district in districts:
-        add_roads(district)
-        nx, nz, bw, bd, margin = cell_layout(district)
-        for i in range(nx):
-            for j in range(nz):
-                cx = district.x0 + margin + j * (bd + district.street) + bd * 0.5
-                cy = district.y0 + margin + i * (bw + district.street) + bw * 0.5
-                if in_bay(cx, cy) or in_bay_view_corridor(cx, cy):
-                    continue
-                if district.kind == "suburb":
-                    add_suburb_block(cx, cy, bw, bd)
-                else:
-                    add_urban_block(cx, cy, bw, bd, district.kind)
+    def floors_for(kind: str) -> int:
+        if kind == "suburb":
+            return rng.randint(1, 2)
+        if kind == "industrial":
+            return rng.randint(1, 3)
+        if kind == "residential":
+            return rng.randint(3, 8)
+        if kind == "commercial":
+            return rng.randint(4, 12)
+        # Downtown keeps a small number of genuine high-rises; almost all
+        # other parcels are 6-12 storey buildings.
+        r = rng.random()
+        if r < 0.015:
+            return rng.randint(30, 60)
+        if r < 0.09:
+            return rng.randint(13, 22)
+        return rng.randint(6, 12)
 
-    # Wide arterials break the grid into readable districts and continue the
-    # road network into the far suburbs.
-    for xx in (-150.0, -330.0, -560.0, -760.0):
-        if not in_bay(xx, -470.0):
-            road_acc.add_box((xx, 0.0, CITY_GROUND_TOP + 0.065), (26.0, 2380.0, 0.10))
-    for yy in (0.0, -360.0, 360.0, -760.0, 760.0):
-        if in_bay(-475.0, yy):
-            continue
-        road_acc.add_box((-475.0, yy, CITY_GROUND_TOP + 0.065), (900.0, 24.0, 0.10))
+    def lot_counts(kind: str, bw: float, bd: float) -> tuple[int, int]:
+        if kind == "suburb":
+            return (2 if bd > 62.0 else 1, 2 if bw > 62.0 else 1)
+        if kind == "industrial":
+            return (2 if bd > 170.0 else 1, 2 if bw > 170.0 else 1)
+        lx = 2 if bd > 58.0 else 1
+        if bd > 108.0:
+            lx = 3
+        ly = 2 if bw > 58.0 else 1
+        if bw > 108.0:
+            ly = 3
+        return lx, ly
 
-    # A far bank of towers beyond the bay reinforces the megapolis and gives
-    # the water a lit skyline on its far shore.
-    for i in range(20):
-        y = -1250.0 + i * 130.0
-        x = -1500.0 + rng.uniform(-20.0, 20.0)
-        if in_bay(x, y):
-            continue
-        height = rng.uniform(90.0, 300.0)
-        if rng.random() < 0.12:
-            height = rng.uniform(300.0, 390.0)
+    def tone_for(x: float) -> str:
+        if x > -500.0:
+            return "city_wall_near"
+        if x > -1400.0:
+            return "city_wall_mid"
+        return "city_wall_far"
+
+    def add_house(x: float, y: float, lot_x: float, lot_y: float) -> None:
+        hx = lot_x * rng.uniform(0.30, 0.55)
+        hy = lot_y * rng.uniform(0.30, 0.55)
+        height = rng.uniform(3.0, 7.2)
+        ox = rng.uniform(-0.18, 0.18) * max(1.0, lot_x - hx)
+        oy = rng.uniform(-0.18, 0.18) * max(1.0, lot_y - hy)
+        acc["city_wall_far"].add_box(
+            (x + ox, y + oy, CITY_GROUND_TOP + height * 0.5),
+            (hx, hy, height),
+        )
+
+    def add_industrial(x: float, y: float, lot_x: float, lot_y: float) -> None:
+        wx = lot_x * rng.uniform(0.62, 0.86)
+        wy = lot_y * rng.uniform(0.62, 0.86)
+        height = rng.uniform(5.0, 12.0)
+        acc["city_wall_mid"].add_box(
+            (x, y, CITY_GROUND_TOP + height * 0.5),
+            (wx, wy, height),
+        )
+
+    def add_building(x: float, y: float, lot_x: float, lot_y: float, kind: str, far: bool) -> None:
+        if kind == "suburb":
+            add_house(x, y, lot_x, lot_y)
+            return
+        if kind == "industrial":
+            add_industrial(x, y, lot_x, lot_y)
+            return
+
+        height = floors_for(kind) * FLOOR_HEIGHT + rng.uniform(0.5, 1.5)
+        bx = lot_x * rng.uniform(0.52, 0.82)
+        by = lot_y * rng.uniform(0.52, 0.82)
+        ox = rng.uniform(-0.14, 0.14) * max(1.0, lot_x - bx)
+        oy = rng.uniform(-0.14, 0.14) * max(1.0, lot_y - by)
+        tone = tone_for(x)
+        if far:
+            # The last two rows are inside the dense 2-3 km fog.  A wall box
+            # plus one window band keeps them cheap while still filling the
+            # skyline.
+            acc[tone].add_box(
+                (x + ox, y + oy, CITY_GROUND_TOP + height * 0.5),
+                (bx, by, height),
+            )
+            acc["city_window_cool"].add_box(
+                (x + ox, y + oy, CITY_GROUND_TOP + height * 0.58),
+                (max(2.0, bx - 0.25), max(2.0, by - 0.25), max(1.2, height * 0.055)),
+            )
+            return
+
         add_tower(
             acc,
-            TowerSpec(x, y, rng.uniform(20.0, 38.0), rng.uniform(20.0, 38.0),
-                      height, 0, "city_wall_far", 700 + i),
+            TowerSpec(x + ox, y + oy, bx, by, height, 0, tone, rng.randrange(1_000_000)),
             CITY_GROUND_TOP,
         )
+
+    for zone in zones:
+        add_zone_roads(zone)
+        nx, nz, bw, bd, street = cell_layout(zone)
+        margin = street * 0.5
+        lots_x, lots_y = lot_counts(zone.kind, bw, bd)
+        lot_w_x = bd / lots_x
+        lot_w_y = bw / lots_y
+        far = zone.x1 <= -1400.0
+        for i in range(nx):
+            for j in range(nz):
+                cell_x = zone.x0 + margin + j * (bd + street)
+                cell_y = zone.y0 + margin + i * (bw + street)
+                for lx in range(lots_x):
+                    for ly in range(lots_y):
+                        bx = cell_x + lx * lot_w_x + lot_w_x * 0.5
+                        by = cell_y + ly * lot_w_y + lot_w_y * 0.5
+                        add_building(bx, by, lot_w_x, lot_w_y, zone.kind, far)
+
+    # Arterial roads on the zone boundaries; the block grids already provide
+    # the local streets.
+    city_mid_x = (ZONE_X_EDGES[0] + ZONE_X_EDGES[-1]) * 0.5
+    city_width = ZONE_X_EDGES[-1] - ZONE_X_EDGES[0]
+    for xx in ZONE_X_EDGES[1:-1]:
+        road_acc.add_box((xx, 0.0, CITY_GROUND_TOP + 0.065), (26.0, (ZONE_Y_EDGES[-1] - ZONE_Y_EDGES[0]) + 20.0, 0.10))
+    for yy in ZONE_Y_EDGES[1:-1]:
+        road_acc.add_box((city_mid_x, yy, CITY_GROUND_TOP + 0.065), (city_width + 20.0, 24.0, 0.10))
 
     objects = {}
     material_for = {
@@ -1580,30 +1504,16 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
         objects[key] = a.object(key, material_for[key], collection, root)
     objects["city_roads"] = road_acc.object("city_roads", mats.city_road, collection, root)
 
-    # Land and water.  The land extends under every district and under the
-    # office; the water is a single flat, rotated quad above it.
+    # One continuous land plate.  The city fades into the fog and the skybox
+    # at 3 km; there is no ocean or horizon backdrop anymore.
     land = add_box(
         "city_land",
-        (-830.0, 0.0, CITY_GROUND_Z - 0.6),
-        (1650.0, 2500.0, 1.2),
+        ((CITY_LAND_X + -5.0) * 0.5, 0.0, CITY_GROUND_Z - 0.6),
+        (abs(CITY_LAND_X + -5.0), CITY_LAND_Y * 2.0, 1.2),
         mats.city_land, collection, root, uv=False,
     )
-    ocean_acc = MeshAccumulator()
-    ocean_acc.add_quad([(x, y, CITY_GROUND_TOP + 0.12) for x, y in bay])
-    ocean = ocean_acc.object("city_ocean", mats.city_ocean, collection, root)
 
-    # Distant gradient backdrop.  It is far enough behind the last tower
-    # bank to read as atmospheric horizon rather than a city wall.
-    bd = MeshAccumulator()
-    bd.add_quad([
-        (-1700.0, -2200.0, -260.0),
-        (-1700.0, 2200.0, -260.0),
-        (-1700.0, 2200.0, 460.0),
-        (-1700.0, -2200.0, 460.0),
-    ])
-    backdrop = bd.object("city_backdrop", mats.backdrop, collection, root)
-
-    objects.update({"land": land, "ocean": ocean, "backdrop": backdrop})
+    objects["land"] = land
     return objects
 
 
@@ -1622,7 +1532,7 @@ def add_camera(name: str, location: Sequence[float], target: Sequence[float], le
     cam_data.lens = lens
     cam_data.sensor_width = 36.0
     cam_data.clip_start = 0.05
-    cam_data.clip_end = 2200.0
+    cam_data.clip_end = 4000.0
     cam = bpy.data.objects.new(name, cam_data)
     bpy.context.scene.collection.objects.link(cam)
     cam.location = location
@@ -1790,8 +1700,8 @@ def main() -> None:
     build_services(ceiling, collection, mats)
     build_city(exterior, collection, mats)
 
-    # Hide city from shadow maps in Cycles previews; it is a backdrop and
-    # should not block the sun entering the office.
+    # Hide city from shadow maps in Cycles previews so it cannot block the
+    # sun entering the office.
     for obj in exterior.children_recursive:
         obj.visible_shadow = False
     for obj in bpy.data.objects:
