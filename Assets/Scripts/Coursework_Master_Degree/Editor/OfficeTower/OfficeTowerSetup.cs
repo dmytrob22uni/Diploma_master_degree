@@ -33,6 +33,9 @@ namespace Coursework_Master_Degree.Editor
         private const string MaterialRoot = AssetRoot + "/Materials";
         private const string TexturedMaterialRoot = MaterialRoot + "/Textured";
         private const string TextureRoot = AssetRoot + "/Textures/Textured";
+        private const string SkyTextureRoot = AssetRoot + "/Textures/Sky";
+        private const string SkyTexturePath = SkyTextureRoot + "/office_sky_2k.exr";
+        private const string SkyMaterialPath = MaterialRoot + "/mat_office_sky.mat";
         private const string PrefabRoot = "Assets/Art/3D/Prefabs/Other/OfficeTower";
         private const string PrefabPath = PrefabRoot + "/office_tower.prefab";
         private const string TexturedPrefabPath = PrefabRoot + "/office_tower_textured.prefab";
@@ -51,6 +54,7 @@ namespace Coursework_Master_Degree.Editor
             "office_ceiling_structure",
             "office_columns",
             "office_window_frames",
+            "office_window_sills",
             "office_door_frames",
             "office_door_leaf_0",
             "office_door_leaf_1",
@@ -86,8 +90,7 @@ namespace Coursework_Master_Degree.Editor
             public Material CityWindowWarm;
             public Material CityLand;
             public Material CityRoad;
-            public Material CityWater;
-            public Material Backdrop;
+            public Material Sky;
         }
 
         private sealed class TexturedMaterials
@@ -236,6 +239,7 @@ namespace Coursework_Master_Degree.Editor
             EnsureFolder(MaterialRoot);
             EnsureFolder(TexturedMaterialRoot);
             EnsureFolder(TextureRoot);
+            EnsureFolder(SkyTextureRoot);
             EnsureFolder(PrefabRoot);
             EnsureFolder(DocsRoot);
 
@@ -243,6 +247,7 @@ namespace Coursework_Master_Degree.Editor
 
             ConfigureModelImporter();
             ConfigureTextures();
+            ConfigureSkyTexture();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
             var materials = CreateMaterials();
@@ -334,6 +339,27 @@ namespace Coursework_Master_Degree.Editor
             importer.SaveAndReimport();
         }
 
+        private static void ConfigureSkyTexture()
+        {
+            var importer = AssetImporter.GetAtPath(SkyTexturePath) as TextureImporter;
+            if (importer == null)
+            {
+                Debug.LogWarning("[OfficeTower] sky texture missing: " + SkyTexturePath);
+                return;
+            }
+
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = false;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.maxTextureSize = 2048;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.mipmapEnabled = true;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.anisoLevel = 4;
+            importer.SaveAndReimport();
+        }
+
         // ------------------------------------------------------------------
         // Materials
         // ------------------------------------------------------------------
@@ -341,7 +367,6 @@ namespace Coursework_Master_Degree.Editor
         private static Materials CreateMaterials()
         {
             var surfaceShader = LoadShader(ShaderRoot + "/shader_office_surface.shader", "OfficeTower/Surface");
-            var gradientShader = LoadShader(ShaderRoot + "/shader_office_gradient.shader", "OfficeTower/BackdropGradient");
             var litShader = Shader.Find("Universal Render Pipeline/Lit");
             var unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
 
@@ -434,23 +459,36 @@ namespace Coursework_Master_Degree.Editor
                 {
                     SetUnlit(m, Linear(0.145f, 0.155f, 0.165f));
                 }),
-                CityWater = CreateMaterial(MaterialRoot + "/mat_office_city_water.mat", unlitShader, m =>
-                {
-                    SetUnlit(m, Linear(0.10f, 0.40f, 0.62f));
-                }),
-                Backdrop = CreateMaterial(MaterialRoot + "/mat_office_backdrop.mat", gradientShader, m =>
-                {
-                    m.SetColor("_BottomColor", Linear(0.10f, 0.22f, 0.28f));
-                    m.SetColor("_HorizonColor", Linear(0.86f, 0.88f, 0.85f));
-                    m.SetColor("_TopColor", Linear(0.70f, 0.83f, 0.95f));
-                    m.SetFloat("_BottomY", -180f);
-                    m.SetFloat("_HorizonY", 0f);
-                    m.SetFloat("_TopY", 800f);
-                }),
+                Sky = CreateSkyMaterial(),
             };
 
             AssetDatabase.SaveAssets();
             return mats;
+        }
+
+        private static Material CreateSkyMaterial()
+        {
+            var shader = Shader.Find("Skybox/Panoramic");
+            if (shader == null)
+            {
+                throw new InvalidOperationException("Skybox/Panoramic shader not found");
+            }
+
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(SkyTexturePath);
+            if (texture == null)
+            {
+                throw new InvalidOperationException("Sky texture not imported: " + SkyTexturePath);
+            }
+
+            return CreateMaterial(SkyMaterialPath, shader, m =>
+            {
+                m.SetTexture("_MainTex", texture);
+                m.SetFloat("_ImageType", 0f);   // 360 degrees
+                m.SetFloat("_Mapping", 0f);     // latitude-longitude
+                m.SetFloat("_Exposure", 1f);
+                m.SetFloat("_Rotation", 0f);
+                m.SetFloat("_MirrorOnBack", 0f);
+            });
         }
 
         private static TexturedMaterials CreateTexturedMaterials()
@@ -720,6 +758,7 @@ namespace Coursework_Master_Degree.Editor
             Assign(root, "office_floor", mats.Floor);
             Assign(root, "office_walls", mats.Walls);
             Assign(root, "office_window_frames", mats.Metal);
+            Assign(root, "office_window_sills", mats.Metal);
             Assign(root, "office_columns", mats.Metal);
             Assign(root, "office_ceiling_structure", mats.Metal);
             Assign(root, "office_ceiling_deck", mats.Ceiling);
@@ -769,8 +808,6 @@ namespace Coursework_Master_Degree.Editor
             Assign(root, "city_window_warm", mats.CityWindowWarm);
             Assign(root, "city_land", mats.CityLand);
             Assign(root, "city_roads", mats.CityRoad);
-            Assign(root, "city_ocean", mats.CityWater);
-            Assign(root, "city_backdrop", mats.Backdrop);
         }
 
         private static void Assign(GameObject root, string objectName, params Material[] materials)
@@ -794,12 +831,14 @@ namespace Coursework_Master_Degree.Editor
 
         private static void AddCollidersAndSurface(GameObject root)
         {
+            var floorLayer = LayerMask.NameToLayer("floor") >= 0
+                ? LayerMask.NameToLayer("floor")
+                : FloorLayer;
+
             var floor = FindDeep(root.transform, "office_floor");
             if (floor == null) throw new InvalidOperationException("office_floor missing");
 
-            floor.gameObject.layer = LayerMask.NameToLayer("floor") >= 0
-                ? LayerMask.NameToLayer("floor")
-                : FloorLayer;
+            floor.gameObject.layer = floorLayer;
 
             var floorCollider = AddMeshCollider(floor.gameObject);
             var surface = floor.gameObject.AddComponent<ItemSurfaceDataHolder>();
@@ -811,6 +850,7 @@ namespace Coursework_Master_Degree.Editor
                      {
                          "office_walls",
                          "office_window_frames",
+                         "office_window_sills",
                          "office_glazing",
                          "office_columns",
                          "office_door_frames",
@@ -826,6 +866,22 @@ namespace Coursework_Master_Degree.Editor
                 }
 
                 AddMeshCollider(transform.gameObject);
+            }
+
+            var sills = FindDeep(root.transform, "office_window_sills");
+            if (sills != null)
+            {
+                sills.gameObject.layer = floorLayer;
+                var sillCollider = sills.gameObject.GetComponent<MeshCollider>();
+                if (sillCollider == null)
+                {
+                    sillCollider = AddMeshCollider(sills.gameObject);
+                }
+
+                var sillSurface = sills.gameObject.AddComponent<ItemSurfaceDataHolder>();
+                sillSurface.itemType = ItemType.Surface;
+                sillSurface.ShelvesCollidersList = new List<Collider> { sillCollider };
+                sillSurface.ItemsOnShelvesList = new List<GameObject>();
             }
         }
 
@@ -1019,17 +1075,28 @@ namespace Coursework_Master_Degree.Editor
                 sun.intensity = 2.5f;
                 sun.shadows = LightShadows.Soft;
                 sun.lightmapBakeType = LightmapBakeType.Realtime;
+                // Never drop the ceiling out of the sun's shadow map just
+                // because it is outside the current camera frustum.
+                sun.useViewFrustumForShadowCasterCull = false;
                 RenderSettings.sun = sun;
             }
 
+            // --- Sky / ambient ---------------------------------------------
+            var skyMaterial = AssetDatabase.LoadAssetAtPath<Material>(SkyMaterialPath);
+            if (skyMaterial != null)
+            {
+                RenderSettings.skybox = skyMaterial;
+                RenderSettings.ambientMode = AmbientMode.Skybox;
+                RenderSettings.ambientIntensity = 1f;
+            }
+
             // --- Camera / Cinemachine --------------------------------------
-            // The room is in a mid-rise tower and the far skyline/backdrop sits
-            // at ~1.7 km; 1 km was clipping the outer city when looking along
-            // the window.  Cinemachine owns the runtime lens, so update it too.
+            // The city now runs out to ~3 km with a 2-3 km fog layer.
+            // Cinemachine owns the runtime lens, so update it too.
             foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
             {
                 camera.nearClipPlane = 0.1f;
-                camera.farClipPlane = 2200f;
+                camera.farClipPlane = 3500f;
                 var cameraData = camera.GetUniversalAdditionalCameraData();
                 if (cameraData == null) continue;
                 cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -1041,7 +1108,7 @@ namespace Coursework_Master_Degree.Editor
             {
                 var lens = cinemachineCamera.Lens;
                 lens.NearClipPlane = 0.1f;
-                lens.FarClipPlane = 2200f;
+                lens.FarClipPlane = 3500f;
                 cinemachineCamera.Lens = lens;
             }
 
@@ -1060,13 +1127,13 @@ namespace Coursework_Master_Degree.Editor
             }
 
             // --- Aerial perspective ----------------------------------------
-            // Linear fog starts outside the office and fades the megapolis and
-            // far shoreline.  The room itself is <40 m, so it stays clear.
+            // Keep the near city clear and make the 2-3 km outer city disappear
+            // into the haze.  The office itself is under 40 m.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.64f, 0.74f, 0.81f);
-            RenderSettings.fogStartDistance = 150f;
-            RenderSettings.fogEndDistance = 3500f;
+            RenderSettings.fogColor = new Color(0.66f, 0.76f, 0.84f);
+            RenderSettings.fogStartDistance = 2000f;
+            RenderSettings.fogEndDistance = 3000f;
 
             CreateLightProbeGroup(scene, office);
             CreateReflectionProbe(scene, office);
@@ -1117,7 +1184,7 @@ namespace Coursework_Master_Degree.Editor
             probe.boxProjection = true;
             probe.clearFlags = ReflectionProbeClearFlags.Skybox;
             probe.nearClipPlane = 0.3f;
-            probe.farClipPlane = 2200f;
+            probe.farClipPlane = 3500f;
             probe.importance = 1;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
             probe.cullingMask = ~0;
@@ -1356,14 +1423,15 @@ namespace Coursework_Master_Degree.Editor
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             instance.transform.position = Vector3.zero;
 
-            RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+            RenderSettings.skybox = AssetDatabase.LoadAssetAtPath<Material>(SkyMaterialPath)
+                                    ?? AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
             RenderSettings.ambientMode = AmbientMode.Skybox;
             RenderSettings.ambientIntensity = 1.0f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.64f, 0.74f, 0.81f);
-            RenderSettings.fogStartDistance = 150f;
-            RenderSettings.fogEndDistance = 3500f;
+            RenderSettings.fogColor = new Color(0.66f, 0.76f, 0.84f);
+            RenderSettings.fogStartDistance = 2000f;
+            RenderSettings.fogEndDistance = 3000f;
 
             var sunObject = new GameObject("preview_sun");
             var sun = sunObject.AddComponent<Light>();
@@ -1371,6 +1439,7 @@ namespace Coursework_Master_Degree.Editor
             sun.color = Color.white;
             sun.intensity = 2.5f;
             sun.shadows = LightShadows.Soft;
+            sun.useViewFrustumForShadowCasterCull = false;
             sunObject.transform.rotation = new Quaternion(
                 0.39713123f, 0.30997548f, -0.14454393f, 0.8516508f);
             RenderSettings.sun = sun;
@@ -1381,7 +1450,7 @@ namespace Coursework_Master_Degree.Editor
             camera.transform.LookAt(target);
             camera.fieldOfView = verticalFov;
             camera.nearClipPlane = 0.05f;
-            camera.farClipPlane = 2500f;
+            camera.farClipPlane = 4000f;
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.allowHDR = true;
             camera.allowMSAA = true;
