@@ -32,8 +32,10 @@ Shader "OfficeTower/BackdropGradient"
             #pragma target 3.0
             #pragma vertex BackdropVertex
             #pragma fragment BackdropFragment
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BottomColor;
@@ -53,6 +55,7 @@ Shader "OfficeTower/BackdropGradient"
             {
                 float4 positionCS : SV_POSITION;
                 float worldY : TEXCOORD0;
+                half fogCoord : TEXCOORD1;
             };
 
             Varyings BackdropVertex(Attributes input)
@@ -61,6 +64,7 @@ Shader "OfficeTower/BackdropGradient"
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.worldY = positionWS.y;
+                output.fogCoord = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
 
@@ -70,6 +74,7 @@ Shader "OfficeTower/BackdropGradient"
                 float aboveHorizon = saturate((input.worldY - _HorizonY) / max(_TopY - _HorizonY, 0.01));
                 half3 color = lerp(_BottomColor.rgb, _HorizonColor.rgb, belowHorizon);
                 color = lerp(color, _TopColor.rgb, aboveHorizon);
+                color = MixFog(color, input.fogCoord);
                 return half4(color, 1.0);
             }
             ENDHLSL
