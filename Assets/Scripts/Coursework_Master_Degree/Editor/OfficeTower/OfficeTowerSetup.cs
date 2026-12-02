@@ -1100,6 +1100,7 @@ namespace Coursework_Master_Degree.Editor
                 sun.intensity = 2.5f;
                 sun.shadows = LightShadows.Soft;
                 sun.lightmapBakeType = LightmapBakeType.Realtime;
+                sun.transform.rotation = Quaternion.Euler(40f, 30f, 0f);
                 // Never drop the ceiling out of the sun's shadow map just
                 // because it is outside the current camera frustum.
                 sun.useViewFrustumForShadowCasterCull = false;
@@ -1295,6 +1296,8 @@ namespace Coursework_Master_Degree.Editor
                 throw new InvalidOperationException("Could not open " + PlayableScenePath);
             }
 
+            PrepareSceneForBake(scene);
+
             var settings = EnsureLightingSettings();
             Lightmapping.lightingSettings = settings;
             Lightmapping.bakeOnSceneLoad = Lightmapping.BakeOnSceneLoadMode.Never;
@@ -1304,6 +1307,56 @@ namespace Coursework_Master_Degree.Editor
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[OfficeTower] GI bake " + (baked ? "completed" : "failed"));
+        }
+
+        private static void PrepareSceneForBake(Scene scene)
+        {
+            var sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)
+                .FirstOrDefault(light => light.type == LightType.Directional);
+            if (sun != null)
+            {
+                sun.transform.rotation = Quaternion.Euler(40f, 30f, 0f);
+                sun.useViewFrustumForShadowCasterCull = false;
+                sun.shadows = LightShadows.Soft;
+            }
+
+            var office = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "office_tower");
+            if (office == null)
+            {
+                office = scene.GetRootGameObjects().FirstOrDefault(go =>
+                    go.GetComponentsInChildren<Transform>(true).Any(t => t.name == "office_floor"));
+            }
+
+            if (office == null)
+            {
+                Debug.LogWarning("[OfficeTower] office root not found; bake will have no room shell.");
+            }
+
+            var kept = 0;
+            var cleared = 0;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var transform in root.GetComponentsInChildren<Transform>(true))
+                {
+                    var keepStatic = office != null &&
+                                     transform.IsChildOf(office.transform) &&
+                                     LightmappedShellObjects.Contains(transform.name);
+                    if (keepStatic)
+                    {
+                        kept++;
+                        continue;
+                    }
+
+                    if (GameObjectUtility.GetStaticEditorFlags(transform.gameObject) != 0)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(transform.gameObject, 0);
+                        cleared++;
+                    }
+                }
+            }
+
+            Debug.Log("[OfficeTower] bake scope: " + kept + " shell objects kept static, " +
+                      cleared + " non-shell objects made dynamic");
         }
 
         public static void RebuildPlayableFromCommandLine()
