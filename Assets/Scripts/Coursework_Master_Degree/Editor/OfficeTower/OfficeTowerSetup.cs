@@ -34,7 +34,7 @@ namespace Coursework_Master_Degree.Editor
         private const string TexturedMaterialRoot = MaterialRoot + "/Textured";
         private const string TextureRoot = AssetRoot + "/Textures/Textured";
         private const string SkyTextureRoot = AssetRoot + "/Textures/Sky";
-        private const string SkyTexturePath = SkyTextureRoot + "/office_sky_2k.exr";
+        private const string SkyTexturePath = SkyTextureRoot + "/office_sky_4k.exr";
         private const string SkyMaterialPath = MaterialRoot + "/mat_office_sky.mat";
         private const string PrefabRoot = "Assets/Art/3D/Prefabs/Other/OfficeTower";
         private const string PrefabPath = PrefabRoot + "/office_tower.prefab";
@@ -351,7 +351,7 @@ namespace Coursework_Master_Degree.Editor
             importer.textureType = TextureImporterType.Default;
             importer.sRGBTexture = false;
             importer.alphaSource = TextureImporterAlphaSource.None;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = 4096;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Repeat;
@@ -486,7 +486,9 @@ namespace Coursework_Master_Degree.Editor
                 m.SetFloat("_ImageType", 0f);   // 360 degrees
                 m.SetFloat("_Mapping", 0f);     // latitude-longitude
                 m.SetFloat("_Exposure", 1f);
-                m.SetFloat("_Rotation", 0f);
+                // Hide the HDRI's baked sun behind the office/back wall.  The
+                // Unity directional light remains the only visible sun.
+                m.SetFloat("_Rotation", 180f);
                 m.SetFloat("_MirrorOnBack", 0f);
             });
         }
@@ -1132,8 +1134,8 @@ namespace Coursework_Master_Degree.Editor
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.66f, 0.76f, 0.84f);
-            RenderSettings.fogStartDistance = 2000f;
-            RenderSettings.fogEndDistance = 3000f;
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 3200f;
 
             CreateLightProbeGroup(scene, office);
             CreateReflectionProbe(scene, office);
@@ -1430,8 +1432,8 @@ namespace Coursework_Master_Degree.Editor
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.66f, 0.76f, 0.84f);
-            RenderSettings.fogStartDistance = 2000f;
-            RenderSettings.fogEndDistance = 3000f;
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 3200f;
 
             var sunObject = new GameObject("preview_sun");
             var sun = sunObject.AddComponent<Light>();
