@@ -484,7 +484,9 @@ namespace Coursework_Master_Degree.Editor
             {
                 m.SetTexture("_MainTex", texture);
                 m.SetFloat("_ImageType", 0f);   // 360 degrees
-                m.SetFloat("_Mapping", 0f);     // latitude-longitude
+                m.SetFloat("_Mapping", 1f);     // latitude-longitude layout
+                m.DisableKeyword("_MAPPING_6_FRAMES_LAYOUT");
+                m.EnableKeyword("_MAPPING_LATITUDE_LONGITUDE_LAYOUT");
                 m.SetFloat("_Exposure", 1f);
                 // Hide the HDRI's baked sun behind the office/back wall.  The
                 // Unity directional light remains the only visible sun.
