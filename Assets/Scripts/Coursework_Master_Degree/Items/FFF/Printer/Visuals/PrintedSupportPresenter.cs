@@ -6,204 +6,159 @@ using Coursework_Master_Degree.Items.FFF.Jobs;
 namespace Coursework_Master_Degree.Items.FFF
 {
     /// <summary>
-    /// Generates simple vertical support columns under downward-facing
-    /// triangles. Supports are separate closed columns with a small bed
-    /// footprint, so they read as supports rather than thin lines. They follow
-    /// the printed object, grow with print progress, use the printing material
-    /// while live and the final material when the print settles, and are not
-    /// part of the object cap/sliced collider. M5 adds support removal.
+    /// Owns the generated support objects for one printed object. A support is
+    /// a separate rectangular column, grows with the printed height, uses the
+    /// spool's printing material while live and the finished material after
+    /// the print settles. The column collider is enabled only while the column
+    /// itself has been printed.
     /// </summary>
     internal sealed class PrintedSupportPresenter
     {
-        private const float BaseWidthMeters = 0.008f;
-        private const float BaseHeightMeters = 0.0008f;
-
-        private sealed class SupportColumn
+        private sealed class SupportView
         {
             public Transform Transform;
             public MeshRenderer Renderer;
-            public Transform BaseTransform;
-            public MeshRenderer BaseRenderer;
-            public float Height;
+            public BoxCollider Collider;
+            public PrintedSupportDataHolder Data;
         }
 
         private static Mesh columnMesh;
         private static readonly int RevealHeightId =
             Shader.PropertyToID("_reveal_height");
 
-        private readonly List<SupportColumn> columns =
-            new List<SupportColumn>();
-        private readonly Dictionary<long, Vector3> clusters =
-            new Dictionary<long, Vector3>();
-        private readonly List<Vector3> supportPoints =
-            new List<Vector3>();
-        private MaterialPropertyBlock revealBlock;
+        private readonly List<SupportView> supports =
+            new List<SupportView>();
+        private readonly List<PrintedSupportSpan> spans =
+            new List<PrintedSupportSpan>();
 
         private Material printingMaterial;
         private Material finalMaterial;
-        private float diameter;
+        private float columnWidthLocal;
+        private MaterialPropertyBlock revealBlock;
 
         public void Begin(
             GameObject objectRoot,
             PrintedMeshData mesh,
+            PrintedObjectDataHolder printedObject,
             Material liveMaterial,
             Material finishedMaterial,
             SupportsMode mode,
-            int maxColumns,
-            float clusterSize,
-            float overhangNormalThreshold,
-            float columnRadius,
+            int gridResolution,
+            float columnWidthMeters,
+            float contactGapMeters,
+            float minimumHeightMeters,
+            float uniformScale,
             Bounds localBounds)
         {
-            columns.Clear();
-            clusters.Clear();
-            supportPoints.Clear();
+            Clear();
+
             printingMaterial = liveMaterial != null
                 ? liveMaterial
                 : finishedMaterial;
             finalMaterial = finishedMaterial != null
                 ? finishedMaterial
                 : printingMaterial;
-            diameter = Mathf.Max(0.0002f, columnRadius) * 2.0f;
-
-            if (Debug.isDebugBuild)
-            {
-                Debug.Log(
-                    $"[Supports] Begin: mode={mode}, " +
-                    $"valid mesh={mesh != null && mesh.IsValid}, " +
-                    $"max columns={maxColumns}.",
-                    objectRoot);
-            }
 
             if (objectRoot == null ||
                 mesh == null ||
                 !mesh.IsValid ||
-                mode != SupportsMode.Auto ||
-                maxColumns <= 0)
+                mode != SupportsMode.Auto)
             {
                 return;
             }
 
-            float clustering = Mathf.Max(0.001f, clusterSize);
-            float threshold = Mathf.Clamp01(overhangNormalThreshold);
+            float scale = Mathf.Max(0.0001f, uniformScale);
+            columnWidthLocal = Mathf.Max(
+                0.00001f,
+                columnWidthMeters / scale);
 
-            for (int i = 0; i < mesh.Triangles.Count; i += 3)
-            {
-                Vector3 a = mesh.Vertices[mesh.Triangles[i]];
-                Vector3 b = mesh.Vertices[mesh.Triangles[i + 1]];
-                Vector3 c = mesh.Vertices[mesh.Triangles[i + 2]];
-                Vector3 normal = Vector3.Cross(b - a, c - a);
+            PrintedSupportGenerator.Build(
+                mesh,
+                localBounds,
+                gridResolution,
+                Mathf.Max(0.0f, contactGapMeters) / scale,
+                Mathf.Max(0.0f, minimumHeightMeters) / scale,
+                spans);
 
-                if (normal.sqrMagnitude <= 0.0000001f)
-                {
-                    continue;
-                }
-
-                normal.Normalize();
-
-                if (normal.y >= -threshold)
-                {
-                    continue;
-                }
-
-                Vector3 point = (a + b + c) / 3.0f;
-
-                if (point.y <= 0.002f ||
-                    point.y >= localBounds.max.y - 0.001f)
-                {
-                    continue;
-                }
-
-                long key = ClusterKey(point, clustering);
-
-                if (!clusters.TryGetValue(key, out Vector3 existing) ||
-                    point.y < existing.y)
-                {
-                    clusters[key] = point;
-                }
-            }
-
-            if (clusters.Count == 0)
+            if (spans.Count == 0)
             {
                 if (Debug.isDebugBuild)
                 {
-                    Debug.LogWarning(
-                        "[Supports] Auto found no downward-facing overhang " +
-                        "clusters; no support columns will be created.",
+                    Debug.Log(
+                        "[Supports] Auto found no air gaps under overhangs; " +
+                        "no support columns were generated.",
                         objectRoot);
                 }
 
                 return;
             }
 
-            supportPoints.AddRange(clusters.Values);
-            supportPoints.Sort(
-                (left, right) => right.y.CompareTo(left.y));
+            int supportLayer = LayerMask.NameToLayer("support");
 
-            int count = Mathf.Min(maxColumns, supportPoints.Count);
-            Mesh sharedMesh = GetColumnMesh();
-            float baseWidth = Mathf.Max(BaseWidthMeters, diameter * 3.0f);
-
-            for (int i = 0; i < count; i++)
+            if (supportLayer < 0)
             {
-                Vector3 point = supportPoints[i];
-                GameObject columnObject = new GameObject("printed_support");
-                columnObject.layer = objectRoot.layer;
-                columnObject.transform.SetParent(objectRoot.transform, false);
-                columnObject.transform.localPosition =
-                    new Vector3(point.x, 0.0f, point.z);
-                columnObject.transform.localRotation = Quaternion.identity;
-                columnObject.transform.localScale =
-                    new Vector3(diameter, 0.0f, diameter);
+                supportLayer = objectRoot.layer;
+            }
 
-                MeshFilter filter = columnObject.AddComponent<MeshFilter>();
+            Mesh sharedMesh = GetColumnMesh();
+
+            for (int index = 0; index < spans.Count; index++)
+            {
+                PrintedSupportSpan span = spans[index];
+                GameObject supportObject = new GameObject("printed_support");
+                supportObject.layer = supportLayer;
+                supportObject.transform.SetParent(objectRoot.transform, false);
+                supportObject.transform.localPosition = new Vector3(
+                    span.X,
+                    span.Bottom,
+                    span.Z);
+                supportObject.transform.localRotation = Quaternion.identity;
+                supportObject.transform.localScale = new Vector3(
+                    columnWidthLocal,
+                    0.0f,
+                    columnWidthLocal);
+
+                MeshFilter filter = supportObject.AddComponent<MeshFilter>();
                 filter.sharedMesh = sharedMesh;
 
                 MeshRenderer renderer =
-                    columnObject.AddComponent<MeshRenderer>();
+                    supportObject.AddComponent<MeshRenderer>();
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
 
-                GameObject baseObject =
-                    new GameObject("printed_support_base");
-                baseObject.layer = objectRoot.layer;
-                baseObject.transform.SetParent(objectRoot.transform, false);
-                baseObject.transform.localPosition =
-                    new Vector3(point.x, 0.0f, point.z);
-                baseObject.transform.localRotation = Quaternion.identity;
-                baseObject.transform.localScale = new Vector3(
-                    baseWidth,
-                    BaseHeightMeters,
-                    baseWidth);
+                BoxCollider collider =
+                    supportObject.AddComponent<BoxCollider>();
+                collider.center = new Vector3(0.0f, 0.5f, 0.0f);
+                collider.size = Vector3.one;
+                collider.enabled = false;
 
-                MeshFilter baseFilter =
-                    baseObject.AddComponent<MeshFilter>();
-                baseFilter.sharedMesh = sharedMesh;
+                PrintedSupportDataHolder data =
+                    supportObject.AddComponent<PrintedSupportDataHolder>();
+                data.Bind(printedObject, span.Bottom, span.Top);
 
-                MeshRenderer baseRenderer =
-                    baseObject.AddComponent<MeshRenderer>();
-                baseRenderer.shadowCastingMode = ShadowCastingMode.Off;
-                baseRenderer.receiveShadows = false;
-
-                SupportColumn column = new SupportColumn
+                if (printedObject != null)
                 {
-                    Transform = columnObject.transform,
-                    Renderer = renderer,
-                    BaseTransform = baseObject.transform,
-                    BaseRenderer = baseRenderer,
-                    Height = point.y,
-                };
+                    printedObject.RegisterSupport(data);
+                }
 
                 ApplyMaterial(renderer, printingMaterial);
-                ApplyMaterial(baseRenderer, printingMaterial);
-                columns.Add(column);
+                supportObject.SetActive(false);
+
+                supports.Add(new SupportView
+                {
+                    Transform = supportObject.transform,
+                    Renderer = renderer,
+                    Collider = collider,
+                    Data = data,
+                });
             }
 
             if (Debug.isDebugBuild)
             {
                 Debug.Log(
-                    $"[Supports] {mode}: {columns.Count} columns from " +
-                    $"{clusters.Count} clusters.",
+                    $"[Supports] Auto: {supports.Count} columns from a " +
+                    $"{Mathf.Clamp(gridResolution, 2, 64)} x " +
+                    $"{Mathf.Clamp(gridResolution, 2, 64)} grid.",
                     objectRoot);
             }
         }
@@ -212,67 +167,94 @@ namespace Coursework_Master_Degree.Items.FFF
         {
             float height = Mathf.Max(0.0f, printedLocalHeight);
 
-            for (int i = 0; i < columns.Count; i++)
+            for (int index = 0; index < supports.Count; index++)
             {
-                SupportColumn column = columns[i];
+                SupportView support = supports[index];
 
-                if (column.Transform == null)
+                if (support.Transform == null || support.Data == null)
                 {
                     continue;
                 }
 
-                float columnHeight = Mathf.Min(height, column.Height);
-                bool visible = columnHeight > 0.0001f;
+                float visibleTop = Mathf.Min(height, support.Data.LocalTop);
+                bool visible = visibleTop > support.Data.LocalBottom;
 
-                column.Transform.gameObject.SetActive(visible);
-
-                if (column.BaseTransform != null)
-                {
-                    column.BaseTransform.gameObject.SetActive(visible);
-                }
+                support.Transform.gameObject.SetActive(visible);
 
                 if (visible)
                 {
-                    column.Transform.localScale = new Vector3(
-                        diameter,
-                        columnHeight,
-                        diameter);
+                    support.Transform.localScale = new Vector3(
+                        columnWidthLocal,
+                        visibleTop - support.Data.LocalBottom,
+                        columnWidthLocal);
+                }
+
+                if (support.Collider != null)
+                {
+                    support.Collider.enabled = visible;
                 }
             }
         }
 
         /// <summary>
-        /// Uses the spool's printing shader while the object is live. The
-        /// columns reveal by scaling, while `_reveal_height` is kept fully
-        /// open so the shader does not clip the support boxes.
+        /// Drops supports that were never reached by a finalized partial
+        /// print. A column which was partially printed stays at its truncated
+        /// visible height.
         /// </summary>
+        public void DiscardUnprinted(float printedLocalHeight)
+        {
+            float height = Mathf.Max(0.0f, printedLocalHeight);
+
+            for (int index = supports.Count - 1; index >= 0; index--)
+            {
+                SupportView support = supports[index];
+
+                if (support.Data == null ||
+                    support.Data.LocalBottom < height)
+                {
+                    continue;
+                }
+
+                support.Data.TryRemove();
+                supports.RemoveAt(index);
+            }
+        }
+
         public void SetPrintingMaterial()
         {
-            ApplyMaterialToColumns(printingMaterial);
+            ApplyMaterialToSupports(printingMaterial);
         }
 
-        /// <summary>Switches supports to the settled/completed final look.</summary>
         public void SetFinalMaterial()
         {
-            ApplyMaterialToColumns(finalMaterial);
+            ApplyMaterialToSupports(finalMaterial);
         }
 
-        /// <summary>Drops support references after release or object clearing.</summary>
+        /// <summary>
+        /// Drops presenter references. Support objects intentionally survive
+        /// when the printed object is released from the printer.
+        /// </summary>
         public void Clear()
         {
-            columns.Clear();
-            clusters.Clear();
-            supportPoints.Clear();
+            supports.Clear();
+            spans.Clear();
             printingMaterial = null;
             finalMaterial = null;
+            columnWidthLocal = 0.0f;
         }
 
-        private void ApplyMaterialToColumns(Material material)
+        private void ApplyMaterialToSupports(Material material)
         {
-            for (int i = 0; i < columns.Count; i++)
+            for (int index = 0; index < supports.Count; index++)
             {
-                ApplyMaterial(columns[i].Renderer, material);
-                ApplyMaterial(columns[i].BaseRenderer, material);
+                SupportView support = supports[index];
+
+                if (support.Renderer == null)
+                {
+                    continue;
+                }
+
+                ApplyMaterial(support.Renderer, material);
             }
         }
 
@@ -287,14 +269,13 @@ namespace Coursework_Master_Degree.Items.FFF
 
             if (material != null && material.HasProperty(RevealHeightId))
             {
-                // MaterialPropertyBlock is a Unity engine object; create it
-                // lazily after the MonoBehaviour lifecycle has started, not
-                // in the plain presenter constructor.
                 if (revealBlock == null)
                 {
                     revealBlock = new MaterialPropertyBlock();
                 }
 
+                // Supports reveal by growing their transform, so the shader
+                // clip stays fully open for their shared printing material.
                 revealBlock.SetFloat(RevealHeightId, 1000.0f);
                 renderer.SetPropertyBlock(revealBlock);
             }
@@ -302,13 +283,6 @@ namespace Coursework_Master_Degree.Items.FFF
             {
                 renderer.SetPropertyBlock(null);
             }
-        }
-
-        private static long ClusterKey(Vector3 point, float size)
-        {
-            long x = Mathf.RoundToInt(point.x / size);
-            long z = Mathf.RoundToInt(point.z / size);
-            return (x << 32) ^ (uint)z;
         }
 
         private static Mesh GetColumnMesh()

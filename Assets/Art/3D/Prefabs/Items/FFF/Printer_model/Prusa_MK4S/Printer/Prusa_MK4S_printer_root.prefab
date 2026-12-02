@@ -2122,10 +2122,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.PrintedObjectPresenter
   RevealUpdatesPerSecond: 15
-  MaxSupportColumns: 48
-  SupportClusterSizeMeters: 0.02
-  SupportOverhangThreshold: 0.35
-  SupportColumnRadiusMeters: 0.0015
+  SupportGridResolution: 20
+  SupportColumnWidthMeters: 0.0012
+  SupportContactGapMeters: 0.0001
+  MinimumSupportHeightMeters: 0.0008
 --- !u!114 &7788990011223344556
 MonoBehaviour:
   m_ObjectHideFlags: 0

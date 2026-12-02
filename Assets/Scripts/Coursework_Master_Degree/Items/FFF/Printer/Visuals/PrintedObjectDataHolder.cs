@@ -25,6 +25,9 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public bool IsReleased { get; private set; }
 
+        /// <summary>Support columns that are still attached to this print.</summary>
+        public int RemainingSupportCount { get; private set; }
+
         public bool IsOnPrintBed => Printer != null && !IsReleased;
 
         /// <summary>
@@ -55,6 +58,32 @@ namespace Coursework_Master_Degree.Items.FFF
         {
             Printer = null;
             IsReleased = true;
+        }
+
+        public void RegisterSupport(PrintedSupportDataHolder support)
+        {
+            if (support == null || support.IsRemoved)
+            {
+                return;
+            }
+
+            RemainingSupportCount++;
+        }
+
+        public bool RemoveSupport(PrintedSupportDataHolder support)
+        {
+            if (support == null || support.IsRemoved)
+            {
+                return false;
+            }
+
+            support.MarkRemoved();
+            RemainingSupportCount = Mathf.Max(
+                0,
+                RemainingSupportCount - 1);
+            Destroy(support.gameObject);
+
+            return true;
         }
     }
 }

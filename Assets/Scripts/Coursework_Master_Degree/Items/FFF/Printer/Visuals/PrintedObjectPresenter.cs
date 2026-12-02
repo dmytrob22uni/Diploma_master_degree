@@ -22,23 +22,28 @@ namespace Coursework_Master_Degree.Items.FFF
         [SerializeField] private float RevealUpdatesPerSecond = 15.0f;
 
         [Header("Supports")]
-        [Tooltip("Maximum visual support columns; this is cosmetic, not a slicer.")]
-        [Min(0)]
-        [SerializeField] private int MaxSupportColumns = 48;
-
-        [Tooltip("XZ clustering size for visual support columns, in metres.")]
-        [Min(0.001f)]
-        [SerializeField] private float SupportClusterSizeMeters = 0.02f;
-
-        [Tooltip("Downward-normal threshold for a triangle to receive a column.")]
-        [Range(0.0f, 1.0f)]
-        [SerializeField] private float SupportOverhangThreshold = 0.35f;
+        [Tooltip(
+            "Number of candidate columns across each side of the object's " +
+            "print-bed footprint. The supports are tested on an N x N grid.")]
+        [Range(2, 64)]
+        [SerializeField] private int SupportGridResolution = 20;
 
         [Tooltip(
-            "Actual support column radius in metres. The column is twice " +
-            "this width.")]
-        [Min(0.0001f)]
-        [SerializeField] private float SupportColumnRadiusMeters = 0.0015f;
+            "Square support column width and depth in metres at print scale. " +
+            "It stays constant in world space for any object scale.")]
+        [Min(0.0002f)]
+        [SerializeField] private float SupportColumnWidthMeters = 0.0012f;
+
+        [Tooltip(
+            "Vertical clearance kept between a support top and the overhang " +
+            "surface, in metres.")]
+        [Min(0.0f)]
+        [SerializeField] private float SupportContactGapMeters = 0.0001f;
+
+        [Tooltip(
+            "Air gaps shorter than this are not supported, in metres.")]
+        [Min(0.0f)]
+        [SerializeField] private float MinimumSupportHeightMeters = 0.0008f;
 
         private readonly PrintRevealController reveal =
             new PrintRevealController();
@@ -224,13 +229,15 @@ namespace Coursework_Master_Degree.Items.FFF
             supports.Begin(
                 printedObject,
                 meshData,
+                printedData,
                 printingMaterial,
                 partialMaterial,
                 printJob.Request.Supports,
-                MaxSupportColumns,
-                SupportClusterSizeMeters,
-                SupportOverhangThreshold,
-                SupportColumnRadiusMeters,
+                SupportGridResolution,
+                SupportColumnWidthMeters,
+                SupportContactGapMeters,
+                MinimumSupportHeightMeters,
+                uniformScale,
                 localBounds);
             Vector3 buildVolume = printer.Motion != null
                 ? printer.Motion.BuildVolume
@@ -426,6 +433,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
             float quantized = Quantize(printJob.Progress01);
             supports.Tick(quantized * localHeight);
+            supports.DiscardUnprinted(quantized * localHeight);
 
             if (isPartialSurfaceVisible && slicedObject != null)
             {
