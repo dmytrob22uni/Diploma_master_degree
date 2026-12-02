@@ -84,28 +84,37 @@ The playable scene is a hybrid setup:
 - The **10 practical point lights** (8 fixtures + 2 broad fills) are **Baked**
   with soft shadows. The prefab itself keeps them Realtime so temporary preview
   scenes still work; `OfficeTowerScene` overrides them to Baked.
-- The **sun** stays **Realtime** with soft 60 m cascaded shadows. Its
-  `useViewFrustumForShadowCasterCull` option is **disabled**, so the ceiling is
-  not dropped from the shadow map when the player looks at the back wall.
+- The **sun** stays **Realtime** with soft 60 m cascaded shadows. It is pitched
+  **40°** and yawed **30°** so daylight enters the window wall and lands as a
+  window-shaped patch on the floor. Its `useViewFrustumForShadowCasterCull`
+  option is **disabled**, so the ceiling is not dropped from the shadow map when
+  the player looks at the back wall.
 - The office shell (floor, walls, ceiling, columns, frames, sills, ducts, pipes,
   housings, doors, skirting) is marked **Contribute GI**. The city, glazing,
   emissive lamp panels, and all placed/spawned items are excluded.
+- The bake command runs a scope pass first: it keeps only those **21 shell
+  objects** static and clears static flags from every other object. Test
+  prefabs, player objects and spawned items therefore cannot contribute to the
+  lightmaps, probes or reflection probes.
 - The FBX importer generates lightmap UVs automatically.
 - A **200-probe Light Probe Group** covers the room; a baked **Reflection Probe**
   covers the metal/glass.
 - The HDR sky is a real **4096×2048 equirectangular EXR** prepared from Poly
-  Haven's CC0 *Kloofendal 48d Partly Cloudy (Pure Sky)*. Its baked sun disk is
-  rotated behind the office/back wall, so the room sees only clouds while the
-  Unity directional light supplies the visible sun and shadows.
+  Haven's CC0 *Kloofendal 48d Partly Cloudy (Pure Sky)*. The skybox material
+  uses **Latitude-Longitude** mapping (`_Mapping = 1`), not the 6-frames
+  layout, so the panorama is seamless instead of showing cube faces. Its baked
+  sun disk is rotated behind the office/back wall, so the room sees only clouds
+  while the Unity directional light supplies the visible sun and shadows.
+- Floor and wall materials have **specular highlights and environment
+  reflections disabled**; the old round sun spot is gone. The broad bright area
+  that remains is the direct sun patch through the window, with window-frame
+  shadows.
 - Aerial perspective is a **linear fog** from **60 m to 3200 m**. It is subtle
   close to the room and becomes dense toward the 3 km city edge.
-- The current lightmaps and probes were **not rebaked** for the HDR swap; the
-  new sky is the same mood, and the office bake remains valid. Re-run the bake
-  only if you need the new HDR environment sampled exactly into the lightmaps.
 
-Baking produced three 2048 lightmaps, 200 probe samples and reflection probes.
-On the current Linux CPU lightmapper this took about **29 minutes**. The result
-lives in `Assets/Scenes/OfficeTowerScene/`.
+The room-only bake produced three 2048 lightmaps, 200 probe samples and
+reflection probes. On the current Linux CPU lightmapper this took about
+**24 minutes**. The result lives in `Assets/Scenes/OfficeTowerScene/`.
 
 To rebake in the editor: **Tools → Office Tower → Bake Playable Scene Lighting**.
 From the command line:
@@ -194,10 +203,11 @@ the actual playable scene.
 - The megapolis is a stylised backdrop, not a traversable city: unlit materials,
   no colliders, no LODs. It is outside the realtime shadow range by design.
 - There is no ocean or horizon backdrop; the city simply fades into fog and sky.
-- The bright patch that can appear high on the back wall when standing close is
-  a real-time **sun highlight/specular** on the rough wall, not a ceiling shadow
-  leak. It moves or disappears when the sun is rotated/disabled. The ceiling
-  shadow-caster culling fix is still in place; a build uses the same realtime sun.
+- The old round sun spot on the floor and back wall was a real-time specular
+  highlight, not a ceiling leak. Floor and wall materials now disable specular
+  highlights and environment reflections; the remaining high-contrast patch is
+  the window-shaped direct sun and its frame shadows. The ceiling
+  shadow-caster culling fix is still in place.
 - Doors are static. Their leaf pivots are at the hinge edge; wiring them to
   `Door` is a follow-up.
 - Dynamic objects receive baked practical light through light probes (diffuse),
