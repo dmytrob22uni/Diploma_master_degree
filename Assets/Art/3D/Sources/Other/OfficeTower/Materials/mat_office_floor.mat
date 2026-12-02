@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _FloorSmoothness: 0.46
+    - _FloorSmoothness: 0
     - _GroutWidth: 0.012
     - _MetalEnvStrength: 0.22
     - _MetalSmoothness: 0.55

@@ -385,7 +385,7 @@ namespace Coursework_Master_Degree.Editor
                     m.SetColor("_GroutColor", Linear(0.31f, 0.30f, 0.28f));
                     m.SetFloat("_TileSize", 1.2f);
                     m.SetFloat("_GroutWidth", 0.012f);
-                    m.SetFloat("_FloorSmoothness", 0.46f);
+                    m.SetFloat("_FloorSmoothness", 0f);
                     m.SetFloat("_NoiseScale", 1.0f);
                 }),
                 Walls = CreateMaterial(MaterialRoot + "/mat_office_walls.mat", surfaceShader, m =>
@@ -396,7 +396,7 @@ namespace Coursework_Master_Degree.Editor
                     m.SetColor("_WallSeamColor", Linear(0.52f, 0.50f, 0.47f));
                     m.SetFloat("_PanelSize", 1.2f);
                     m.SetFloat("_PanelWidth", 0.005f);
-                    m.SetFloat("_WallSmoothness", 0.16f);
+                    m.SetFloat("_WallSmoothness", 0f);
                     m.SetFloat("_NoiseScale", 1.0f);
                 }),
                 Metal = CreateMaterial(MaterialRoot + "/mat_office_metal.mat", surfaceShader, m =>
@@ -542,11 +542,20 @@ namespace Coursework_Master_Degree.Editor
             string path, Shader shader,
             Texture2D albedo, Texture2D normal, Texture2D mask, float tiling)
         {
+            var isMetal = IsMetalTextureMaterial(path);
             return CreateMaterial(path, shader, m =>
             {
                 m.SetColor("_BaseColor", Color.white);
-                m.SetFloat("_Metallic", IsMetalTextureMaterial(path) ? 0.40f : 1.0f);
-                m.SetFloat("_Smoothness", 1.0f);
+                m.SetFloat("_Metallic", isMetal ? 0.40f : 0f);
+                m.SetFloat("_Smoothness", isMetal ? 1f : 0f);
+                // The floor and walls must not produce a view-dependent sun
+                // specular dot; their diffuse light and shadows are enough.
+                m.SetFloat("_SpecularHighlights", isMetal ? 1f : 0f);
+                m.SetFloat("_EnvironmentReflections", isMetal ? 1f : 0f);
+                m.SetFloat("_ScreenSpaceReflections", isMetal ? 1f : 0f);
+                SetToggleOffKeyword(m, "_SPECULARHIGHLIGHTS_OFF", !isMetal);
+                SetToggleOffKeyword(m, "_ENVIRONMENTREFLECTIONS_OFF", !isMetal);
+                SetToggleOffKeyword(m, "_SCREENSPACEREFLECTIONS_OFF", !isMetal);
                 m.SetFloat("_SmoothnessTextureChannel", 0f);
                 m.SetFloat("_BumpScale", 1.0f);
                 m.SetFloat("_OcclusionStrength", 1.0f);
@@ -565,6 +574,18 @@ namespace Coursework_Master_Degree.Editor
                 m.SetOverrideTag("RenderType", "Opaque");
                 m.renderQueue = (int)RenderQueue.Geometry;
             });
+        }
+
+        private static void SetToggleOffKeyword(Material material, string keyword, bool enabled)
+        {
+            if (enabled)
+            {
+                material.EnableKeyword(keyword);
+            }
+            else
+            {
+                material.DisableKeyword(keyword);
+            }
         }
 
         private static Material CreateMaterial(string path, Shader shader, Action<Material> configure)

@@ -34,7 +34,7 @@ Material:
     - _PanelWidth: 0.005
     - _SurfaceType: 1
     - _TileSize: 1.2
-    - _WallSmoothness: 0.16
+    - _WallSmoothness: 0
     m_Colors:
     - _FloorColorA: {r: 0.62, g: 0.58, b: 0.52, a: 1}
     - _FloorColorB: {r: 0.4699999, g: 0.43999997, b: 0.38999996, a: 1}
