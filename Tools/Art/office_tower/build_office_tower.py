@@ -54,9 +54,9 @@ CITY_GROUND_Z = -140.0
 CITY_GROUND_TOP = CITY_GROUND_Z
 CITY_MIN_X = -24.0
 CITY_MAX_X = -3050.0
-CITY_Y = 1800.0
+CITY_RADIUS = 3000.0
 CITY_LAND_X = -3300.0
-CITY_LAND_Y = 2100.0
+CITY_LAND_Y = 3300.0
 FLOOR_HEIGHT = 3.4
 SERVICE_END_Y = LENGTH * 0.5 - 0.16
 
@@ -1281,14 +1281,14 @@ class Zone:
 # from the far edge toward the office; the type table deliberately places
 # suburbs and industry beside the centre instead of only at the horizon.
 ZONE_X_EDGES = (-3050.0, -2100.0, -1400.0, -900.0, -520.0, -220.0, -24.0)
-ZONE_Y_EDGES = (-1800.0, -1000.0, -400.0, 400.0, 1000.0, 1800.0)
+ZONE_Y_EDGES = (-3050.0, -1900.0, -1000.0, -400.0, 400.0, 1000.0, 1900.0, 3050.0)
 ZONE_TYPES = (
-    ("suburb", "suburb", "residential", "suburb", "suburb"),
-    ("industrial", "residential", "commercial", "residential", "industrial"),
-    ("suburb", "residential", "residential", "residential", "suburb"),
-    ("residential", "commercial", "downtown", "commercial", "residential"),
-    ("industrial", "suburb", "commercial", "suburb", "industrial"),
-    ("suburb", "residential", "downtown", "residential", "suburb"),
+    ("suburb", "suburb", "suburb", "residential", "suburb", "suburb", "suburb"),
+    ("industrial", "industrial", "residential", "commercial", "residential", "industrial", "industrial"),
+    ("suburb", "suburb", "residential", "residential", "residential", "suburb", "suburb"),
+    ("residential", "residential", "commercial", "downtown", "commercial", "residential", "residential"),
+    ("industrial", "industrial", "suburb", "commercial", "suburb", "industrial", "industrial"),
+    ("suburb", "suburb", "residential", "downtown", "residential", "suburb", "suburb"),
 )
 
 BLOCK_GROUPS = {
@@ -1332,6 +1332,9 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
     }
     road_acc = MeshAccumulator()
 
+    def in_city(x: float, y: float) -> bool:
+        return x * x + y * y <= CITY_RADIUS * CITY_RADIUS
+
     zones: list[Zone] = []
     for row in range(len(ZONE_X_EDGES) - 1):
         for col in range(len(ZONE_Y_EDGES) - 1):
@@ -1360,6 +1363,8 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
             yy = z.y0 + margin + i * (bw + street) - street * 0.5
             if yy < z.y0 - 1.0 or yy > z.y1 + 1.0:
                 continue
+            if not in_city((z.x0 + z.x1) * 0.5, yy):
+                continue
             road_acc.add_box(
                 ((z.x0 + z.x1) * 0.5, yy, CITY_GROUND_TOP + 0.07),
                 (z.x1 - z.x0 + 1.0, street, 0.10),
@@ -1367,6 +1372,8 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
         for j in range(nz + 1):
             xx = z.x0 + margin + j * (bd + street) - street * 0.5
             if xx < z.x0 - 1.0 or xx > z.x1 + 1.0:
+                continue
+            if not in_city(xx, (z.y0 + z.y1) * 0.5):
                 continue
             road_acc.add_box(
                 (xx, (z.y0 + z.y1) * 0.5, CITY_GROUND_TOP + 0.07),
@@ -1377,19 +1384,19 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
         if kind == "suburb":
             return rng.randint(1, 2)
         if kind == "industrial":
-            return rng.randint(1, 3)
+            return rng.randint(2, 4)
         if kind == "residential":
-            return rng.randint(3, 8)
-        if kind == "commercial":
             return rng.randint(4, 12)
-        # Downtown keeps a small number of genuine high-rises; almost all
-        # other parcels are 6-12 storey buildings.
+        if kind == "commercial":
+            return rng.randint(6, 16)
+        # Downtown has a broader mid-rise range and a modest set of genuine
+        # high-rises rather than a carpet of very low blocks.
         r = rng.random()
-        if r < 0.015:
-            return rng.randint(30, 60)
-        if r < 0.09:
-            return rng.randint(13, 22)
-        return rng.randint(6, 12)
+        if r < 0.04:
+            return rng.randint(35, 60)
+        if r < 0.32:
+            return rng.randint(17, 30)
+        return rng.randint(8, 16)
 
     def lot_counts(kind: str, bw: float, bd: float) -> tuple[int, int]:
         if kind == "suburb":
@@ -1481,16 +1488,12 @@ def build_city(root: bpy.types.Object, collection: bpy.types.Collection, mats: O
                     for ly in range(lots_y):
                         bx = cell_x + lx * lot_w_x + lot_w_x * 0.5
                         by = cell_y + ly * lot_w_y + lot_w_y * 0.5
+                        if not in_city(bx, by):
+                            continue
                         add_building(bx, by, lot_w_x, lot_w_y, zone.kind, far)
 
-    # Arterial roads on the zone boundaries; the block grids already provide
-    # the local streets.
-    city_mid_x = (ZONE_X_EDGES[0] + ZONE_X_EDGES[-1]) * 0.5
-    city_width = ZONE_X_EDGES[-1] - ZONE_X_EDGES[0]
-    for xx in ZONE_X_EDGES[1:-1]:
-        road_acc.add_box((xx, 0.0, CITY_GROUND_TOP + 0.065), (26.0, (ZONE_Y_EDGES[-1] - ZONE_Y_EDGES[0]) + 20.0, 0.10))
-    for yy in ZONE_Y_EDGES[1:-1]:
-        road_acc.add_box((city_mid_x, yy, CITY_GROUND_TOP + 0.065), (city_width + 20.0, 24.0, 0.10))
+    # Arterials are generated by the zone block grids; a full rectangular
+    # arterial grid would extend past the circular city edge.
 
     objects = {}
     material_for = {
