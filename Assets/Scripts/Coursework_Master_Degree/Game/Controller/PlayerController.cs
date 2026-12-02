@@ -23,6 +23,8 @@ namespace Coursework_Master_Degree.Game.Controller
         public ItemHoverInteract ItemHoverInteract;
         [Header("ItemsSell Logics")]
         public ItemHoverSell ItemHoverSell;
+        [Header("ObjectQuality Logics")]
+        public ObjectHoverQuality ObjectHoverQuality;
         [Header("ItemPlace Logics")]
         public ItemHoverPlace ItemHoverPlace;
         [Header("Parts Logics")]
@@ -177,6 +179,54 @@ namespace Coursework_Master_Degree.Game.Controller
                 Look.enabled = false;
                 // ItemsSell Logics
                 ItemHoverSell.enabled = false;
+            }
+        }
+
+        public void SetObjectQualityState(bool enable)
+        {
+            if (enable)
+            {
+                // Movement Inputs
+                GameStateManager.Instance.InputReader.OnMoveEvent += HandleMove;
+                GameStateManager.Instance.InputReader.OnLookEvent += HandleLook;
+                GameStateManager.Instance.InputReader.OnJumpEvent += HandleJump;
+                GameStateManager.Instance.InputReader.OnCrouchEvent += HandleCrouch;
+                GameStateManager.Instance.InputReader.OnInitiateWalkEvent += HandleInitiateWalk;
+                GameStateManager.Instance.InputReader.OnInitiateRunEvent += HandleInitiateRun;
+                GameStateManager.Instance.InputReader.OnToggleZoomEvent += HandleToggleZoom;
+
+                // Movement Logics
+                Movement.enabled = true;
+                Jump.enabled = true;
+                Look.enabled = true;
+
+                // ObjectQuality Logics
+                if (ObjectHoverQuality != null)
+                {
+                    ObjectHoverQuality.enabled = true;
+                }
+            }
+            else
+            {
+                // Movement Inputs
+                GameStateManager.Instance.InputReader.OnMoveEvent -= HandleMove;
+                GameStateManager.Instance.InputReader.OnLookEvent -= HandleLook;
+                GameStateManager.Instance.InputReader.OnJumpEvent -= HandleJump;
+                GameStateManager.Instance.InputReader.OnCrouchEvent -= HandleCrouch;
+                GameStateManager.Instance.InputReader.OnInitiateWalkEvent -= HandleInitiateWalk;
+                GameStateManager.Instance.InputReader.OnInitiateRunEvent -= HandleInitiateRun;
+                GameStateManager.Instance.InputReader.OnToggleZoomEvent -= HandleToggleZoom;
+
+                // Movement Logics
+                Movement.enabled = false;
+                Jump.enabled = false;
+                Look.enabled = false;
+
+                // ObjectQuality Logics
+                if (ObjectHoverQuality != null)
+                {
+                    ObjectHoverQuality.enabled = false;
+                }
             }
         }
 

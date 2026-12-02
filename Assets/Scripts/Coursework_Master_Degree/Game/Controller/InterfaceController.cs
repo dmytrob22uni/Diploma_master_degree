@@ -37,6 +37,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public GameObject PartsRemoveInterface;
         public GameObject PartsIntegrityInterface;
         public GameObject ItemsSellCanvas;
+        public GameObject ObjectQualityCanvas;
 
         public void SetDeviceBindState(bool enable)
         {
@@ -56,6 +57,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 // FreeWalk Input
                 GameStateManager.Instance.InputReader.OnItemsMarketEvent += HandleItemsMarket;
                 GameStateManager.Instance.InputReader.OnItemsSellEvent += HandleItemsSell;
+                GameStateManager.Instance.InputReader.OnObjectQualityEvent += HandleObjectQuality;
 
                 // FreeWalk Interfaces
                 PointInterface.SetActive(true);
@@ -66,6 +68,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 // FreeWalk Input
                 GameStateManager.Instance.InputReader.OnItemsMarketEvent -= HandleItemsMarket;
                 GameStateManager.Instance.InputReader.OnItemsSellEvent -= HandleItemsSell;
+                GameStateManager.Instance.InputReader.OnObjectQualityEvent -= HandleObjectQuality;
 
                 // FreeWalk Interfaces
                 PointInterface.SetActive(false);
@@ -256,6 +259,40 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
+        public void SetObjectQualityState(bool enable)
+        {
+            GameObject canvas = ObjectQualityCanvas != null
+                ? ObjectQualityCanvas
+                : ItemsSellCanvas;
+
+            if (enable)
+            {
+                // ObjectQuality Input
+                GameStateManager.Instance.InputReader.OnQuitEvent += HandleQuitObjectQuality;
+
+                // ObjectQuality Interfaces
+                PointInterface.SetActive(true);
+
+                if (canvas != null)
+                {
+                    canvas.SetActive(true);
+                }
+            }
+            else
+            {
+                // ObjectQuality Input
+                GameStateManager.Instance.InputReader.OnQuitEvent -= HandleQuitObjectQuality;
+
+                // ObjectQuality Interfaces
+                PointInterface.SetActive(false);
+
+                if (canvas != null)
+                {
+                    canvas.SetActive(false);
+                }
+            }
+        }
+
         public void SetPartsIntegrityState(bool enable)
         {
             if (enable)
@@ -292,6 +329,17 @@ namespace Coursework_Master_Degree.Game.Controller
         private void HandleItemsSell()
         {
             GameStateManager.Instance.ChangeState(new GameStateItemsSell());
+        }
+
+        private void HandleObjectQuality()
+        {
+            // Object quality inspection is a free-walk interaction only.
+            if (GameStateManager.Instance.CurrentGameState is not GameStateFreeWalk)
+            {
+                return;
+            }
+
+            GameStateManager.Instance.ChangeState(new GameStateObjectQuality());
         }
 
         // ItemPlace
@@ -359,6 +407,13 @@ namespace Coursework_Master_Degree.Game.Controller
         // ItemsSell
 
         private void HandleQuitItemsSell()
+        {
+            GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
+        }
+
+        // ObjectQuality
+
+        private void HandleQuitObjectQuality()
         {
             GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
         }
