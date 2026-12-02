@@ -42,6 +42,7 @@ namespace Coursework_Master_Degree.Input
         public event Action OnInteractWithItemEvent = delegate { };
         public event Action OnTakeItemEvent = delegate { };
         public event Action OnItemsSellEvent = delegate { };
+        public event Action OnObjectQualityEvent = delegate { };
 
         // === ItemsSell events ===
         public event Action OnSellItemEvent = delegate { };
@@ -256,6 +257,7 @@ namespace Coursework_Master_Degree.Input
         public void EnableObjectQualityStateInput()
         {
             DisableAllInput();
+            gameInputActions.Movement.Enable();
             gameInputActions.QuitCancel.Enable();
         }
 
@@ -389,6 +391,14 @@ namespace Coursework_Master_Degree.Input
             if (context.performed)
             {
                 OnItemsSellEvent?.Invoke();
+            }
+        }
+
+        public void OnObjectQuality(InputAction.CallbackContext context)
+        {
+            if (context.performed)
+            {
+                OnObjectQualityEvent?.Invoke();
             }
         }
 

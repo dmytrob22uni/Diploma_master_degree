@@ -382,6 +382,16 @@ namespace Coursework_Master_Degree.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""ObjectQuality"",
+                    ""type"": ""Button"",
+                    ""id"": ""5a598f78-3996-49bc-99a7-91d5a4593e9b"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -448,6 +458,17 @@ namespace Coursework_Master_Degree.Input
                     ""processors"": """",
                     ""groups"": "";keyboard&mouse"",
                     ""action"": ""ItemsSell"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""771b8e27-286e-414e-b118-0ec4b566f3ea"",
+                    ""path"": ""<Keyboard>/n"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard&mouse"",
+                    ""action"": ""ObjectQuality"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1344,6 +1365,7 @@ namespace Coursework_Master_Degree.Input
             m_FreeWalk_InteractWithItem = m_FreeWalk.FindAction("InteractWithItem", throwIfNotFound: true);
             m_FreeWalk_TakeItem = m_FreeWalk.FindAction("TakeItem", throwIfNotFound: true);
             m_FreeWalk_ItemsSell = m_FreeWalk.FindAction("ItemsSell", throwIfNotFound: true);
+            m_FreeWalk_ObjectQuality = m_FreeWalk.FindAction("ObjectQuality", throwIfNotFound: true);
             // ItemsSell
             m_ItemsSell = asset.FindActionMap("ItemsSell", throwIfNotFound: true);
             m_ItemsSell_SellItem = m_ItemsSell.FindAction("SellItem", throwIfNotFound: true);
@@ -1771,6 +1793,7 @@ namespace Coursework_Master_Degree.Input
         private readonly InputAction m_FreeWalk_InteractWithItem;
         private readonly InputAction m_FreeWalk_TakeItem;
         private readonly InputAction m_FreeWalk_ItemsSell;
+        private readonly InputAction m_FreeWalk_ObjectQuality;
         /// <summary>
         /// Provides access to input actions defined in input action map "FreeWalk".
         /// </summary>
@@ -1798,6 +1821,10 @@ namespace Coursework_Master_Degree.Input
             /// Provides access to the underlying input action "FreeWalk/ItemsSell".
             /// </summary>
             public InputAction @ItemsSell => m_Wrapper.m_FreeWalk_ItemsSell;
+            /// <summary>
+            /// Provides access to the underlying input action "FreeWalk/ObjectQuality".
+            /// </summary>
+            public InputAction @ObjectQuality => m_Wrapper.m_FreeWalk_ObjectQuality;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -1836,6 +1863,9 @@ namespace Coursework_Master_Degree.Input
                 @ItemsSell.started += instance.OnItemsSell;
                 @ItemsSell.performed += instance.OnItemsSell;
                 @ItemsSell.canceled += instance.OnItemsSell;
+                @ObjectQuality.started += instance.OnObjectQuality;
+                @ObjectQuality.performed += instance.OnObjectQuality;
+                @ObjectQuality.canceled += instance.OnObjectQuality;
             }
 
             /// <summary>
@@ -1859,6 +1889,9 @@ namespace Coursework_Master_Degree.Input
                 @ItemsSell.started -= instance.OnItemsSell;
                 @ItemsSell.performed -= instance.OnItemsSell;
                 @ItemsSell.canceled -= instance.OnItemsSell;
+                @ObjectQuality.started -= instance.OnObjectQuality;
+                @ObjectQuality.performed -= instance.OnObjectQuality;
+                @ObjectQuality.canceled -= instance.OnObjectQuality;
             }
 
             /// <summary>
@@ -3435,6 +3468,13 @@ namespace Coursework_Master_Degree.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnItemsSell(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "ObjectQuality" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnObjectQuality(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "ItemsSell" which allows adding and removing callbacks.

@@ -294,6 +294,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "ObjectQuality",
+                    "type": "Button",
+                    "id": "5a598f78-3996-49bc-99a7-91d5a4593e9b",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -360,6 +370,17 @@
                     "processors": "",
                     "groups": ";keyboard&mouse",
                     "action": "ItemsSell",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "771b8e27-286e-414e-b118-0ec4b566f3ea",
+                    "path": "<Keyboard>/n",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard&mouse",
+                    "action": "ObjectQuality",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
