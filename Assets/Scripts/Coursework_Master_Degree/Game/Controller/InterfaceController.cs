@@ -293,6 +293,40 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
+        public void SetPostProcessState(bool enable)
+        {
+            // Support removal reuses the object inspection canvas: the support
+            // hover fills its name/description fields while the state is open.
+            GameObject canvas = ObjectQualityCanvas != null
+                ? ObjectQualityCanvas
+                : ItemsSellCanvas;
+
+            if (enable)
+            {
+                GameStateManager.Instance.InputReader.OnQuitEvent +=
+                    HandleQuitPostProcess;
+
+                PointInterface.SetActive(true);
+
+                if (canvas != null)
+                {
+                    canvas.SetActive(true);
+                }
+            }
+            else
+            {
+                GameStateManager.Instance.InputReader.OnQuitEvent -=
+                    HandleQuitPostProcess;
+
+                PointInterface.SetActive(false);
+
+                if (canvas != null)
+                {
+                    canvas.SetActive(false);
+                }
+            }
+        }
+
         public void SetPartsIntegrityState(bool enable)
         {
             if (enable)
@@ -414,6 +448,13 @@ namespace Coursework_Master_Degree.Game.Controller
         // ObjectQuality
 
         private void HandleQuitObjectQuality()
+        {
+            GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
+        }
+
+        // PostProcess
+
+        private void HandleQuitPostProcess()
         {
             GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
         }

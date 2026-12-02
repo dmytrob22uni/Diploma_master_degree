@@ -169,8 +169,17 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     return;
                 }
 
-                // simple interactable
-                if (hit.collider.TryGetComponent<IInteractable>(out var simple))
+                // simple interactable, either on the hit collider itself or on
+                // the rigidbody root (e.g. generated support interactions).
+                IInteractable simple = hit.collider.GetComponent<IInteractable>();
+
+                if (simple == null && hit.collider.attachedRigidbody != null)
+                {
+                    simple = hit.collider.attachedRigidbody
+                        .GetComponent<IInteractable>();
+                }
+
+                if (simple != null)
                 {
                     cachedCollider = hit.collider;
 

@@ -25,6 +25,8 @@ namespace Coursework_Master_Degree.Game.Controller
         public ItemHoverSell ItemHoverSell;
         [Header("ObjectQuality Logics")]
         public ObjectHoverQuality ObjectHoverQuality;
+        [Header("PostProcess Logics")]
+        public SupportHoverCut SupportHoverCut;
         [Header("ItemPlace Logics")]
         public ItemHoverPlace ItemHoverPlace;
         [Header("Parts Logics")]
@@ -34,6 +36,17 @@ namespace Coursework_Master_Degree.Game.Controller
         public PartHoverWear PartHoverWear;
 
         private int itemPlaceCancelEnableFrame = -1;
+
+        private void Awake()
+        {
+            // Player prefabs created before the post-process hover existed do
+            // not serialize this reference yet.
+            if (SupportHoverCut == null)
+            {
+                SupportHoverCut =
+                    GetComponentInChildren<SupportHoverCut>(true);
+            }
+        }
 
         public void SetFreeWalkState(bool enable)
         {
@@ -226,6 +239,54 @@ namespace Coursework_Master_Degree.Game.Controller
                 if (ObjectHoverQuality != null)
                 {
                     ObjectHoverQuality.enabled = false;
+                }
+            }
+        }
+
+        public void SetPostProcessState(bool enable)
+        {
+            if (enable)
+            {
+                // Movement Inputs
+                GameStateManager.Instance.InputReader.OnMoveEvent += HandleMove;
+                GameStateManager.Instance.InputReader.OnLookEvent += HandleLook;
+                GameStateManager.Instance.InputReader.OnJumpEvent += HandleJump;
+                GameStateManager.Instance.InputReader.OnCrouchEvent += HandleCrouch;
+                GameStateManager.Instance.InputReader.OnInitiateWalkEvent += HandleInitiateWalk;
+                GameStateManager.Instance.InputReader.OnInitiateRunEvent += HandleInitiateRun;
+                GameStateManager.Instance.InputReader.OnToggleZoomEvent += HandleToggleZoom;
+
+                // Movement Logics
+                Movement.enabled = true;
+                Jump.enabled = true;
+                Look.enabled = true;
+
+                // PostProcess Logics
+                if (SupportHoverCut != null)
+                {
+                    SupportHoverCut.enabled = true;
+                }
+            }
+            else
+            {
+                // Movement Inputs
+                GameStateManager.Instance.InputReader.OnMoveEvent -= HandleMove;
+                GameStateManager.Instance.InputReader.OnLookEvent -= HandleLook;
+                GameStateManager.Instance.InputReader.OnJumpEvent -= HandleJump;
+                GameStateManager.Instance.InputReader.OnCrouchEvent -= HandleCrouch;
+                GameStateManager.Instance.InputReader.OnInitiateWalkEvent -= HandleInitiateWalk;
+                GameStateManager.Instance.InputReader.OnInitiateRunEvent -= HandleInitiateRun;
+                GameStateManager.Instance.InputReader.OnToggleZoomEvent -= HandleToggleZoom;
+
+                // Movement Logics
+                Movement.enabled = false;
+                Jump.enabled = false;
+                Look.enabled = false;
+
+                // PostProcess Logics
+                if (SupportHoverCut != null)
+                {
+                    SupportHoverCut.enabled = false;
                 }
             }
         }

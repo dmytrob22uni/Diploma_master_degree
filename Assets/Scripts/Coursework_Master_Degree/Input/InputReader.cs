@@ -185,6 +185,7 @@ namespace Coursework_Master_Degree.Input
         public void EnablePostProcessStateInput()
         {
             DisableAllInput();
+            gameInputActions.Movement.Enable();
             gameInputActions.QuitCancel.Enable();
             gameInputActions.PostProcess.Enable();
         }
