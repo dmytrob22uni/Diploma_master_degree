@@ -186,6 +186,9 @@ namespace Coursework_Master_Degree.Items.FFF
         public int CalibrationGridSize = 5;
 
         [Min(0.0f)]
+        [Tooltip(
+            "Dwell at each calibration point in simulated seconds. " +
+            "SIM SPEED scales the whole calibration.")]
         public float CalibrationPointDwellSeconds = 0.15f;
 
         [Min(0.0f)]
@@ -196,7 +199,9 @@ namespace Coursework_Master_Degree.Items.FFF
         public float CalibrationLiftHeightMeters = 0.03f;
 
         [Min(0.01f)]
-        [Tooltip("Real-world head travel speed during calibration.")]
+        [Tooltip(
+            "Head travel speed during calibration at 1x. SIM SPEED scales " +
+            "the whole calibration, including this move and the point dwell.")]
         public float CalibrationMoveSpeedMetersPerSecond = 0.25f;
 
         [Tooltip(
@@ -1240,10 +1245,10 @@ namespace Coursework_Master_Degree.Items.FFF
 
         private void Update()
         {
-            // Home/park and calibration moves are physical actions the player
-            // watches, so they stay on real time instead of being multiplied
-            // by the simulation preset. Otherwise 120x/240x teleport the head
-            // home or make calibration instantaneous.
+            // Home/park moves are physical actions the player watches, so
+            // they stay on real time instead of being multiplied by the
+            // simulation preset. Calibration follows the simulation clock so
+            // SIM SPEED speeds it up as well as the print.
             float realDelta = Mathf.Max(0.0f, Time.deltaTime);
 
             // Do not clamp the real frame delta before applying the
@@ -1311,10 +1316,7 @@ namespace Coursework_Master_Degree.Items.FFF
                     break;
 
                 case PrinterOperationalState.Calibrating:
-                    // Calibration is a watched physical move like home/park.
-                    // Keep its authored metres-per-second speed real-time at
-                    // every SIM SPEED preset.
-                    TickCalibration(realDelta);
+                    TickCalibration(simulatedDelta);
                     break;
             }
 
@@ -2158,52 +2160,97 @@ namespace Coursework_Master_Degree.Items.FFF
                 return;
             }
 
-            switch (calibrationPhase)
-            {
-                case CalibrationPhase.MoveToStart:
-                    if (MoveCalibrationToward(calibrationTargetPosition, delta))
-                    {
-                        BeginCalibrationPoint();
-                    }
-                    break;
+            float remaining = Mathf.Max(0.0f, delta);
+            const int MaxPhaseStepsPerFrame = 4096;
+            int steps = 0;
 
-                case CalibrationPhase.MoveToPoint:
-                    if (MoveCalibrationToward(calibrationTargetPosition, delta))
+            // Consume the whole simulated delta, not just one phase. Without
+            // this, an Nx calibration would still cost one frame per phase.
+            while (remaining > 0.0f &&
+                   OperationalState == PrinterOperationalState.Calibrating &&
+                   steps++ < MaxPhaseStepsPerFrame)
+            {
+                switch (calibrationPhase)
+                {
+                    case CalibrationPhase.MoveToStart:
                     {
+                        if (!MoveCalibrationToward(
+                                calibrationTargetPosition,
+                                ref remaining))
+                        {
+                            return;
+                        }
+
+                        BeginCalibrationPoint();
+                        break;
+                    }
+
+                    case CalibrationPhase.MoveToPoint:
+                    {
+                        if (!MoveCalibrationToward(
+                                calibrationTargetPosition,
+                                ref remaining))
+                        {
+                            return;
+                        }
+
                         Vector3 point = calibrationPoints[calibrationIndex];
                         calibrationTargetPosition = new Vector3(
                             point.x,
                             0.0f,
                             point.z);
                         calibrationPhase = CalibrationPhase.Lower;
+                        break;
                     }
-                    break;
 
-                case CalibrationPhase.Lower:
-                    if (MoveCalibrationToward(calibrationTargetPosition, delta))
+                    case CalibrationPhase.Lower:
                     {
+                        if (!MoveCalibrationToward(
+                                calibrationTargetPosition,
+                                ref remaining))
+                        {
+                            return;
+                        }
+
                         calibrationTimer = 0.0f;
                         calibrationPhase = CalibrationPhase.Dwell;
+                        break;
                     }
-                    break;
 
-                case CalibrationPhase.Dwell:
-                    calibrationTimer += delta;
-
-                    if (calibrationTimer >= CalibrationPointDwellSeconds)
+                    case CalibrationPhase.Dwell:
                     {
+                        float dwell = Mathf.Max(
+                            0.0f,
+                            CalibrationPointDwellSeconds);
+                        float dwellStep = Mathf.Min(
+                            Mathf.Max(0.0f, dwell - calibrationTimer),
+                            remaining);
+                        calibrationTimer += dwellStep;
+                        remaining -= dwellStep;
+
+                        if (calibrationTimer < dwell)
+                        {
+                            return;
+                        }
+
                         Vector3 point = calibrationPoints[calibrationIndex];
                         calibrationTargetPosition = new Vector3(
                             point.x,
                             CalibrationLiftY,
                             point.z);
                         calibrationPhase = CalibrationPhase.Raise;
+                        break;
                     }
-                    break;
 
-                case CalibrationPhase.Raise:
-                    if (MoveCalibrationToward(calibrationTargetPosition, delta))
+                    case CalibrationPhase.Raise:
                     {
+                        if (!MoveCalibrationToward(
+                                calibrationTargetPosition,
+                                ref remaining))
+                        {
+                            return;
+                        }
+
                         calibrationIndex++;
 
                         if (calibrationIndex >= calibrationPoints.Count)
@@ -2218,18 +2265,25 @@ namespace Coursework_Master_Degree.Items.FFF
                         {
                             BeginCalibrationPoint();
                         }
+                        break;
                     }
-                    break;
 
-                case CalibrationPhase.ReturnToStart:
-                    if (MoveCalibrationToward(calibrationTargetPosition, delta))
+                    case CalibrationPhase.ReturnToStart:
                     {
+                        if (!MoveCalibrationToward(
+                                calibrationTargetPosition,
+                                ref remaining))
+                        {
+                            return;
+                        }
+
                         calibrationPoints.Clear();
                         calibrationIndex = 0;
                         isCalibrated = true;
                         SetState(PrinterOperationalState.Idle);
+                        return;
                     }
-                    break;
+                }
             }
         }
 
@@ -2271,16 +2325,39 @@ namespace Coursework_Master_Degree.Items.FFF
             calibrationPhase = CalibrationPhase.MoveToPoint;
         }
 
-        private bool MoveCalibrationToward(Vector3 target, float delta)
+        private bool MoveCalibrationToward(
+            Vector3 target,
+            ref float remaining)
         {
             float speed = Mathf.Max(
                 0.01f,
                 CalibrationMoveSpeedMetersPerSecond);
-
-            calibrationCurrentPosition = Vector3.MoveTowards(
+            float distance = Vector3.Distance(
                 calibrationCurrentPosition,
-                target,
-                speed * Mathf.Max(0.0f, delta));
+                target);
+
+            if (distance <= 0.001f)
+            {
+                calibrationCurrentPosition = target;
+                Motion.ApplyNozzlePosition(calibrationCurrentPosition);
+                return true;
+            }
+
+            float travelSeconds = distance / speed;
+
+            if (remaining >= travelSeconds)
+            {
+                calibrationCurrentPosition = target;
+                remaining = Mathf.Max(0.0f, remaining - travelSeconds);
+            }
+            else
+            {
+                calibrationCurrentPosition = Vector3.MoveTowards(
+                    calibrationCurrentPosition,
+                    target,
+                    speed * remaining);
+                remaining = 0.0f;
+            }
 
             Motion.ApplyNozzlePosition(calibrationCurrentPosition);
 

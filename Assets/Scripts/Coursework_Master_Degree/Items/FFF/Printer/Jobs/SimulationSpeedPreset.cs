@@ -2,8 +2,9 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 {
     /// <summary>
     /// Player-facing simulation speed for a printer. The multiplier advances
-    /// simulated time (and therefore the visible print-space head path)
-    /// faster; estimates, job duration and wear remain in simulated units.
+    /// simulated time (and therefore the visible print-space head path and
+    /// calibration) faster; baked print duration and wear remain in simulated
+    /// units, while the console shows the resulting real job duration.
     /// </summary>
     public enum SimulationSpeedPreset
     {

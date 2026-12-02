@@ -449,8 +449,10 @@ The visible head path is a presentation layer, not a second print estimate.
   head path state is still exact Nx, but the render aliases; treat those
   presets as fast-forward presentation and hide, cap or trail the head if the
   alias becomes distracting.
-- Home, park and calibration moves use real frame time and their authored
-  metres-per-second speed. Only the printing path is scaled by SIM SPEED.
+- Calibration uses the SIM SPEED clock: its travel moves and point dwell are
+  multiplied by the active preset, and one frame can consume several phases.
+  Home/park moves deliberately stay on real frame time so the head does not
+  teleport after a fast print.
 
 ## Bake pipeline
 
