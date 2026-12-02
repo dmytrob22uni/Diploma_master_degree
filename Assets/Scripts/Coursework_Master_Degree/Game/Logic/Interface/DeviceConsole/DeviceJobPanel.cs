@@ -238,13 +238,10 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             if (estimateText != null)
             {
-                float simulationMultiplier = printer != null
-                    ? printer.SimulationSpeedMultiplier
-                    : SimulationSpeedSettings.Multiplier(simulationSpeed);
                 string timeText = result.HasEstimate
                     ? FormatEstimateTime(
                         result.EstimatedSeconds,
-                        simulationMultiplier)
+                        result.EstimatedRealSeconds)
                     : "—";
                 string filamentText = result.HasEstimate
                     ? $"{result.EstimatedFilamentMeters:0.0} m"
@@ -1765,45 +1762,23 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         }
 
         private static string FormatEstimateTime(
-            float seconds,
-            float simulationMultiplier)
+            float printSeconds,
+            float estimatedRealSeconds)
         {
-            string simulated = FormatDuration(seconds);
-
-            if (seconds <= 0.0f ||
-                simulationMultiplier <= 1.001f)
-            {
-                return simulated;
-            }
-
-            float actualSeconds = seconds /
-                Mathf.Max(1.0f, simulationMultiplier);
-
-            return $"{simulated} (real {FormatActualDuration(actualSeconds)})";
-        }
-
-        private static string FormatActualDuration(float seconds)
-        {
-            if (seconds <= 0.0f)
+            if (printSeconds <= 0.0f)
             {
                 return "--";
             }
 
-            int totalSeconds = Mathf.Max(
-                1,
-                Mathf.RoundToInt(seconds));
+            string print = FormatDuration(printSeconds);
 
-            if (totalSeconds < 60)
+            if (estimatedRealSeconds <= 0.0f)
             {
-                return $"{totalSeconds} s";
+                return print;
             }
 
-            if (totalSeconds < 600)
-            {
-                return $"{totalSeconds / 60} min {totalSeconds % 60} s";
-            }
-
-            return FormatDuration(seconds);
+            return $"~{FormatDuration(estimatedRealSeconds)} job " +
+                $"({print} print)";
         }
 
         private static string FormatDuration(float seconds)
@@ -1813,16 +1788,26 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 return "--";
             }
 
-            int totalMinutes = Mathf.RoundToInt(seconds / 60.0f);
-            int hours = totalMinutes / 60;
-            int minutes = totalMinutes % 60;
+            int totalSeconds = Mathf.Max(1, Mathf.CeilToInt(seconds));
+            int hours = totalSeconds / 3600;
+            int minutes = totalSeconds % 3600 / 60;
+            int remainingSeconds = totalSeconds % 60;
 
             if (hours > 0)
             {
-                return $"{hours} h {minutes} min";
+                return minutes > 0
+                    ? $"{hours} h {minutes} min"
+                    : $"{hours} h";
             }
 
-            return $"{Mathf.Max(1, minutes)} min";
+            if (minutes > 0)
+            {
+                return remainingSeconds > 0
+                    ? $"{minutes} min {remainingSeconds} s"
+                    : $"{minutes} min";
+            }
+
+            return $"{remainingSeconds} s";
         }
     }
 }

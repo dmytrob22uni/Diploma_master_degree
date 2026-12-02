@@ -133,6 +133,105 @@ namespace Coursework_Master_Degree.Items.FFF
             State.ChamberTarget = Mathf.Max(0.0f, chamber);
         }
 
+        /// <summary>
+        /// Simulated seconds needed to reach the supplied nozzle and bed
+        /// targets from the current temperatures with the heaters on. Does
+        /// not mutate the live temperature state.
+        /// </summary>
+        public float EstimateHeatingSeconds(
+            float nozzleTarget,
+            float bedTarget)
+        {
+            if (State == null)
+            {
+                return 0.0f;
+            }
+
+            return Mathf.Max(
+                EstimateLinearSeconds(
+                    State.Nozzle,
+                    nozzleTarget,
+                    NozzleHeatRateCPerSecond),
+                EstimateLinearSeconds(
+                    State.Bed,
+                    bedTarget,
+                    BedHeatRateCPerSecond));
+        }
+
+        /// <summary>
+        /// Simulated seconds from a finished print to the cooling threshold.
+        /// Mirrors Tick()'s exponential cooling and enclosure chamber lag
+        /// without touching the live temperatures.
+        /// </summary>
+        public float EstimateCoolingSeconds(
+            float startNozzle,
+            float startBed,
+            float startChamber,
+            float thresholdC,
+            PrinterEnvironment environment)
+        {
+            float ambient = environment != null
+                ? Mathf.Max(0.0f, environment.AmbientTemperature)
+                : State != null
+                    ? Mathf.Max(0.0f, State.Ambient)
+                    : 21.0f;
+            bool hasEnclosure = environment != null &&
+                environment.HasEnclosure;
+            float threshold = Mathf.Max(ambient + 0.01f, thresholdC);
+            float nozzle = Mathf.Max(ambient, startNozzle);
+            float bed = Mathf.Max(ambient, startBed);
+            float chamber = hasEnclosure
+                ? Mathf.Max(ambient, startChamber)
+                : ambient;
+
+            if (nozzle <= threshold && bed <= threshold)
+            {
+                return 0.0f;
+            }
+
+            float coolingRate = Mathf.Max(0.001f, CoolingRatePerSecond);
+
+            if (hasEnclosure)
+            {
+                coolingRate *= Mathf.Clamp01(EnclosureCoolingFactor);
+            }
+
+            float chamberRate = Mathf.Max(0.001f, ChamberRateCPerSecond);
+            const float StepSeconds = 1.0f;
+            const float MaxSeconds = 24.0f * 60.0f * 60.0f;
+            float elapsed = 0.0f;
+
+            while ((nozzle > threshold || bed > threshold) &&
+                   elapsed < MaxSeconds)
+            {
+                if (hasEnclosure)
+                {
+                    chamber = Mathf.MoveTowards(
+                        chamber,
+                        ambient,
+                        chamberRate * StepSeconds);
+                }
+                else
+                {
+                    chamber = ambient;
+                }
+
+                nozzle = CoolToward(
+                    nozzle,
+                    chamber,
+                    coolingRate,
+                    StepSeconds);
+                bed = CoolToward(
+                    bed,
+                    chamber,
+                    coolingRate,
+                    StepSeconds);
+                elapsed += StepSeconds;
+            }
+
+            return elapsed;
+        }
+
         public void Tick(
             float simulatedDelta,
             PrinterEnvironment environment,
@@ -308,6 +407,15 @@ namespace Coursework_Master_Degree.Items.FFF
             State.BedTarget > 0.001f
                 ? Mathf.Clamp01(State.Bed / State.BedTarget)
                 : 0.0f;
+
+        private static float EstimateLinearSeconds(
+            float current,
+            float target,
+            float rate)
+        {
+            return Mathf.Abs(target - current) /
+                Mathf.Max(0.001f, rate);
+        }
 
         private static float CoolToward(
             float current,

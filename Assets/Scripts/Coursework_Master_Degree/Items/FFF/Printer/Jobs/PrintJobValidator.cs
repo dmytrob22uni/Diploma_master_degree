@@ -120,6 +120,17 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 }
             }
 
+            if (result.HasEstimate && spool != null)
+            {
+                result.EstimatedRealSeconds = printer.EstimateJobRealSeconds(
+                    result.EstimatedSeconds,
+                    spool.MaterialType,
+                    spool.MaterialProfile,
+                    out result.EstimatedPreheatSeconds,
+                    out result.EstimatedCoolingSeconds,
+                    out result.EstimatedParkRealSeconds);
+            }
+
             if (spool != null)
             {
                 CheckSpoolFilament(

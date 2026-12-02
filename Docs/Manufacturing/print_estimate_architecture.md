@@ -26,6 +26,9 @@ and filament estimates are produced, stored and consumed.
 - Every cell stores `seconds`, `filamentMeters` and `toolpathMeters`.
   `toolpathMeters / seconds` is the baked average print-space head speed used
   by the visual path.
+- The console job estimate adds preheat, cooling and the real-time park move
+  around the baked print phase, then applies SIM SPEED to the simulated
+  phases. The baked `seconds` value itself stays print-only for wear/economy.
 - `ObjectToPrintMetaSO` must not contain print calibration fields.
 - One generated `PrinterPrintProfileSO` exists per printer model. The printer
   prefab references it through `PrinterPrintProfileHolder`.
@@ -453,6 +456,10 @@ The visible head path is a presentation layer, not a second print estimate.
   multiplied by the active preset, and one frame can consume several phases.
   Home/park moves deliberately stay on real frame time so the head does not
   teleport after a fast print.
+- The console job estimate is the whole job, not just the baked print phase:
+  preheat + `EstimatedSeconds` + cooling are divided by SIM SPEED, then the
+  real-time park move is added. The parenthesis keeps the print-only baked
+  value; wear/economy still use `EstimatedSeconds`.
 
 ## Bake pipeline
 

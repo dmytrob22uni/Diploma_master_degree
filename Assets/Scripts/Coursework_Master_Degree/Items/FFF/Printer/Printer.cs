@@ -7,6 +7,8 @@ using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Wear;
+using Coursework_Master_Degree.ScriptableObjects.Items;
+using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 using Coursework_Master_Degree.ScriptableObjects.Items.Wear;
 
 namespace Coursework_Master_Degree.Items.FFF
@@ -439,6 +441,68 @@ namespace Coursework_Master_Degree.Items.FFF
                         0.0001f,
                         NormalPrintHeadSpeedMetersPerSecond);
             }
+        }
+
+        /// <summary>
+        /// Full real-time job estimate: preheat, the baked print phase,
+        /// cooling and the final park move. Simulated phases are divided by
+        /// the active SIM SPEED multiplier; the park move stays real-time.
+        /// </summary>
+        public float EstimateJobRealSeconds(
+            float printSimulatedSeconds,
+            ItemType material,
+            FilamentMaterialProfileSO materialProfile,
+            out float preheatSimulatedSeconds,
+            out float coolingSimulatedSeconds,
+            out float parkRealSeconds)
+        {
+            FilamentMaterialDefaults.Targets(
+                material,
+                materialProfile,
+                out float nozzle,
+                out float bed,
+                out float chamber);
+
+            float ambient = Environment != null
+                ? Mathf.Max(0.0f, Environment.AmbientTemperature)
+                : Mathf.Max(0.0f, Temperature.Ambient);
+
+            preheatSimulatedSeconds =
+                temperatureModel.EstimateHeatingSeconds(nozzle, bed);
+            coolingSimulatedSeconds =
+                temperatureModel.EstimateCoolingSeconds(
+                    nozzle,
+                    bed,
+                    chamber,
+                    ambient + Mathf.Max(0.0f, TemperatureToleranceC),
+                    Environment);
+            parkRealSeconds = EstimateParkRealSeconds();
+
+            float multiplier = Mathf.Max(1.0f, SimulationSpeedMultiplier);
+            float simulatedSeconds = preheatSimulatedSeconds +
+                Mathf.Max(0.0f, printSimulatedSeconds) +
+                coolingSimulatedSeconds;
+
+            return simulatedSeconds / multiplier + parkRealSeconds;
+        }
+
+        /// <summary>
+        /// Conservative real-time cost of the final move back home. The park
+        /// move deliberately stays outside the SIM SPEED clock so the head
+        /// does not teleport after a fast print.
+        /// </summary>
+        public float EstimateParkRealSeconds()
+        {
+            if (Motion == null)
+            {
+                return 0.0f;
+            }
+
+            float speed = Mathf.Max(
+                0.01f,
+                CalibrationMoveSpeedMetersPerSecond);
+
+            return Motion.BuildVolume.magnitude / speed;
         }
 
         public bool IsCalibrated => isCalibrated;

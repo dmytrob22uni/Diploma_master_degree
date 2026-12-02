@@ -19,8 +19,29 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 
         public float LayerHeightMillimeters;
 
+        /// <summary>Baked object print phase only, in simulated seconds.</summary>
         public float EstimatedSeconds;
         public float EstimatedFilamentMeters;
+
+        /// <summary>
+        /// Simulated preheat/cooling phases around the baked print. These are
+        /// not part of the baked estimate, but they are part of the job the
+        /// player actually waits for.
+        /// </summary>
+        public float EstimatedPreheatSeconds;
+        public float EstimatedCoolingSeconds;
+
+        /// <summary>
+        /// Final real-time park move. It deliberately stays outside the
+        /// SIM SPEED clock.
+        /// </summary>
+        public float EstimatedParkRealSeconds;
+
+        /// <summary>
+        /// Total real time from Start print to Finished, including preheat,
+        /// print, cooling and the park move at the printer's current SIM SPEED.
+        /// </summary>
+        public float EstimatedRealSeconds;
 
         /// <summary>
         /// Baked average print-space head speed, or the printer's nominal
