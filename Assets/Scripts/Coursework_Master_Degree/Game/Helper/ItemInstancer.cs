@@ -302,6 +302,41 @@ namespace Coursework_Master_Degree.Game.Helper
             return objectToPrintGhost;
         }
 
+        /// <summary>
+        /// Reuses the ghost registered against the object to print or creates
+        /// one from its ghost metadata. Returns null when the object has no
+        /// prefab for the requested ghost type.
+        /// </summary>
+        public ObjectToPrintGhostDataHolder EnsureObjectToPrintGhost(
+            ObjectToPrintDataHolder objectToPrint,
+            ObjectToPrintGhostType type,
+            Transform parent = default)
+        {
+            if (objectToPrint == null)
+            {
+                return null;
+            }
+
+            if (objectToPrint.TryGetGhostInstance(type, out ObjectToPrintGhostDataHolder objectToPrintGhost) &&
+                objectToPrintGhost != null)
+            {
+                return objectToPrintGhost;
+            }
+
+            if (objectToPrint.ObjectToPrintGhostMetaSO == null ||
+                !objectToPrint.ObjectToPrintGhostMetaSO.IsHaveGhostType(type))
+            {
+                return null;
+            }
+
+            return InstantiateObjectToPrintGhost(
+                objectToPrint,
+                type,
+                objectToPrint.transform.position,
+                objectToPrint.transform.rotation,
+                parent);
+        }
+
         private void SetupObjectToPrintGhostMaterial(in ObjectToPrintGhostDataHolder objectToPrintGhost, ObjectToPrintDataHolder objectToPrint)
         {
             Material ghostMaterial = PickObjectToPrintGhostMaterial(

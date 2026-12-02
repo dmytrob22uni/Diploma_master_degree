@@ -10,9 +10,7 @@ using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.ObjectsToPrint;
 using Coursework_Master_Degree.ObjectsToPrint.Ghost;
-using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts.Types;
-using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint.Ghost;
 using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint.Ghost.Types;
 using Coursework_Master_Degree.Game.StateMachine;
 
@@ -498,7 +496,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 return itemGhost;
             }
 
-            if (!IsItemGhostTypeAvailable(item.ItemGhostMetaSO, ItemGhostType.Selling))
+            if (item.ItemGhostMetaSO == null ||
+                !item.ItemGhostMetaSO.IsHaveGhostType(ItemGhostType.Selling))
             {
                 return null;
             }
@@ -514,72 +513,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private ObjectToPrintGhostDataHolder GetObjectToPrintSellingGhost(
             ObjectToPrintDataHolder objectToPrint)
         {
-            if (objectToPrint.TryGetGhostInstance(
-                    ObjectToPrintGhostType.Selling,
-                    out ObjectToPrintGhostDataHolder objectToPrintGhost) &&
-                objectToPrintGhost != null)
-            {
-                return objectToPrintGhost;
-            }
-
-            if (!IsObjectToPrintGhostTypeAvailable(
-                    objectToPrint.ObjectToPrintGhostMetaSO,
-                    ObjectToPrintGhostType.Selling))
-            {
-                return null;
-            }
-
-            return GameStateManager.Instance.ItemInstancer.InstantiateObjectToPrintGhost(
+            return GameStateManager.Instance.ItemInstancer.EnsureObjectToPrintGhost(
                 objectToPrint,
                 ObjectToPrintGhostType.Selling,
-                objectToPrint.transform.position,
-                objectToPrint.transform.rotation,
                 objectToPrint.transform.parent);
-        }
-
-        private static bool IsItemGhostTypeAvailable(
-            ItemGhostMetaSO itemGhostMeta,
-            ItemGhostType type)
-        {
-            if (itemGhostMeta == null || itemGhostMeta.ItemGhostTypesToPrefabsList == null)
-            {
-                return false;
-            }
-
-            foreach (ItemGhostTypeToPrefab itemGhostTypeToPrefab in
-                itemGhostMeta.ItemGhostTypesToPrefabsList)
-            {
-                if (itemGhostTypeToPrefab.ItemGhostType == type &&
-                    itemGhostTypeToPrefab.ItemGhostGameObject != null)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsObjectToPrintGhostTypeAvailable(
-            ObjectToPrintGhostMetaSO objectToPrintGhostMeta,
-            ObjectToPrintGhostType type)
-        {
-            if (objectToPrintGhostMeta == null ||
-                objectToPrintGhostMeta.ObjectToPrintTypesToPrefabsList == null)
-            {
-                return false;
-            }
-
-            foreach (ObjectToPrintTypeToPrefab objectToPrintTypeToPrefab in
-                objectToPrintGhostMeta.ObjectToPrintTypesToPrefabsList)
-            {
-                if (objectToPrintTypeToPrefab.ObjectToPrintGhostType == type &&
-                    objectToPrintTypeToPrefab.ObjectToPrintGhostGameObject != null)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private void SetupSellingState(SellingState state)
