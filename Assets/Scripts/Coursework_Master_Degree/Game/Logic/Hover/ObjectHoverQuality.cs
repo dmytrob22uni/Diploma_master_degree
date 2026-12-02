@@ -31,7 +31,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private static readonly int QualityPercentPropertyID =
             Shader.PropertyToID("_quality_percent");
 
-        private readonly MaterialPropertyBlock qualityPropertyBlock = new();
+        private MaterialPropertyBlock qualityPropertyBlock;
 
         private bool isHoverClear;
         private ObjectToPrintDataHolder cachedObjectToPrint;
@@ -55,7 +55,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 }
             }
 
-            qualityPropertyBlock.Clear();
+            qualityPropertyBlock = new MaterialPropertyBlock();
 
             ClearAll();
         }
