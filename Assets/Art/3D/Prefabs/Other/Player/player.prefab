@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 2681966614510173508}
   - component: {fileID: 958928578868707070}
   - component: {fileID: 5243177269812034568}
+  - component: {fileID: 3741928501554032913}
   - component: {fileID: 1961234018158427900}
   m_Layer: 0
   m_Name: eyes
@@ -192,6 +193,25 @@ MonoBehaviour:
   ItemHoverSellNameText: {fileID: 0}
   ItemHoverSellDescriptionText: {fileID: 0}
   SellRoot: {fileID: 0}
+--- !u!114 &3741928501554032913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601146082286700735}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd4cd9cf081c118a89698bfcaae1bae3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Hover.ObjectHoverQuality
+  Eyes: {fileID: 1364994310115103343}
+  HoverDistance: 2
+  ObjectToPrintLayer:
+    serializedVersion: 2
+    m_Bits: 8388608
+  ItemHoverQualityNameText: {fileID: 0}
+  ItemHoverQualityDescriptionText: {fileID: 0}
 --- !u!114 &1961234018158427900
 MonoBehaviour:
   m_ObjectHideFlags: 0
