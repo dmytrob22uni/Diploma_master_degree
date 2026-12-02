@@ -17,22 +17,21 @@ an area-zoned megapolis with an HDR sky.
 - Solid back wall on **+X** with two **1.2 × 2.4 m** timber doors and metal frames.
 - Exposed ceiling services now run **wall to wall** (±19.84 m inner wall faces). Round ducts, conduits and sprinkler parts are smooth-shaded; rectangular trays, diffusers and junction boxes remain hard-edged.
 - The interior sills are a **continuous 0.45 m deep ledge**, aligned with the spandrel and centre pier, with a **MeshCollider** and `ItemSurfaceDataHolder` on the **floor layer (12)**. Market items can be placed on them like on the floor or shelves.
-- The floor is **140 m above the city ground**, so the room reads as a mid-level office. Most of the city is 4–12 storeys; only a handful of downtown towers reach 30–60 storeys.
-- Outside: a **3 km area-zoned city** with grouped grid districts, road arterials, 1–2 storey suburb sectors and industrial pockets. Zones are assigned by area rather than by distance from the window.
-- There is **no ocean and no horizon backdrop**: the city continues into a dense **2–3 km fog**, with the generated HDR sky beyond. All blocks are filled; larger blocks contain several smaller buildings rather than one oversized tower.
+- The floor is **140 m above the city ground**, so the room reads as a mid-level office. Most of the city is 4–12 storeys, with a substantial 17–30 storey band and only a handful of 35–60 storey downtown towers.
+- Outside: a **circular 3 km area-zoned city** centred on the office. Grouped grid districts, road grids, 1–2 storey suburb sectors and industrial pockets are assigned by area rather than by distance from the window; every block inside the disk is filled, and larger blocks contain several smaller buildings.
+- There is **no ocean and no horizon backdrop**. A light but distance-graded fog starts close to the room and thickens into the 3 km city edge, with the HDR sky beyond.
 - No furniture or interior infill.
 
-The scene's default directional sun comes from the **-X** side, so the window wall faces the daylight and the city. The HDR sky contains **no sun disk**; Unity's directional light is the only sun and drives direct lighting and shadows.
+The scene's default directional sun comes from the **-X** side, so the window wall faces the daylight and the city. The HDR sky's baked sun is rotated behind the office/back wall; from the room, Unity's directional light is the only visible sun and drives direct lighting and shadows.
 
 ## Asset paths
 
 | Asset | Path |
 |---|---|
 | Blender generator | `Tools/Art/office_tower/build_office_tower.py` |
-| HDR sky generator | `Tools/Art/office_tower/generate_sky.py` |
 | Editable Blender scene | `Tools/Art/office_tower/office_tower.blend` |
 | FBX source | `Assets/Art/3D/Sources/Other/OfficeTower/office_tower.fbx` |
-| HDR sky | `Assets/Art/3D/Sources/Other/OfficeTower/Textures/Sky/office_sky_2k.exr` |
+| HDR sky (Poly Haven, CC0) | `Assets/Art/3D/Sources/Other/OfficeTower/Textures/Sky/office_sky_4k.exr` |
 | Sky material | `Assets/Art/3D/Sources/Other/OfficeTower/Materials/mat_office_sky.mat` |
 | Custom office shader | `Assets/Art/3D/Sources/Other/OfficeTower/Shaders/shader_office_surface.shader` |
 | Procedural materials | `Assets/Art/3D/Sources/Other/OfficeTower/Materials/` |
@@ -94,11 +93,15 @@ The playable scene is a hybrid setup:
 - The FBX importer generates lightmap UVs automatically.
 - A **200-probe Light Probe Group** covers the room; a baked **Reflection Probe**
   covers the metal/glass.
-- The HDR sky is an equirectangular 2048×1024 EXR with **no visible sun disk**. It
-  supplies the skybox and ambient probe; the directional light supplies the sun
-  and shadows.
-- Aerial perspective is a **linear fog** from **2000 m to 3000 m**. The city and
-  land continue to 3 km; there is no backdrop plane.
+- The HDR sky is a real **4096×2048 equirectangular EXR** prepared from Poly
+  Haven's CC0 *Kloofendal 48d Partly Cloudy (Pure Sky)*. Its baked sun disk is
+  rotated behind the office/back wall, so the room sees only clouds while the
+  Unity directional light supplies the visible sun and shadows.
+- Aerial perspective is a **linear fog** from **60 m to 3200 m**. It is subtle
+  close to the room and becomes dense toward the 3 km city edge.
+- The current lightmaps and probes were **not rebaked** for the HDR swap; the
+  new sky is the same mood, and the office bake remains valid. Re-run the bake
+  only if you need the new HDR environment sampled exactly into the lightmaps.
 
 Baking produced three 2048 lightmaps, 200 probe samples and reflection probes.
 On the current Linux CPU lightmapper this took about **29 minutes**. The result
@@ -115,40 +118,42 @@ From the command line:
 
 ## Budget
 
-- **172,968 triangles**, 30 meshes in the FBX.
-- The city contributes about **166,900** triangles; it is merged by material,
+- **269,040 triangles**, 30 meshes in the FBX.
+- The city contributes about **263,000** triangles; it is merged by material,
   unlit, has no colliders and casts no shadows.
 - 21 material assets total, including the sky and city road.
 - Textured variant: 9 × 1K PNGs (~6 MB on disk, compressed by Unity).
-- HDR sky: 2048×1024 EXR (~22 MB on disk, compressed on import).
+- HDR sky: 4096×2048 EXR (~73 MB on disk, compressed on import).
 - Baked lighting: 3 × 2048 compressed lightmaps plus probe/reflection data.
-- Camera near/far clip: **0.1 / 3500 m**; the city extends to ~3 km.
+- Camera near/far clip: **0.1 / 3500 m**; the city is a 3 km-radius disk.
 - URP PC asset: 60 m shadow distance, 4 cascades, 2048 main shadowmap, 1.0
   depth/normal bias, SMAA High on the player camera.
-- Fog: 2000 → 3000 m linear.
+- Fog: 60 → 3200 m linear.
 
 ## Regenerating
 
 ```bash
-# 1. Generate the HDR sky
-python3 Tools/Art/office_tower/generate_sky.py
-
-# 2. Build the meshes, FBX and Blender previews
+# 1. Build the meshes, FBX and Blender previews
 blender --background --python Tools/Art/office_tower/build_office_tower.py -- --samples 40
 
-# 3. Regenerate the optional 1K PBR maps
+# 2. Regenerate the optional 1K PBR maps
 python3 Tools/Art/office_tower/generate_textures.py
 
-# 4. Rebuild the Unity prefabs, materials and playable scene
+# 3. Rebuild the Unity prefabs, materials and playable scene
 ~/Unity/Hub/Editor/6000.6.8f1/Editor/Unity \
   -batchmode -quit -projectPath "$(pwd)" \
   -executeMethod Coursework_Master_Degree.Editor.OfficeTowerSetup.RebuildPlayableFromCommandLine
 
-# 5. Bake the new playable scene
+# 4. Bake the new playable scene
 ~/Unity/Hub/Editor/6000.6.8f1/Editor/Unity \
   -batchmode -quit -projectPath "$(pwd)" \
   -executeMethod Coursework_Master_Degree.Editor.OfficeTowerSetup.BakePlayableSceneFromCommandLine
 ```
+
+The HDR sky is a committed asset. The source is Poly Haven's CC0
+[Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky),
+prepared as a 4K equirectangular EXR and rotated 180° so its baked sun sits
+behind the office.
 
 In the editor, the same operations are under **Tools → Office Tower**.
 Rebuilding the playable scene overwrites `OfficeTowerScene.unity` **and
@@ -189,6 +194,10 @@ the actual playable scene.
 - The megapolis is a stylised backdrop, not a traversable city: unlit materials,
   no colliders, no LODs. It is outside the realtime shadow range by design.
 - There is no ocean or horizon backdrop; the city simply fades into fog and sky.
+- The bright patch that can appear high on the back wall when standing close is
+  a real-time **sun highlight/specular** on the rough wall, not a ceiling shadow
+  leak. It moves or disappears when the sun is rotated/disabled. The ceiling
+  shadow-caster culling fix is still in place; a build uses the same realtime sun.
 - Doors are static. Their leaf pivots are at the hinge edge; wiring them to
   `Door` is a follow-up.
 - Dynamic objects receive baked practical light through light probes (diffuse),
