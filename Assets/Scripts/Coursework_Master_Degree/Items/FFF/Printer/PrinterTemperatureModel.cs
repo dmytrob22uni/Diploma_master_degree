@@ -134,28 +134,34 @@ namespace Coursework_Master_Degree.Items.FFF
         }
 
         /// <summary>
-        /// Simulated seconds needed to reach the supplied nozzle and bed
-        /// targets from the current temperatures with the heaters on. Does
-        /// not mutate the live temperature state.
+        /// Simulated seconds needed to reach within <paramref name="toleranceC"/>
+        /// of the supplied nozzle and bed targets from the current
+        /// temperatures with the heaters on. Does not mutate the live
+        /// temperature state.
         /// </summary>
         public float EstimateHeatingSeconds(
             float nozzleTarget,
-            float bedTarget)
+            float bedTarget,
+            float toleranceC = 0.0f)
         {
             if (State == null)
             {
                 return 0.0f;
             }
 
+            float tolerance = Mathf.Max(0.0f, toleranceC);
+
             return Mathf.Max(
                 EstimateLinearSeconds(
                     State.Nozzle,
                     nozzleTarget,
-                    NozzleHeatRateCPerSecond),
+                    NozzleHeatRateCPerSecond,
+                    tolerance),
                 EstimateLinearSeconds(
                     State.Bed,
                     bedTarget,
-                    BedHeatRateCPerSecond));
+                    BedHeatRateCPerSecond,
+                    tolerance));
         }
 
         /// <summary>
@@ -411,9 +417,12 @@ namespace Coursework_Master_Degree.Items.FFF
         private static float EstimateLinearSeconds(
             float current,
             float target,
-            float rate)
+            float rate,
+            float tolerance)
         {
-            return Mathf.Abs(target - current) /
+            return Mathf.Max(
+                0.0f,
+                Mathf.Abs(target - current) - tolerance) /
                 Mathf.Max(0.001f, rate);
         }
 

@@ -468,7 +468,10 @@ namespace Coursework_Master_Degree.Items.FFF
                 : Mathf.Max(0.0f, Temperature.Ambient);
 
             preheatSimulatedSeconds =
-                temperatureModel.EstimateHeatingSeconds(nozzle, bed);
+                temperatureModel.EstimateHeatingSeconds(
+                    nozzle,
+                    bed,
+                    TemperatureToleranceC);
             coolingSimulatedSeconds =
                 temperatureModel.EstimateCoolingSeconds(
                     nozzle,
