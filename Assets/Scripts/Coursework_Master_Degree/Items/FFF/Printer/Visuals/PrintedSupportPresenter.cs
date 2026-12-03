@@ -36,6 +36,16 @@ namespace Coursework_Master_Degree.Items.FFF
         private float columnWidthLocal;
         private MaterialPropertyBlock revealBlock;
 
+        /// <summary>
+        /// Support columns generated for the current object, in object-root
+        /// local space. Motion uses these spans so the head traverses the same
+        /// support footprint that is visible on the bed.
+        /// </summary>
+        public IReadOnlyList<PrintedSupportSpan> Spans => spans;
+
+        /// <summary>Square column width in object-root local units.</summary>
+        public float ColumnWidthLocal => columnWidthLocal;
+
         public void Begin(
             GameObject objectRoot,
             PrintedMeshData mesh,

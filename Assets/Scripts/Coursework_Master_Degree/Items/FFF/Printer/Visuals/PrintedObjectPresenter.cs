@@ -251,6 +251,8 @@ namespace Coursework_Master_Degree.Items.FFF
                 localToBed,
                 layerHeightMeters,
                 buildVolume,
+                supports.Spans,
+                supports.ColumnWidthLocal,
                 out Bounds bedBounds);
 
             float visualHeadSpeed =

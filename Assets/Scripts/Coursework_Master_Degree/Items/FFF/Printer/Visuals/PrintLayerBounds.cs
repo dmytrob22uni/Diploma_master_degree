@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Coursework_Master_Degree.Items.FFF
@@ -20,10 +21,11 @@ namespace Coursework_Master_Degree.Items.FFF
     }
 
     /// <summary>
-    /// Precomputes per-layer XZ bounds from the captured mesh, transformed
-    /// through the actual printed-object-to-bed matrix. The bounds are
-    /// conservative: a triangle contributes to every layer its Y range
-    /// crosses, so the head never leaves the object because of a vertex-only
+    /// Precomputes per-layer XZ bounds from the captured mesh and the
+    /// generated support columns, transformed through the actual
+    /// printed-object-to-bed matrix. The bounds are conservative: a triangle
+    /// or support column contributes to every layer its Y range crosses, so
+    /// the head never leaves the printed geometry because of a vertex-only
     /// sampling gap.
     /// </summary>
     internal static class PrintLayerBoundsBuilder
@@ -34,6 +36,8 @@ namespace Coursework_Master_Degree.Items.FFF
             Matrix4x4 localToBed,
             float layerHeight,
             Vector3 buildVolume,
+            IReadOnlyList<PrintedSupportSpan> supports,
+            float supportColumnWidthLocal,
             out Bounds bedBounds)
         {
             bedBounds = TransformBounds(localBounds, localToBed);
@@ -66,7 +70,7 @@ namespace Coursework_Master_Degree.Items.FFF
             float[] maxX = new float[layerCount];
             float[] minZ = new float[layerCount];
             float[] maxZ = new float[layerCount];
-            bool[] hasTriangle = new bool[layerCount];
+            bool[] hasGeometry = new bool[layerCount];
 
             for (int i = 0; i < layerCount; i++)
             {
@@ -125,7 +129,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
                 for (int i = firstLayer; i <= lastLayer; i++)
                 {
-                    hasTriangle[i] = true;
+                    hasGeometry[i] = true;
                     minX[i] = Mathf.Min(minX[i], triangleMinX);
                     maxX[i] = Mathf.Max(maxX[i], triangleMaxX);
                     minZ[i] = Mathf.Min(minZ[i], triangleMinZ);
@@ -133,11 +137,24 @@ namespace Coursework_Master_Degree.Items.FFF
                 }
             }
 
+            AddSupportBounds(
+                supports,
+                supportColumnWidthLocal,
+                localToBed,
+                bedBounds.min.y,
+                layer,
+                layerCount,
+                minX,
+                maxX,
+                minZ,
+                maxZ,
+                hasGeometry);
+
             int firstPopulated = -1;
 
             for (int i = 0; i < layerCount; i++)
             {
-                if (!hasTriangle[i])
+                if (!hasGeometry[i])
                 {
                     continue;
                 }
@@ -168,7 +185,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
             for (int i = firstPopulated + 1; i < layerCount; i++)
             {
-                if (hasTriangle[i])
+                if (hasGeometry[i])
                 {
                     continue;
                 }
@@ -194,6 +211,89 @@ namespace Coursework_Master_Degree.Items.FFF
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Adds every generated support column to the layers it occupies.
+        /// Supports sit below overhangs, where the current layer silhouette
+        /// can be narrower than its bounding box, so without this pass the
+        /// head would stay over the object and never visit the support area.
+        /// </summary>
+        private static void AddSupportBounds(
+            IReadOnlyList<PrintedSupportSpan> supports,
+            float columnWidthLocal,
+            Matrix4x4 localToBed,
+            float baseY,
+            float layer,
+            int layerCount,
+            float[] minX,
+            float[] maxX,
+            float[] minZ,
+            float[] maxZ,
+            bool[] hasGeometry)
+        {
+            if (supports == null || supports.Count == 0)
+            {
+                return;
+            }
+
+            float halfWidth = Mathf.Max(0.0f, columnWidthLocal * 0.5f);
+
+            for (int supportIndex = 0;
+                 supportIndex < supports.Count;
+                 supportIndex++)
+            {
+                PrintedSupportSpan support = supports[supportIndex];
+                float supportMinY = float.PositiveInfinity;
+                float supportMaxY = float.NegativeInfinity;
+                float supportMinX = float.PositiveInfinity;
+                float supportMaxX = float.NegativeInfinity;
+                float supportMinZ = float.PositiveInfinity;
+                float supportMaxZ = float.NegativeInfinity;
+
+                // Transform all eight column corners so a rotated placement
+                // cannot make the conservative layer box smaller than the
+                // visible support.
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 local = new Vector3(
+                        support.X + ((corner & 1) == 0
+                            ? -halfWidth
+                            : halfWidth),
+                        (corner & 2) == 0
+                            ? support.Bottom
+                            : support.Top,
+                        support.Z + ((corner & 4) == 0
+                            ? -halfWidth
+                            : halfWidth));
+                    Vector3 bed = localToBed.MultiplyPoint3x4(local);
+
+                    supportMinY = Mathf.Min(supportMinY, bed.y);
+                    supportMaxY = Mathf.Max(supportMaxY, bed.y);
+                    supportMinX = Mathf.Min(supportMinX, bed.x);
+                    supportMaxX = Mathf.Max(supportMaxX, bed.x);
+                    supportMinZ = Mathf.Min(supportMinZ, bed.z);
+                    supportMaxZ = Mathf.Max(supportMaxZ, bed.z);
+                }
+
+                int firstLayer = Mathf.Clamp(
+                    Mathf.FloorToInt((supportMinY - baseY) / layer),
+                    0,
+                    layerCount - 1);
+                int lastLayer = Mathf.Clamp(
+                    Mathf.FloorToInt((supportMaxY - baseY) / layer),
+                    0,
+                    layerCount - 1);
+
+                for (int i = firstLayer; i <= lastLayer; i++)
+                {
+                    hasGeometry[i] = true;
+                    minX[i] = Mathf.Min(minX[i], supportMinX);
+                    maxX[i] = Mathf.Max(maxX[i], supportMaxX);
+                    minZ[i] = Mathf.Min(minZ[i], supportMinZ);
+                    maxZ[i] = Mathf.Max(maxZ[i], supportMaxZ);
+                }
+            }
         }
 
         private static Bounds TransformBounds(

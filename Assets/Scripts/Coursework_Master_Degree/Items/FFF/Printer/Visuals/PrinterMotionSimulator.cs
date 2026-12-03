@@ -12,7 +12,9 @@ namespace Coursework_Master_Degree.Items.FFF
     /// per-layer visual raster, not the slicer toolpath, whose length is
     /// chosen so that at 1x the head covers it at the baked average toolpath
     /// speed. The simulation multiplier advances progress by Nx, so the same
-    /// path plays Nx faster without a second timer.
+    /// path plays Nx faster without a second timer. Layer bounds include the
+    /// generated Auto support columns, so the raster also visits support
+    /// footprints below overhangs.
     /// </summary>
     internal sealed class PrinterMotionSimulator
     {
