@@ -37,6 +37,14 @@ namespace Coursework_Master_Degree.Game.Controller
         [Min(0.0f)]
         public float ToolSurfaceOffset = 0.002f;
         public Vector3 ToolRotationEuler;
+        [Range(0.0f, 60.0f)]
+        public float CuttingToolTiltDegrees = 22.0f;
+        [Min(0.0f)]
+        public float CuttingAnimationSpeed = 14.0f;
+        [Min(0.0f)]
+        public float CuttingAnimationAngleDegrees = 10.0f;
+        [Min(0.0f)]
+        public float CuttingAnimationDistance = 0.006f;
 
         [Header("Sanding")]
         [Tooltip("0 uses adaptive spacing based on the object size.")]
@@ -53,6 +61,8 @@ namespace Coursework_Master_Degree.Game.Controller
         public float SupportCutRadiusMeters = 0.02f;
         [Min(0.1f)]
         public float SupportFallLifetimeSeconds = 2.5f;
+        [Min(0.02f)]
+        public float CutRepeatIntervalSeconds = 0.08f;
         public Material CutIndicatorMaterial;
 
         [Header("Raycast")]
@@ -86,6 +96,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private bool isOrbiting;
         private bool isRotating;
         private bool isProcessing;
+        private float nextCutTime;
 
         private void Awake()
         {
@@ -147,6 +158,8 @@ namespace Coursework_Master_Degree.Game.Controller
                 ClearState();
                 return;
             }
+
+            EnsureMeshData();
 
             GameStateManager manager = GameStateManager.Instance;
 
@@ -314,6 +327,23 @@ namespace Coursework_Master_Degree.Game.Controller
             return Camera.main;
         }
 
+        private void EnsureMeshData()
+        {
+            if (target == null ||
+                (target.MeshData != null && target.MeshData.IsValid))
+            {
+                return;
+            }
+
+            PrintedMeshData captured = PrintedMeshCapture.Capture(
+                target.gameObject);
+
+            if (captured != null && captured.IsValid)
+            {
+                target.SetMeshData(captured);
+            }
+        }
+
         private static ItemGhostDataHolder EnsureToolGhost(
             GameStateManager manager,
             ItemDataHolder item)
@@ -420,9 +450,43 @@ namespace Coursework_Master_Degree.Game.Controller
             isProcessing = isPressed;
 
             if (!isPressed ||
-                toolKind != PostProcessToolKind.SupportCutting ||
+                toolKind != PostProcessToolKind.SupportCutting)
+            {
+                return;
+            }
+
+            TryCut();
+        }
+
+        private void HandleMoveTool(Vector2 delta)
+        {
+            if (!isActive ||
+                !isProcessing ||
                 !hasHover ||
-                target == null)
+                target == null ||
+                delta.sqrMagnitude <= 0.000001f)
+            {
+                return;
+            }
+
+            if (toolKind == PostProcessToolKind.Sanding)
+            {
+                sandingSurface.Sand(
+                    hoverPoint,
+                    SandingBrushRadiusMeters);
+                return;
+            }
+
+            if (toolKind == PostProcessToolKind.SupportCutting &&
+                Time.unscaledTime >= nextCutTime)
+            {
+                TryCut();
+            }
+        }
+
+        private void TryCut()
+        {
+            if (target == null || !hasHover)
             {
                 return;
             }
@@ -432,23 +496,9 @@ namespace Coursework_Master_Degree.Game.Controller
                 hoverPoint,
                 SupportCutRadiusMeters,
                 SupportFallLifetimeSeconds);
-        }
 
-        private void HandleMoveTool(Vector2 delta)
-        {
-            if (!isActive ||
-                !isProcessing ||
-                toolKind != PostProcessToolKind.Sanding ||
-                !hasHover ||
-                target == null ||
-                delta.sqrMagnitude <= 0.000001f)
-            {
-                return;
-            }
-
-            sandingSurface.Sand(
-                hoverPoint,
-                SandingBrushRadiusMeters);
+            nextCutTime = Time.unscaledTime +
+                Mathf.Max(0.02f, CutRepeatIntervalSeconds);
         }
 
         private void UpdateHover()
@@ -459,63 +509,164 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            int mask = toolKind == PostProcessToolKind.SupportCutting
-                ? ObjectToPrintLayer.value | SupportLayer.value
-                : ObjectToPrintLayer.value;
+            bool hasObject = TryGetObjectSurfaceHit(
+                ray,
+                out Vector3 objectPoint,
+                out Vector3 objectNormal,
+                out float objectDistance);
+
+            // Supports are queried independently from the object collider:
+            // a convex hull can fully contain a support column under an
+            // overhang, but RaycastAll still reports the support collider.
+            Vector3 supportPoint = default;
+            Vector3 supportNormal = default;
+            float supportDistance = default;
+            bool hasSupport = toolKind == PostProcessToolKind.SupportCutting &&
+                TryGetSupportHit(
+                    ray,
+                    out supportPoint,
+                    out supportNormal,
+                    out supportDistance);
+            bool useSupport = hasSupport &&
+                (!hasObject || supportDistance <= objectDistance + 0.0001f);
+
+            if (!hasObject && !hasSupport)
+            {
+                ClearHover();
+                return;
+            }
+
+            if (useSupport)
+            {
+                hoverPoint = supportPoint;
+                hoverNormal = supportNormal;
+            }
+            else
+            {
+                hoverPoint = objectPoint;
+                hoverNormal = objectNormal;
+            }
+
+            hasHover = true;
+
+            PositionToolGhost();
+            UpdateCutIndicator();
+        }
+
+        private bool TryGetObjectSurfaceHit(
+            Ray ray,
+            out Vector3 point,
+            out Vector3 normal,
+            out float distance)
+        {
+            if (target.MeshData != null && target.MeshData.IsValid)
+            {
+                return PostProcessMeshRaycaster.TryRaycast(
+                    target.MeshData,
+                    target.transform,
+                    ray,
+                    RaycastDistance,
+                    out point,
+                    out normal,
+                    out distance);
+            }
+
+            point = default;
+            normal = default;
+            distance = default;
 
             RaycastHit[] hits = Physics.RaycastAll(
                 ray,
                 RaycastDistance,
-                mask,
+                ObjectToPrintLayer.value,
                 QueryTriggerInteraction.Ignore);
 
             bool found = false;
-            float nearestDistance = float.MaxValue;
-            RaycastHit nearest = default;
+            float nearest = float.MaxValue;
 
             for (int index = 0; index < hits.Length; index++)
             {
                 RaycastHit hit = hits[index];
 
                 if (hit.collider == null ||
-                    hit.distance >= nearestDistance)
+                    hit.distance >= nearest ||
+                    hit.collider.GetComponentInParent<PrintedObjectDataHolder>()
+                        != target ||
+                    hit.collider.GetComponentInParent<PrintedSupportDataHolder>()
+                        != null)
                 {
                     continue;
                 }
 
-                PrintedObjectDataHolder owner =
-                    hit.collider.GetComponentInParent<PrintedObjectDataHolder>();
-
-                if (owner != target)
-                {
-                    continue;
-                }
-
-                if (toolKind == PostProcessToolKind.Sanding &&
-                    hit.collider.GetComponentInParent<PrintedSupportDataHolder>() != null)
-                {
-                    continue;
-                }
-
-                nearestDistance = hit.distance;
-                nearest = hit;
+                nearest = hit.distance;
+                point = hit.point;
+                normal = hit.normal;
                 found = true;
             }
 
-            if (!found)
+            if (found && normal.sqrMagnitude > 0.000001f)
             {
-                ClearHover();
-                return;
+                normal.Normalize();
             }
 
-            hoverPoint = nearest.point;
-            hoverNormal = nearest.normal.sqrMagnitude > 0.000001f
-                ? nearest.normal.normalized
-                : Vector3.up;
-            hasHover = true;
+            return found;
+        }
 
-            PositionToolGhost();
-            UpdateCutIndicator();
+        private bool TryGetSupportHit(
+            Ray ray,
+            out Vector3 point,
+            out Vector3 normal,
+            out float distance)
+        {
+            point = default;
+            normal = default;
+            distance = default;
+
+            if (SupportLayer.value == 0)
+            {
+                return false;
+            }
+
+            RaycastHit[] hits = Physics.RaycastAll(
+                ray,
+                RaycastDistance,
+                SupportLayer.value,
+                QueryTriggerInteraction.Ignore);
+
+            bool found = false;
+            float nearest = float.MaxValue;
+
+            for (int index = 0; index < hits.Length; index++)
+            {
+                RaycastHit hit = hits[index];
+
+                if (hit.collider == null || hit.distance >= nearest)
+                {
+                    continue;
+                }
+
+                PrintedSupportDataHolder support =
+                    hit.collider.GetComponentInParent<PrintedSupportDataHolder>();
+
+                if (support == null ||
+                    support.IsRemoved ||
+                    support.Owner != target)
+                {
+                    continue;
+                }
+
+                nearest = hit.distance;
+                point = hit.point;
+                normal = hit.normal;
+                found = true;
+            }
+
+            if (found && normal.sqrMagnitude > 0.000001f)
+            {
+                normal.Normalize();
+            }
+
+            return found;
         }
 
         private bool TryGetPointerRay(out Ray ray)
@@ -563,13 +714,39 @@ namespace Coursework_Master_Degree.Game.Controller
                 forward = Vector3.Cross(hoverNormal, Vector3.right);
             }
 
+            forward.Normalize();
+
+            Vector3 surfaceUp = hoverNormal;
+
+            if (toolKind == PostProcessToolKind.SupportCutting &&
+                CuttingToolTiltDegrees > 0.0f)
+            {
+                surfaceUp = Quaternion.AngleAxis(
+                    CuttingToolTiltDegrees,
+                    forward) * hoverNormal;
+            }
+
             Quaternion rotation = Quaternion.LookRotation(
-                forward.normalized,
-                hoverNormal);
+                forward,
+                surfaceUp);
             rotation *= Quaternion.Euler(ToolRotationEuler);
+            Vector3 position = hoverPoint +
+                hoverNormal * ToolSurfaceOffset;
+
+            if (toolKind == PostProcessToolKind.SupportCutting &&
+                isProcessing)
+            {
+                float phase = Mathf.Sin(
+                    Time.unscaledTime * CuttingAnimationSpeed);
+                rotation *= Quaternion.AngleAxis(
+                    phase * CuttingAnimationAngleDegrees,
+                    forward);
+                position += forward *
+                    (phase * CuttingAnimationDistance);
+            }
 
             toolGhost.transform.SetPositionAndRotation(
-                hoverPoint + hoverNormal * ToolSurfaceOffset,
+                position,
                 rotation);
             toolGhost.gameObject.SetActive(true);
         }
