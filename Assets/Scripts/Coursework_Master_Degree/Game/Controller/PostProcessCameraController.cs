@@ -51,16 +51,23 @@ namespace Coursework_Master_Degree.Game.Controller
         public bool EnableDepthOfField = true;
 
         [Range(0.1f, 16.0f)]
-        public float Aperture = 2.8f;
+        [Tooltip("Lower values blur the background more strongly.")]
+        public float Aperture = 1.4f;
 
         [Range(10.0f, 100.0f)]
         public float FocalLength = 50.0f;
+
+        [Tooltip("Seconds used to blend the background blur in and out.")]
+        [Min(0.0f)]
+        public float BlurTransitionDuration = 0.35f;
 
         private CinemachineCamera camera;
         private CinemachineBrain brain;
         private DeviceFocusController focusController;
         private Coroutine endRoutine;
+        private Coroutine focusFadeRoutine;
         private GameObject focusVolumeObject;
+        private Volume focusVolume;
         private VolumeProfile focusProfile;
         private DepthOfField depthOfField;
 
@@ -103,6 +110,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
             CreateCamera();
             CreateFocusVolume();
+            StartFocusFade(1.0f);
 
             center = worldBounds.size.sqrMagnitude > 0.0000001f
                 ? worldBounds.center
@@ -212,6 +220,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
+            StartFocusFade(0.0f);
             StopEndRoutine();
             endRoutine = StartCoroutine(DestroyWhenBlendEnds());
         }
@@ -220,6 +229,7 @@ namespace Coursework_Master_Degree.Game.Controller
         {
             isActive = false;
             StopEndRoutine();
+            StopFocusFade();
             DestroyCamera();
         }
 
@@ -246,6 +256,11 @@ namespace Coursework_Master_Degree.Game.Controller
                    Time.unscaledTime < deadline)
             {
                 yield return null;
+            }
+
+            if (focusFadeRoutine != null)
+            {
+                yield return focusFadeRoutine;
             }
 
             endRoutine = null;
@@ -297,10 +312,10 @@ namespace Coursework_Master_Degree.Game.Controller
             focusVolumeObject = new GameObject("post_process_focus_volume");
             focusVolumeObject.transform.SetParent(transform, false);
 
-            Volume volume = focusVolumeObject.AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = 100.0f;
-            volume.weight = 1.0f;
+            focusVolume = focusVolumeObject.AddComponent<Volume>();
+            focusVolume.isGlobal = true;
+            focusVolume.priority = 100.0f;
+            focusVolume.weight = 0.0f;
 
             focusProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             depthOfField = focusProfile.Add<DepthOfField>(true);
@@ -310,11 +325,69 @@ namespace Coursework_Master_Degree.Game.Controller
             depthOfField.focalLength.Override(FocalLength);
             depthOfField.bladeCount.Override(5);
 
-            volume.sharedProfile = focusProfile;
+            focusVolume.sharedProfile = focusProfile;
+        }
+
+        private void StartFocusFade(float targetWeight)
+        {
+            if (focusVolume == null)
+            {
+                return;
+            }
+
+            StopFocusFade();
+
+            if (BlurTransitionDuration <= 0.0f)
+            {
+                focusVolume.weight = targetWeight;
+                return;
+            }
+
+            focusFadeRoutine = StartCoroutine(
+                FadeFocusVolume(targetWeight));
+        }
+
+        private IEnumerator FadeFocusVolume(float targetWeight)
+        {
+            float startWeight = focusVolume != null
+                ? focusVolume.weight
+                : 0.0f;
+            float elapsed = 0.0f;
+            float duration = Mathf.Max(0.0001f, BlurTransitionDuration);
+
+            while (elapsed < duration && focusVolume != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                focusVolume.weight = Mathf.Lerp(
+                    startWeight,
+                    targetWeight,
+                    Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+
+            if (focusVolume != null)
+            {
+                focusVolume.weight = targetWeight;
+            }
+
+            focusFadeRoutine = null;
+        }
+
+        private void StopFocusFade()
+        {
+            if (focusFadeRoutine == null)
+            {
+                return;
+            }
+
+            StopCoroutine(focusFadeRoutine);
+            focusFadeRoutine = null;
         }
 
         private void DestroyFocusVolume()
         {
+            StopFocusFade();
+
             if (focusVolumeObject != null)
             {
                 Destroy(focusVolumeObject);
@@ -327,6 +400,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 focusProfile = null;
             }
 
+            focusVolume = null;
             depthOfField = null;
         }
 
