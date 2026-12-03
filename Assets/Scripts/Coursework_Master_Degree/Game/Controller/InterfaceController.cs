@@ -111,8 +111,8 @@ namespace Coursework_Master_Degree.Game.Controller
             {
                 // The same secondary action opens installation and post
                 // processing; the hover target decides which one applies.
-                GameStateManager.Instance.InputReader.OnItemInteractFromItemPlaceEvent +=
-                    HandleItemInteractFromItemPlace;
+                GameStateManager.Instance.InputReader.OnInstallModeFromItemPlaceEvent +=
+                    HandleInstallModeFromItemPlace;
 
                 // ItemPlace Interfaces
                 PointInterface.SetActive(true);
@@ -121,8 +121,8 @@ namespace Coursework_Master_Degree.Game.Controller
             else
             {
                 // ItemPlace Input
-                GameStateManager.Instance.InputReader.OnItemInteractFromItemPlaceEvent -=
-                    HandleItemInteractFromItemPlace;
+                GameStateManager.Instance.InputReader.OnInstallModeFromItemPlaceEvent -=
+                    HandleInstallModeFromItemPlace;
 
                 // ItemPlace Interfaces
                 PointInterface.SetActive(false);
@@ -370,7 +370,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
         // ItemPlace
 
-        private void HandleItemInteractFromItemPlace()
+        private void HandleInstallModeFromItemPlace()
         {
             if (GameStateManager.Instance.CurrentGameState is not GameStateItemPlace itemPlace)
             {

@@ -50,7 +50,7 @@ namespace Coursework_Master_Degree.Input
         // === ItemPlace events ===
         public event Action OnPlaceItemEvent = delegate { };
         public event Action<Vector2> OnRotateItemEvent = delegate { };
-        public event Action OnItemInteractFromItemPlaceEvent = delegate { };
+        public event Action OnInstallModeFromItemPlaceEvent = delegate { };
 
         // === PartInstall events ===
         public event Action OnInstallPartEvent = delegate { };
@@ -429,11 +429,11 @@ namespace Coursework_Master_Degree.Input
             OnRotateItemEvent?.Invoke(value);
         }
 
-        public void OnItemInteractFromItemPlace(InputAction.CallbackContext context)
+        public void OnInstallModeFromItemPlace(InputAction.CallbackContext context)
         {
             if (context.performed)
             {
-                OnItemInteractFromItemPlaceEvent?.Invoke();
+                OnInstallModeFromItemPlaceEvent?.Invoke();
             }
         }
 
