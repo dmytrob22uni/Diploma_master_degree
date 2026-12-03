@@ -776,25 +776,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private static void DestroyItemGhostInstances(ItemDataHolder item)
         {
-            if (item.ItemGhostTypesToInstancesList == null)
-            {
-                return;
-            }
-
-            foreach (ItemGhostTypeToInstance itemGhostTypeToInstance in
-                item.ItemGhostTypesToInstancesList)
-            {
-                ItemGhostDataHolder itemGhost = itemGhostTypeToInstance?.ItemGhostInstance;
-
-                if (itemGhost == null)
-                {
-                    continue;
-                }
-
-                Destroy(itemGhost.gameObject);
-            }
-
-            item.ItemGhostTypesToInstancesList.Clear();
+            item?.DestroyGhostInstances();
         }
 
         private static void DestroyFreePartGhostInstance(ItemFreePartDataHolder freePart)

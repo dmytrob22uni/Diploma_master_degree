@@ -1,6 +1,7 @@
 using UnityEngine;
 using NaughtyAttributes;
 using System.Collections.Generic;
+using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts.Types;
 
@@ -29,6 +30,15 @@ namespace Coursework_Master_Degree.Items.Ghosts
         public bool IsNotPreconfiguredMaterials()
         {
             return !IsPreconfiguredMaterials;
+        }
+
+        private void OnDestroy()
+        {
+            if (ItemInstance != null &&
+                ItemInstance.TryGetComponent(out ItemDataHolder item))
+            {
+                item.RemoveGhostInstance(this);
+            }
         }
     }
 }

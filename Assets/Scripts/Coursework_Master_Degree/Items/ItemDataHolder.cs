@@ -269,11 +269,17 @@ namespace Coursework_Master_Degree.Items
 
         public void AddGhostType(ItemGhostType type, ItemGhostDataHolder itemGhost)
         {
+            ItemGhostTypesToInstancesList ??= new List<ItemGhostTypeToInstance>();
             ItemGhostTypesToInstancesList.Add(new ItemGhostTypeToInstance(type, itemGhost));
         }
 
         private bool IsContainGhostType(ItemGhostType type)
         {
+            if (ItemGhostTypesToInstancesList == null)
+            {
+                return false;
+            }
+
             foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
             {
                 if (itemGhostTypeToInstance.ItemGhostType == type)
@@ -287,12 +293,15 @@ namespace Coursework_Master_Degree.Items
 
         public bool TryGetGhostInstance(ItemGhostType type, out ItemGhostDataHolder itemGhost)
         {
-            foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
+            if (ItemGhostTypesToInstancesList != null)
             {
-                if (itemGhostTypeToInstance.ItemGhostType == type)
+                foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
                 {
-                    itemGhost = itemGhostTypeToInstance.ItemGhostInstance;
-                    return true;
+                    if (itemGhostTypeToInstance.ItemGhostType == type)
+                    {
+                        itemGhost = itemGhostTypeToInstance.ItemGhostInstance;
+                        return true;
+                    }
                 }
             }
 
@@ -302,11 +311,14 @@ namespace Coursework_Master_Degree.Items
 
         public ItemGhostDataHolder GetGhostInstance(ItemGhostType type)
         {
-            foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
+            if (ItemGhostTypesToInstancesList != null)
             {
-                if (itemGhostTypeToInstance.ItemGhostType == type)
+                foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
                 {
-                    return itemGhostTypeToInstance.ItemGhostInstance;
+                    if (itemGhostTypeToInstance.ItemGhostType == type)
+                    {
+                        return itemGhostTypeToInstance.ItemGhostInstance;
+                    }
                 }
             }
 
@@ -315,12 +327,15 @@ namespace Coursework_Master_Degree.Items
 
         public bool TryGetGhostType(ItemGhostDataHolder itemGhost, out ItemGhostType type)
         {
-            foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
+            if (ItemGhostTypesToInstancesList != null)
             {
-                if (itemGhostTypeToInstance.ItemGhostInstance == itemGhost)
+                foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
                 {
-                    type = itemGhostTypeToInstance.ItemGhostType;
-                    return true;
+                    if (itemGhostTypeToInstance.ItemGhostInstance == itemGhost)
+                    {
+                        type = itemGhostTypeToInstance.ItemGhostType;
+                        return true;
+                    }
                 }
             }
 
@@ -330,15 +345,82 @@ namespace Coursework_Master_Degree.Items
 
         public ItemGhostType TryGetGhostType(ItemGhostDataHolder itemGhost)
         {
-            foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
+            if (ItemGhostTypesToInstancesList != null)
             {
-                if (itemGhostTypeToInstance.ItemGhostInstance == itemGhost)
+                foreach (var itemGhostTypeToInstance in ItemGhostTypesToInstancesList)
                 {
-                    return itemGhostTypeToInstance.ItemGhostType;
+                    if (itemGhostTypeToInstance.ItemGhostInstance == itemGhost)
+                    {
+                        return itemGhostTypeToInstance.ItemGhostType;
+                    }
                 }
             }
 
             throw new NullReferenceException($"Item {ItemMetaData.Name} doesn't possess this ghost");
+        }
+
+        /// <summary>
+        /// Removes a single ghost registration. Called by the ghost itself when
+        /// it is destroyed from any game loop, keeping the mutual reference
+        /// list free of missing objects.
+        /// </summary>
+        public void RemoveGhostInstance(ItemGhostDataHolder itemGhost)
+        {
+            if (itemGhost == null || ItemGhostTypesToInstancesList == null)
+            {
+                return;
+            }
+
+            for (int index = ItemGhostTypesToInstancesList.Count - 1;
+                index >= 0;
+                index--)
+            {
+                if (ItemGhostTypesToInstancesList[index]?.ItemGhostInstance ==
+                    itemGhost)
+                {
+                    ItemGhostTypesToInstancesList.RemoveAt(index);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Destroys every ghost owned by this item and clears the mutual
+        /// references. Selling and other item-destruction loops use this so no
+        /// tool/post-process ghost survives its source item.
+        /// </summary>
+        public void DestroyGhostInstances()
+        {
+            if (ItemGhostTypesToInstancesList == null)
+            {
+                return;
+            }
+
+            List<ItemGhostTypeToInstance> ghosts =
+                new List<ItemGhostTypeToInstance>(
+                    ItemGhostTypesToInstancesList);
+            ItemGhostTypesToInstancesList.Clear();
+
+            foreach (ItemGhostTypeToInstance entry in ghosts)
+            {
+                ItemGhostDataHolder ghost = entry?.ItemGhostInstance;
+
+                if (ghost == null)
+                {
+                    continue;
+                }
+
+                ghost.ItemInstance = null;
+
+                if (ghost.gameObject != null)
+                {
+                    Destroy(ghost.gameObject);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            DestroyGhostInstances();
         }
     }
 }
