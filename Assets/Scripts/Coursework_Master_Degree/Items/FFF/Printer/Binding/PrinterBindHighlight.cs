@@ -36,11 +36,12 @@ namespace Coursework_Master_Degree.Items.FFF
         public Material SphereMaterial;
 
         [Range(0.0f, 1.0f)]
-        public float Opacity = 0.18f;
+        [Tooltip("Base sphere alpha. Keep it low so the printer stays readable.")]
+        public float Opacity = 0.10f;
 
         [Tooltip("Opacity while the printer is hovered. Slightly more solid, never opaque.")]
         [Range(0.0f, 1.0f)]
-        public float HoverOpacity = 0.30f;
+        public float HoverOpacity = 0.20f;
 
         [Header("State colours")]
         public Color BindableColor = new Color(0.10f, 0.90f, 1.00f);
@@ -301,7 +302,9 @@ namespace Coursework_Master_Degree.Items.FFF
 
                 instanceMaterial = SphereMaterial != null
                     ? new Material(SphereMaterial)
-                    : CreateTransparentMaterial();
+                    : RuntimeTransparentMaterial.Create(
+                        "printer_bind_highlight_runtime",
+                        Color.white);
 
                 sphereRenderer.sharedMaterial = instanceMaterial;
 
@@ -403,63 +406,6 @@ namespace Coursework_Master_Degree.Items.FFF
             {
                 instanceMaterial.SetColor("_Color", color);
             }
-        }
-
-        private static Material CreateTransparentMaterial()
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-
-            if (shader == null)
-            {
-                shader = Shader.Find("Unlit/Color");
-            }
-
-            if (shader == null)
-            {
-                shader = Shader.Find("Standard");
-            }
-
-            Material material = new Material(shader)
-            {
-                name = "printer_bind_highlight_runtime"
-            };
-
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)RenderQueue.Transparent;
-
-            if (material.HasProperty("_Surface"))
-            {
-                material.SetFloat("_Surface", 1.0f);
-            }
-
-            if (material.HasProperty("_Blend"))
-            {
-                material.SetFloat("_Blend", 0.0f);
-            }
-
-            if (material.HasProperty("_SrcBlend"))
-            {
-                material.SetFloat(
-                    "_SrcBlend",
-                    (float)BlendMode.SrcAlpha);
-            }
-
-            if (material.HasProperty("_DstBlend"))
-            {
-                material.SetFloat(
-                    "_DstBlend",
-                    (float)BlendMode.OneMinusSrcAlpha);
-            }
-
-            if (material.HasProperty("_ZWrite"))
-            {
-                material.SetFloat("_ZWrite", 0.0f);
-            }
-
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.DisableKeyword("_ALPHATEST_ON");
-
-            return material;
         }
 
         private void OnDisable()

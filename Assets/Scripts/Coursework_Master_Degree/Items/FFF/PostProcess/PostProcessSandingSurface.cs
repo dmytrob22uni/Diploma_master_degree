@@ -442,31 +442,9 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                 return fallbackMaterial;
             }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-
-            if (shader == null)
-            {
-                shader = Shader.Find("Unlit/Color");
-            }
-
-            if (shader == null)
-            {
-                shader = Shader.Find("Standard");
-            }
-
-            if (shader == null)
-            {
-                return null;
-            }
-
-            fallbackMaterial = new Material(shader)
-            {
-                name = "post_process_sanding_point",
-                color = new Color(0.95f, 0.72f, 0.35f, 0.85f),
-            };
-            fallbackMaterial.SetColor(
-                "_BaseColor",
-                new Color(0.95f, 0.72f, 0.35f, 0.85f));
+            fallbackMaterial = RuntimeTransparentMaterial.Create(
+                "post_process_sanding_point",
+                new Color(0.95f, 0.72f, 0.35f, 0.35f));
 
             return fallbackMaterial;
         }

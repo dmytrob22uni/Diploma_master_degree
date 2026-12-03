@@ -2086,8 +2086,8 @@ MonoBehaviour:
   Padding: 0.08
   EnclosureRadiusMultiplier: 1.5
   SphereMaterial: {fileID: 0}
-  Opacity: 0.18
-  HoverOpacity: 0.3
+  Opacity: 0.1
+  HoverOpacity: 0.2
   BindableColor: {r: 0.1, g: 0.9, b: 1, a: 1}
   BoundToThisDeviceColor: {r: 0.2, g: 1, b: 0.3, a: 1}
   BoundToOtherDeviceColor: {r: 1, g: 0.2, b: 0.2, a: 1}
