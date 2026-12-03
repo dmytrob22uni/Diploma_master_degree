@@ -433,6 +433,11 @@ The visible head path is a presentation layer, not a second print estimate.
 - Each baked entry stores `toolpathMeters`, the XYZ distance travelled by the
   object print moves. The runtime average head speed is
   `toolpathMeters / seconds`; it is per material, settings and scale.
+- Per-layer XZ bounds are the union of the object mesh triangles and the
+  generated Auto support columns that occupy that layer. A support under an
+  overhang therefore extends the visible head area even when the current
+  object layer has no geometry there. Supports remain a presentation of the
+  same baked `Supports.Auto` cell; they never add a second time estimate.
 - `PrinterMotionSimulator` builds a per-layer raster whose path length is
   `averageHeadSpeed × layerTime`. At 1x the head covers that path at the baked
   average speed; at Nx progress advances Nx faster, so the head and bed also
@@ -460,6 +465,10 @@ The visible head path is a presentation layer, not a second print estimate.
   preheat + `EstimatedSeconds` + cooling are divided by SIM SPEED, then the
   real-time park move is added. The parenthesis keeps the print-only baked
   value; wear/economy still use `EstimatedSeconds`.
+- The console shows a real-time phase breakdown for the current SIM SPEED and,
+  when `Supports.Auto` is selected, the extra print time and filament against
+  the same cell with `Supports.None`. The extra values are informational: the
+  selected baked Auto cell is already the source of the job estimate.
 
 ## Bake pipeline
 
@@ -800,6 +809,10 @@ Assets/SOs/Printing/Printers/<printer>/<printer>.printprofile
 - [ ] No spool or unknown material shows `—` and a warning.
 - [ ] Missing matrix cell shows `—` and blocks start.
 - [ ] `SupportsRequired` drives the warning and quality cap.
+- [ ] Auto supports extend the per-layer head area and are included in the
+      selected baked estimate and console filament total.
+- [ ] The console phase breakdown and support overhead use the active SIM
+      SPEED without changing the baked job clock.
 - [ ] Wear calibration uses the reference print and tool described in
       [`wear_architecture.md`](wear_architecture.md).
 - [ ] Editor tool exports non-readable FBX meshes correctly.
