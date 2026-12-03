@@ -233,15 +233,6 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                         ? filter.transform.TransformDirection(
                             normals[vertexIndex])
                         : Vector3.up;
-
-                    // The player cannot tilt the object below the orbit
-                    // camera, so downward-facing bottom samples would never
-                    // be reachable and would block 100% sanding progress.
-                    if (!IsReachableSurface(normalWorld))
-                    {
-                        continue;
-                    }
-
                     Vector3 normalLocal =
                         printedObject.transform.InverseTransformDirection(
                             normalWorld);
@@ -340,11 +331,6 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                             continue;
                         }
 
-                        if (!IsReachableSurface(hit.normal))
-                        {
-                            continue;
-                        }
-
                         Vector3 local = targetTransform.InverseTransformPoint(
                             hit.point);
                         Vector3Int cell = GetCell(local, cellSize);
@@ -399,16 +385,6 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             }
 
             return found;
-        }
-
-        private static bool IsReachableSurface(Vector3 worldNormal)
-        {
-            if (worldNormal.sqrMagnitude <= 0.000001f)
-            {
-                return true;
-            }
-
-            return worldNormal.normalized.y >= -0.05f;
         }
 
         private static Bounds CalculateWorldBounds(

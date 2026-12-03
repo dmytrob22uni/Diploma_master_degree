@@ -29,8 +29,8 @@ namespace Coursework_Master_Degree.Game.Controller
         [Header("Orbit")]
         public float OrbitSensitivity = 0.3f;
 
-        [Range(0.0f, 45.0f)]
-        public float MinPitch = 5.0f;
+        [Range(-80.0f, 45.0f)]
+        public float MinPitch = -65.0f;
 
         [Range(45.0f, 89.0f)]
         public float MaxPitch = 80.0f;
