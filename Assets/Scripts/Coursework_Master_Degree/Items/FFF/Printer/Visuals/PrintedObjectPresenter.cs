@@ -189,17 +189,6 @@ namespace Coursework_Master_Degree.Items.FFF
 
             printedData.Bind(printer, printJob);
 
-            PrintedSupportInteractions supportInteractions =
-                printedObject.GetComponent<PrintedSupportInteractions>();
-
-            if (supportInteractions == null)
-            {
-                supportInteractions =
-                    printedObject.AddComponent<PrintedSupportInteractions>();
-            }
-
-            supportInteractions.Bind(printedData);
-
             ObjectToPrintDataHolder objectData =
                 printedObject.GetComponent<ObjectToPrintDataHolder>();
 

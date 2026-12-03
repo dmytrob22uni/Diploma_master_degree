@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using Coursework_Master_Degree.Items;
+using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Surface;
@@ -27,6 +28,25 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
         public GameState ReturnGameState => itemPlaceData.ReturnGameState;
         public PartsAssembly InstallTargetAssembly => itemPlaceData.InstallTargetAssembly;
         public string InstallBlockReason => itemPlaceData.InstallBlockReason;
+
+        public bool TryEnterPostProcess()
+        {
+            PrintedObjectDataHolder printedObject =
+                playerController?.ItemHoverPlace?.PostProcessTarget;
+
+            if (printedObject == null || ItemDataHolder == null)
+            {
+                return false;
+            }
+
+            GameStateManager.Instance.ChangeState(
+                new GameStatePostProcess(
+                    ItemDataHolder,
+                    printedObject,
+                    this));
+
+            return true;
+        }
 
         public void ShowInstallBlockedReason()
         {
@@ -282,7 +302,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             GameStateManager.Instance.InputReader.EnableItemPlaceStateInput();
 
             playerController.SetItemPlaceState(true, itemPlaceData, influence);
-            interfaceController.SetItemPlaceState(true, IsPartInstallable);
+            interfaceController.SetItemPlaceState(true);
         }
 
         private void ShowPlacementGhost()
@@ -299,7 +319,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
 
         public override void OnExit()
         {
-            interfaceController.SetItemPlaceState(false, IsPartInstallable);
+            interfaceController.SetItemPlaceState(false);
             playerController.SetItemPlaceState(false);
 
             GameStateManager.Instance.InputReader.DisableAllInput();

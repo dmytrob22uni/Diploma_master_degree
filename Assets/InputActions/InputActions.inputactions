@@ -440,7 +440,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "InstallModeFromItemPlace",
+                    "name": "ItemInteractFromItemPlace",
                     "type": "Button",
                     "id": "c7cb05a0-f03c-49db-93f7-298c4bc80865",
                     "expectedControlType": "",
@@ -469,7 +469,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": ";keyboard&mouse",
-                    "action": "InstallModeFromItemPlace",
+                    "action": "ItemInteractFromItemPlace",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -7,6 +7,7 @@ using Coursework_Master_Degree.Game.StateMachine.State.ItemPlace;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.FFF.PostProcess;
 using Coursework_Master_Degree.Items.Surface;
 
 namespace Coursework_Master_Degree.Game.Logic.Hover
@@ -45,6 +46,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         public GameObject PlaceRoot;
         public GameObject CancelRoot;
         public GameObject InstallModeRoot;
+        public GameObject PostProcessRoot;
 
         [Header("Install Block Info")]
         [Min(0.1f)]
@@ -104,6 +106,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private string itemName;
         private ItemDataHolder itemDataHolder;
 
+        public PrintedObjectDataHolder PostProcessTarget { get; private set; }
+
+        private string postProcessInfo;
+
         private GameObject ghostGameObject;
         private List<Transform> ghostCorners;
         private List<MeshRenderer> ghostMeshRenderers;
@@ -141,6 +147,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             ClearHover();
             CancelRoot.SetActive(false);
             SetInstallTarget(default);
+            SetPostProcessTarget(default);
         }
 
         private void Update()
@@ -176,6 +183,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 cachedCollider = hit.collider;
 
                 SetInstallTarget(hit.collider.GetComponentInParent<PartsAssembly>());
+                SetPostProcessTarget(hit.collider);
 
                 SetGhostPosition(hit.point);
 
@@ -187,6 +195,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ClearCachedCollider();
 
                 SetInstallTarget(default);
+                SetPostProcessTarget(default);
 
                 SetGhostPosition(ray.GetPoint(HoverDistance));
 
@@ -233,6 +242,49 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             {
                 InstallModeRoot.SetActive(isEligibleInstallTarget);
             }
+        }
+
+        private void SetPostProcessTarget(Collider collider)
+        {
+            PostProcessToolKind kind = PostProcessToolUtility.GetKind(
+                itemDataHolder);
+            PrintedObjectDataHolder printedObject = kind == PostProcessToolKind.None ||
+                collider == null
+                ? null
+                : collider.GetComponentInParent<PrintedObjectDataHolder>();
+
+            bool isEligible = PostProcessToolUtility.CanProcess(
+                kind,
+                printedObject);
+            PrintedObjectDataHolder nextTarget =
+                isEligible ? printedObject : null;
+
+            if (PostProcessRoot != null)
+            {
+                PostProcessRoot.SetActive(nextTarget != null);
+            }
+
+            if (PostProcessTarget == nextTarget)
+            {
+                return;
+            }
+
+            PostProcessTarget = nextTarget;
+            postProcessInfo = default;
+
+            if (PostProcessTarget != null)
+            {
+                string objectName =
+                    PostProcessToolUtility.GetDisplayName(PostProcessTarget);
+                int quality = Mathf.RoundToInt(
+                    Mathf.Clamp(PostProcessTarget.Quality, 0.0f, 100.0f));
+                postProcessInfo = $"{objectName}  {quality} %";
+            }
+
+            // The placement text established by the last state check must be
+            // refreshed even when the right/wrong placement result is the
+            // same, because the post-process target changed.
+            isPlacementStateApplied = false;
         }
 
         public void ShowInstallBlockedReason(string reason)
@@ -350,7 +402,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private void SetupInfo(string info)
         {
-            if (!string.IsNullOrEmpty(blockedInfo) &&
+            if (!string.IsNullOrEmpty(postProcessInfo))
+            {
+                info = postProcessInfo;
+            }
+            else if (!string.IsNullOrEmpty(blockedInfo) &&
                 Time.time < blockedInfoUntil)
             {
                 info = blockedInfo;
@@ -373,6 +429,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             ghostGameObject = default;
             ghostCorners = default;
             influence = default;
+            PostProcessTarget = default;
+            postProcessInfo = default;
         }
 
         private void ClearCachedCollider()
@@ -402,6 +460,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private void OnDisable()
         {
             SetInstallTarget(default);
+            SetPostProcessTarget(default);
 
             // Leaving placement for installation or another state must not
             // leave a carried ghost in the world. ShowPlacementGhost restores

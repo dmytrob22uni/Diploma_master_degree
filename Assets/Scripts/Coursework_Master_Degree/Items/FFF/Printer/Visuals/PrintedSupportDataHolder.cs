@@ -28,7 +28,7 @@ namespace Coursework_Master_Degree.Items.FFF
             IsRemoved = false;
         }
 
-        public bool TryRemove()
+        public bool TryRemove(bool destroyImmediately = true)
         {
             if (IsRemoved)
             {
@@ -37,11 +37,16 @@ namespace Coursework_Master_Degree.Items.FFF
 
             if (Owner != null)
             {
-                return Owner.RemoveSupport(this);
+                return Owner.RemoveSupport(this, destroyImmediately);
             }
 
             MarkRemoved();
-            Destroy(gameObject);
+
+            if (destroyImmediately)
+            {
+                Destroy(gameObject);
+            }
+
             return true;
         }
 

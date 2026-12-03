@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
+using Coursework_Master_Degree.Items.FFF.Jobs;
+using Coursework_Master_Degree.Items.FFF.PostProcess;
 
 namespace Coursework_Master_Degree.Items.FFF
 {
@@ -6,15 +9,30 @@ namespace Coursework_Master_Degree.Items.FFF
     /// Runtime metadata attached to a printed object instance. It survives
     /// removal from the printer bed so quality and partial state remain
     /// available when the object is placed or sold like a normal item.
+    ///
+    /// Raw quality is frozen when the print settles. Post-processing progress
+    /// (support cutting and sanding) is stored here as well, so leaving the
+    /// post-process state does not reset a half-finished cleanup.
     /// </summary>
     public sealed class PrintedObjectDataHolder : MonoBehaviour
     {
+        private readonly List<PrintedSupportDataHolder> attachedSupports =
+            new List<PrintedSupportDataHolder>();
+        private readonly List<SandingPointState> sandingPoints =
+            new List<SandingPointState>();
+
         public Printer Printer { get; private set; }
 
         public PrinterJob Job { get; private set; }
 
-        /// <summary>Final quality in 0..90, or -1 for a partial print.</summary>
-        public float Quality { get; private set; } = -1.0f;
+        /// <summary>Final raw quality in 0..85, or -1 for a partial print.</summary>
+        public float RawQuality { get; private set; } = -1.0f;
+
+        /// <summary>
+        /// Quality after support-cutting and sanding gains. This is the value
+        /// shown to the player and the one used by selling/quality systems.
+        /// </summary>
+        public float Quality => CalculateQuality();
 
         public bool IsPartial { get; private set; }
 
@@ -27,6 +45,65 @@ namespace Coursework_Master_Degree.Items.FFF
 
         /// <summary>Support columns that are still attached to this print.</summary>
         public int RemainingSupportCount { get; private set; }
+
+        /// <summary>
+        /// Number of supports present when the print settled. Removed supports
+        /// are compared against this total to derive the quality gain.
+        /// </summary>
+        public int InitialSupportCount { get; private set; }
+
+        public IReadOnlyList<SandingPointState> SandingPoints => sandingPoints;
+
+        public int SandedPointCount
+        {
+            get
+            {
+                int count = 0;
+
+                for (int index = 0; index < sandingPoints.Count; index++)
+                {
+                    if (sandingPoints[index].IsSanded)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// 0..1 support cleanup progress. A print that never needed supports
+        /// counts as already cleaned so its full post-process headroom remains
+        /// available.
+        /// </summary>
+        public float SupportRemovalProgress01
+        {
+            get
+            {
+                if (InitialSupportCount <= 0)
+                {
+                    return 1.0f;
+                }
+
+                int removed = InitialSupportCount - RemainingSupportCount;
+                return Mathf.Clamp01((float)removed / InitialSupportCount);
+            }
+        }
+
+        public float SandingProgress01
+        {
+            get
+            {
+                if (sandingPoints.Count <= 0)
+                {
+                    return 0.0f;
+                }
+
+                return Mathf.Clamp01(
+                    (float)SandedPointCount / sandingPoints.Count);
+            }
+        }
 
         public bool IsOnPrintBed => Printer != null && !IsReleased;
 
@@ -50,7 +127,13 @@ namespace Coursework_Master_Degree.Items.FFF
             Job = job;
             IsPartial = isPartial;
             IsCompleted = !isPartial;
-            Quality = isPartial ? -1.0f : Mathf.Clamp(quality, 0.0f, 90.0f);
+            RawQuality = isPartial
+                ? -1.0f
+                : Mathf.Clamp(
+                    quality,
+                    0.0f,
+                    PrintQualityEstimator.MaximumRawQuality);
+            InitialSupportCount = RemainingSupportCount;
             IsFinalized = true;
         }
 
@@ -67,10 +150,18 @@ namespace Coursework_Master_Degree.Items.FFF
                 return;
             }
 
+            if (attachedSupports.Contains(support))
+            {
+                return;
+            }
+
+            attachedSupports.Add(support);
             RemainingSupportCount++;
         }
 
-        public bool RemoveSupport(PrintedSupportDataHolder support)
+        public bool RemoveSupport(
+            PrintedSupportDataHolder support,
+            bool destroyImmediately = true)
         {
             if (support == null || support.IsRemoved)
             {
@@ -78,12 +169,156 @@ namespace Coursework_Master_Degree.Items.FFF
             }
 
             support.MarkRemoved();
+            attachedSupports.Remove(support);
             RemainingSupportCount = Mathf.Max(
                 0,
                 RemainingSupportCount - 1);
-            Destroy(support.gameObject);
+
+            if (destroyImmediately)
+            {
+                Destroy(support.gameObject);
+            }
 
             return true;
+        }
+
+        /// <summary>
+        /// Collects attached supports whose collider intersects the supplied
+        /// world-space sphere. Used by the cutting tool to remove a batch.
+        /// </summary>
+        public void GetSupportsInRadius(
+            Vector3 worldPoint,
+            float radius,
+            List<PrintedSupportDataHolder> results)
+        {
+            if (results == null)
+            {
+                return;
+            }
+
+            results.Clear();
+
+            if (radius <= 0.0f)
+            {
+                return;
+            }
+
+            float sqrRadius = radius * radius;
+
+            for (int index = attachedSupports.Count - 1; index >= 0; index--)
+            {
+                PrintedSupportDataHolder support = attachedSupports[index];
+
+                if (support == null || support.IsRemoved)
+                {
+                    attachedSupports.RemoveAt(index);
+                    continue;
+                }
+
+                Collider supportCollider = support.GetComponent<Collider>();
+                Vector3 closest = supportCollider != null
+                    ? supportCollider.ClosestPoint(worldPoint)
+                    : support.transform.position;
+
+                if ((closest - worldPoint).sqrMagnitude <= sqrRadius)
+                {
+                    results.Add(support);
+                }
+            }
+        }
+
+        public bool HasSandingPoints => sandingPoints.Count > 0;
+
+        public void SetSandingPoints(IReadOnlyList<SandingPointState> points)
+        {
+            sandingPoints.Clear();
+
+            if (points == null)
+            {
+                return;
+            }
+
+            for (int index = 0; index < points.Count; index++)
+            {
+                if (points[index] != null)
+                {
+                    sandingPoints.Add(points[index]);
+                }
+            }
+        }
+
+        public bool MarkSandingPointSanded(int index)
+        {
+            if (index < 0 ||
+                index >= sandingPoints.Count ||
+                sandingPoints[index].IsSanded)
+            {
+                return false;
+            }
+
+            sandingPoints[index].MarkSanded();
+            return true;
+        }
+
+        /// <summary>
+        /// Marks every unsanded point inside the world-space brush sphere.
+        /// Returns the number of points that changed this call.
+        /// </summary>
+        public int SandAt(Vector3 worldPoint, float radius)
+        {
+            if (radius <= 0.0f || sandingPoints.Count <= 0)
+            {
+                return 0;
+            }
+
+            float sqrRadius = radius * radius;
+            int sanded = 0;
+            Transform targetTransform = transform;
+
+            for (int index = 0; index < sandingPoints.Count; index++)
+            {
+                SandingPointState point = sandingPoints[index];
+
+                if (point.IsSanded)
+                {
+                    continue;
+                }
+
+                Vector3 pointWorld = targetTransform.TransformPoint(
+                    point.LocalPosition);
+
+                if ((pointWorld - worldPoint).sqrMagnitude > sqrRadius)
+                {
+                    continue;
+                }
+
+                if (MarkSandingPointSanded(index))
+                {
+                    sanded++;
+                }
+            }
+
+            return sanded;
+        }
+
+        private float CalculateQuality()
+        {
+            if (!IsFinalized || IsPartial || RawQuality < 0.0f)
+            {
+                return -1.0f;
+            }
+
+            float supportGain =
+                PrintQualityEstimator.MaximumSupportCuttingQualityGain *
+                SupportRemovalProgress01;
+            float sandingGain =
+                PrintQualityEstimator.MaximumSandingQualityGain *
+                SandingProgress01;
+
+            return Mathf.Clamp(
+                RawQuality + supportGain + sandingGain,
+                0.0f,
+                PrintQualityEstimator.MaximumPostProcessQuality);
         }
     }
 }

@@ -38,6 +38,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public GameObject PartsIntegrityInterface;
         public GameObject ItemsSellCanvas;
         public GameObject ObjectQualityCanvas;
+        public GameObject PostProcessCanvas;
 
         public void SetDeviceBindState(bool enable)
         {
@@ -104,15 +105,14 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
-        public void SetItemPlaceState(bool enable, bool isInstallModeAvailable = false)
+        public void SetItemPlaceState(bool enable)
         {
             if (enable)
             {
-                // ItemPlace Input
-                if (isInstallModeAvailable)
-                {
-                    GameStateManager.Instance.InputReader.OnInstallModeFromItemPlaceEvent += HandleInstallModeFromItemPlace;
-                }
+                // The same secondary action opens installation and post
+                // processing; the hover target decides which one applies.
+                GameStateManager.Instance.InputReader.OnItemInteractFromItemPlaceEvent +=
+                    HandleItemInteractFromItemPlace;
 
                 // ItemPlace Interfaces
                 PointInterface.SetActive(true);
@@ -121,10 +121,8 @@ namespace Coursework_Master_Degree.Game.Controller
             else
             {
                 // ItemPlace Input
-                if (isInstallModeAvailable)
-                {
-                    GameStateManager.Instance.InputReader.OnInstallModeFromItemPlaceEvent -= HandleInstallModeFromItemPlace;
-                }
+                GameStateManager.Instance.InputReader.OnItemInteractFromItemPlaceEvent -=
+                    HandleItemInteractFromItemPlace;
 
                 // ItemPlace Interfaces
                 PointInterface.SetActive(false);
@@ -295,22 +293,16 @@ namespace Coursework_Master_Degree.Game.Controller
 
         public void SetPostProcessState(bool enable)
         {
-            // Support removal reuses the object inspection canvas: the support
-            // hover fills its name/description fields while the state is open.
-            GameObject canvas = ObjectQualityCanvas != null
-                ? ObjectQualityCanvas
-                : ItemsSellCanvas;
-
             if (enable)
             {
                 GameStateManager.Instance.InputReader.OnQuitEvent +=
                     HandleQuitPostProcess;
 
-                PointInterface.SetActive(true);
+                PointInterface.SetActive(false);
 
-                if (canvas != null)
+                if (PostProcessCanvas != null)
                 {
-                    canvas.SetActive(true);
+                    PostProcessCanvas.SetActive(true);
                 }
             }
             else
@@ -320,9 +312,9 @@ namespace Coursework_Master_Degree.Game.Controller
 
                 PointInterface.SetActive(false);
 
-                if (canvas != null)
+                if (PostProcessCanvas != null)
                 {
-                    canvas.SetActive(false);
+                    PostProcessCanvas.SetActive(false);
                 }
             }
         }
@@ -378,9 +370,14 @@ namespace Coursework_Master_Degree.Game.Controller
 
         // ItemPlace
 
-        private void HandleInstallModeFromItemPlace()
+        private void HandleItemInteractFromItemPlace()
         {
             if (GameStateManager.Instance.CurrentGameState is not GameStateItemPlace itemPlace)
+            {
+                return;
+            }
+
+            if (itemPlace.TryEnterPostProcess())
             {
                 return;
             }
@@ -456,7 +453,12 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private void HandleQuitPostProcess()
         {
-            GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
+            if (GameStateManager.Instance.CurrentGameState is not GameStatePostProcess postProcess)
+            {
+                return;
+            }
+
+            postProcess.Cancel();
         }
 
         // InteractionsList

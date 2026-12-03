@@ -1,30 +1,43 @@
 using Coursework_Master_Degree.Game.Controller;
 using Coursework_Master_Degree.Game.StateMachine;
+using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.FFF;
 
 namespace Coursework_Master_Degree.Game.StateMachine.State
 {
     /// <summary>
-    /// First-person support cleanup for one finalized print. The state wires
-    /// movement, the support hover and the removal controller, then returns to
-    /// free walk on quit.
+    /// Shared post-process state for sanding and support cutting. One state
+    /// handles both tool families; the held tool type selects the processing
+    /// behaviour. On exit the source item placement (if any) is resumed so a
+    /// half-finished cleanup can continue later.
     /// </summary>
     public class GameStatePostProcess : GameState
     {
+        public ItemDataHolder Tool { get; }
+        public PrintedObjectDataHolder Target { get; }
+        public GameState ReturnState { get; }
+
         private readonly PlayerController playerController;
         private readonly InterfaceController interfaceController;
-        private readonly PrintedObjectDataHolder printedObject;
+        private PostProcessController controller;
 
-        public GameStatePostProcess(PrintedObjectDataHolder printedObject = null)
+        public GameStatePostProcess(
+            ItemDataHolder tool,
+            PrintedObjectDataHolder target,
+            GameState returnState = null)
         {
-            this.printedObject = printedObject;
-            playerController = GameStateManager.Instance.PlayerController;
-            interfaceController = GameStateManager.Instance.InterfaceController;
+            Tool = tool;
+            Target = target;
+            ReturnState = returnState;
+
+            GameStateManager manager = GameStateManager.Instance;
+            playerController = manager.PlayerController;
+            interfaceController = manager.InterfaceController;
         }
 
         public override void OnEnter()
         {
-            HideCursor();
+            ShowCursor();
 
             GameStateManager manager = GameStateManager.Instance;
             manager.InputReader.EnablePostProcessStateInput();
@@ -32,26 +45,27 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             playerController.SetPostProcessState(true);
             interfaceController.SetPostProcessState(true);
 
-            SupportRemovalController controller =
-                SupportRemovalController.Instance;
+            controller = PostProcessController.Instance;
 
             if (controller == null)
             {
-                controller = manager.GetComponent<SupportRemovalController>();
-
-                if (controller == null)
-                {
-                    controller =
-                        manager.gameObject.AddComponent<SupportRemovalController>();
-                }
+                controller = manager.gameObject
+                    .GetComponent<PostProcessController>();
             }
 
-            controller.Begin(printedObject, playerController);
+            if (controller == null)
+            {
+                controller = manager.gameObject
+                    .AddComponent<PostProcessController>();
+            }
+
+            controller.Begin(this);
         }
 
         public override void OnExit()
         {
-            SupportRemovalController.Instance?.End();
+            controller?.End();
+            controller = null;
 
             GameStateManager manager = GameStateManager.Instance;
 
@@ -60,6 +74,12 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             manager.InputReader.DisableAllInput();
 
             HideCursor();
+        }
+
+        public void Cancel()
+        {
+            GameStateManager.Instance.ChangeState(
+                ReturnState ?? new GameStateFreeWalk());
         }
     }
 }

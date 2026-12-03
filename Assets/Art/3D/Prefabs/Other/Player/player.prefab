@@ -17,7 +17,6 @@ GameObject:
   - component: {fileID: 958928578868707070}
   - component: {fileID: 5243177269812034568}
   - component: {fileID: 3741928501554032913}
-  - component: {fileID: 3741928501554032914}
   - component: {fileID: 1961234018158427900}
   m_Layer: 0
   m_Name: eyes
@@ -110,6 +109,7 @@ MonoBehaviour:
   PlaceRoot: {fileID: 0}
   CancelRoot: {fileID: 0}
   InstallModeRoot: {fileID: 0}
+  PostProcessRoot: {fileID: 0}
 --- !u!114 &361045678852359181
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213,25 +213,6 @@ MonoBehaviour:
     m_Bits: 8388608
   ItemHoverQualityNameText: {fileID: 0}
   ItemHoverQualityDescriptionText: {fileID: 0}
---- !u!114 &3741928501554032914
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 601146082286700735}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0fd04a8380054f079d317827e6d617f6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Hover.SupportHoverCut
-  Eyes: {fileID: 1364994310115103343}
-  HoverDistance: 2
-  SupportLayer:
-    serializedVersion: 2
-    m_Bits: 67108864
-  SupportHoverNameText: {fileID: 0}
-  SupportHoverActionText: {fileID: 0}
 --- !u!114 &1961234018158427900
 MonoBehaviour:
   m_ObjectHideFlags: 0

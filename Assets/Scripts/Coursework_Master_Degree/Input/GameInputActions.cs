@@ -528,7 +528,7 @@ namespace Coursework_Master_Degree.Input
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""InstallModeFromItemPlace"",
+                    ""name"": ""ItemInteractFromItemPlace"",
                     ""type"": ""Button"",
                     ""id"": ""c7cb05a0-f03c-49db-93f7-298c4bc80865"",
                     ""expectedControlType"": """",
@@ -557,7 +557,7 @@ namespace Coursework_Master_Degree.Input
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";keyboard&mouse"",
-                    ""action"": ""InstallModeFromItemPlace"",
+                    ""action"": ""ItemInteractFromItemPlace"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1373,7 +1373,7 @@ namespace Coursework_Master_Degree.Input
             m_ItemPlace = asset.FindActionMap("ItemPlace", throwIfNotFound: true);
             m_ItemPlace_PlaceItem = m_ItemPlace.FindAction("PlaceItem", throwIfNotFound: true);
             m_ItemPlace_RotateItem = m_ItemPlace.FindAction("RotateItem", throwIfNotFound: true);
-            m_ItemPlace_InstallModeFromItemPlace = m_ItemPlace.FindAction("InstallModeFromItemPlace", throwIfNotFound: true);
+            m_ItemPlace_ItemInteractFromItemPlace = m_ItemPlace.FindAction("ItemInteractFromItemPlace", throwIfNotFound: true);
             // PartInstall
             m_PartInstall = asset.FindActionMap("PartInstall", throwIfNotFound: true);
             m_PartInstall_InstallPart = m_PartInstall.FindAction("InstallPart", throwIfNotFound: true);
@@ -2027,7 +2027,7 @@ namespace Coursework_Master_Degree.Input
         private List<IItemPlaceActions> m_ItemPlaceActionsCallbackInterfaces = new List<IItemPlaceActions>();
         private readonly InputAction m_ItemPlace_PlaceItem;
         private readonly InputAction m_ItemPlace_RotateItem;
-        private readonly InputAction m_ItemPlace_InstallModeFromItemPlace;
+        private readonly InputAction m_ItemPlace_ItemInteractFromItemPlace;
         /// <summary>
         /// Provides access to input actions defined in input action map "ItemPlace".
         /// </summary>
@@ -2048,9 +2048,9 @@ namespace Coursework_Master_Degree.Input
             /// </summary>
             public InputAction @RotateItem => m_Wrapper.m_ItemPlace_RotateItem;
             /// <summary>
-            /// Provides access to the underlying input action "ItemPlace/InstallModeFromItemPlace".
+            /// Provides access to the underlying input action "ItemPlace/ItemInteractFromItemPlace".
             /// </summary>
-            public InputAction @InstallModeFromItemPlace => m_Wrapper.m_ItemPlace_InstallModeFromItemPlace;
+            public InputAction @ItemInteractFromItemPlace => m_Wrapper.m_ItemPlace_ItemInteractFromItemPlace;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -2083,9 +2083,9 @@ namespace Coursework_Master_Degree.Input
                 @RotateItem.started += instance.OnRotateItem;
                 @RotateItem.performed += instance.OnRotateItem;
                 @RotateItem.canceled += instance.OnRotateItem;
-                @InstallModeFromItemPlace.started += instance.OnInstallModeFromItemPlace;
-                @InstallModeFromItemPlace.performed += instance.OnInstallModeFromItemPlace;
-                @InstallModeFromItemPlace.canceled += instance.OnInstallModeFromItemPlace;
+                @ItemInteractFromItemPlace.started += instance.OnItemInteractFromItemPlace;
+                @ItemInteractFromItemPlace.performed += instance.OnItemInteractFromItemPlace;
+                @ItemInteractFromItemPlace.canceled += instance.OnItemInteractFromItemPlace;
             }
 
             /// <summary>
@@ -2103,9 +2103,9 @@ namespace Coursework_Master_Degree.Input
                 @RotateItem.started -= instance.OnRotateItem;
                 @RotateItem.performed -= instance.OnRotateItem;
                 @RotateItem.canceled -= instance.OnRotateItem;
-                @InstallModeFromItemPlace.started -= instance.OnInstallModeFromItemPlace;
-                @InstallModeFromItemPlace.performed -= instance.OnInstallModeFromItemPlace;
-                @InstallModeFromItemPlace.canceled -= instance.OnInstallModeFromItemPlace;
+                @ItemInteractFromItemPlace.started -= instance.OnItemInteractFromItemPlace;
+                @ItemInteractFromItemPlace.performed -= instance.OnItemInteractFromItemPlace;
+                @ItemInteractFromItemPlace.canceled -= instance.OnItemInteractFromItemPlace;
             }
 
             /// <summary>
@@ -3513,12 +3513,12 @@ namespace Coursework_Master_Degree.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRotateItem(InputAction.CallbackContext context);
             /// <summary>
-            /// Method invoked when associated input action "InstallModeFromItemPlace" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// Method invoked when associated input action "ItemInteractFromItemPlace" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnInstallModeFromItemPlace(InputAction.CallbackContext context);
+            void OnItemInteractFromItemPlace(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "PartInstall" which allows adding and removing callbacks.
