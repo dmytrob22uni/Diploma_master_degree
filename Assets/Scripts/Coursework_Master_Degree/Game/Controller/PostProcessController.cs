@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Input;
@@ -45,6 +44,11 @@ namespace Coursework_Master_Degree.Game.Controller
         public float CuttingAnimationAngleDegrees = 10.0f;
         [Min(0.0f)]
         public float CuttingAnimationDistance = 0.006f;
+        [Tooltip("How quickly the nipper jaws open and close while cutting.")]
+        [Min(0.0f)]
+        public float CuttingNipperAnimationSpeed = 18.0f;
+        [Range(0.0f, 45.0f)]
+        public float CuttingNipperOpenAngleDegrees = 7.0f;
 
         [Header("Sanding")]
         [Tooltip("0 uses adaptive spacing based on the object size.")]
@@ -54,6 +58,13 @@ namespace Coursework_Master_Degree.Game.Controller
         public float SandingPointWorldDiameter = 0.0032f;
         [Min(0.0005f)]
         public float SandingBrushRadiusMeters = 0.012f;
+        [Tooltip("Small circular scrub radius while the player holds the tool.")]
+        [Min(0.0f)]
+        public float SandingAnimationRadiusMeters = 0.004f;
+        [Min(0.0f)]
+        public float SandingAnimationSpeed = 8.0f;
+        [Range(0.0f, 45.0f)]
+        public float SandingAnimationAngleDegrees = 7.0f;
         public Material SandingPointMaterial;
 
         [Header("Support cutting")]
@@ -79,11 +90,27 @@ namespace Coursework_Master_Degree.Game.Controller
         private GameStatePostProcess state;
         private PrintedObjectDataHolder target;
         private ItemDataHolder tool;
-        private ItemGhostDataHolder toolGhost;
+        private GameObject toolObject;
+        private ItemGhostDataHolder toolPlacementGhost;
+        private bool toolPlacementGhostWasActive;
+        private Transform toolOriginalParent;
+        private Vector3 toolOriginalLocalPosition;
+        private Quaternion toolOriginalLocalRotation;
+        private Vector3 toolOriginalLocalScale;
+        private bool toolOriginalActive;
+        private Collider[] toolColliders;
+        private bool[] toolColliderStates;
+        private Rigidbody toolRigidbody;
+        private bool toolRigidbodyWasKinematic;
         private PostProcessToolKind toolKind;
         private InputReader input;
         private PostProcessCameraController cameraController;
         private Camera sourceCamera;
+
+        private Transform cuttingJawLeft;
+        private Transform cuttingJawRight;
+        private Quaternion cuttingJawLeftRotation;
+        private Quaternion cuttingJawRightRotation;
 
         private Vector3 originalPosition;
         private Quaternion originalRotation;
@@ -176,14 +203,7 @@ namespace Coursework_Master_Degree.Game.Controller
             originalRotation = target.transform.rotation;
 
             StageTarget(sourceCamera);
-
-            toolGhost = EnsureToolGhost(manager, tool);
-
-            if (toolGhost != null)
-            {
-                manager.ItemInstancer.SyncItemGhostToItem(toolGhost, tool);
-                toolGhost.gameObject.SetActive(false);
-            }
+            CaptureAndPrepareTool();
 
             if (toolKind == PostProcessToolKind.Sanding)
             {
@@ -234,11 +254,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 cutIndicator = null;
             }
 
-            if (toolGhost != null)
-            {
-                toolGhost.gameObject.SetActive(false);
-                toolGhost = null;
-            }
+            RestoreToolPresentation();
 
             cameraController?.End();
 
@@ -262,10 +278,12 @@ namespace Coursework_Master_Degree.Game.Controller
             state = null;
             target = null;
             tool = null;
+            toolObject = null;
             toolKind = PostProcessToolKind.None;
             input = null;
-            toolGhost = null;
             sourceCamera = null;
+            cuttingJawLeft = null;
+            cuttingJawRight = null;
         }
 
         private void StageTarget(Camera viewCamera)
@@ -344,30 +362,198 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
-        private static ItemGhostDataHolder EnsureToolGhost(
-            GameStateManager manager,
-            ItemDataHolder item)
+        /// <summary>
+        /// Uses the real carried tool for the post-process close-up instead of
+        /// its translucent placement ghost. The item is normally inactive
+        /// while carried, so its full presentation is captured and restored
+        /// when the state exits.
+        /// </summary>
+        private void CaptureAndPrepareTool()
         {
-            if (item.TryGetGhostInstance(
+            toolObject = tool != null ? tool.gameObject : null;
+
+            if (toolObject == null)
+            {
+                return;
+            }
+
+            toolOriginalParent = toolObject.transform.parent;
+            toolOriginalLocalPosition = toolObject.transform.localPosition;
+            toolOriginalLocalRotation = toolObject.transform.localRotation;
+            toolOriginalLocalScale = toolObject.transform.localScale;
+            toolOriginalActive = toolObject.activeSelf;
+
+            toolColliders = toolObject.GetComponentsInChildren<Collider>(true);
+            toolColliderStates = new bool[toolColliders.Length];
+
+            for (int index = 0; index < toolColliders.Length; index++)
+            {
+                toolColliderStates[index] = toolColliders[index] != null &&
+                    toolColliders[index].enabled;
+            }
+
+            toolRigidbody = toolObject.GetComponentInChildren<Rigidbody>(true);
+
+            if (toolRigidbody != null)
+            {
+                toolRigidbodyWasKinematic = toolRigidbody.isKinematic;
+            }
+
+            if (tool.TryGetGhostInstance(
                     ItemGhostType.Placement,
                     out ItemGhostDataHolder ghost) &&
                 ghost != null)
             {
-                return ghost;
+                toolPlacementGhost = ghost;
+                toolPlacementGhostWasActive = ghost.gameObject.activeSelf;
+                ghost.gameObject.SetActive(false);
             }
 
-            if (item.ItemGhostMetaSO == null ||
-                !item.ItemGhostMetaSO.IsHaveGhostType(ItemGhostType.Placement))
+            toolObject.transform.SetParent(null, true);
+            toolObject.SetActive(true);
+
+            for (int index = 0; index < toolColliders.Length; index++)
+            {
+                if (toolColliders[index] != null)
+                {
+                    toolColliders[index].enabled = false;
+                }
+            }
+
+            if (toolRigidbody != null)
+            {
+                toolRigidbody.isKinematic = true;
+            }
+
+            CacheCuttingJaws();
+            toolObject.SetActive(false);
+        }
+
+        private void RestoreToolPresentation()
+        {
+            if (toolObject == null)
+            {
+                return;
+            }
+
+            toolObject.SetActive(false);
+
+            if (toolOriginalParent != null)
+            {
+                toolObject.transform.SetParent(toolOriginalParent, false);
+            }
+            else
+            {
+                toolObject.transform.SetParent(null, false);
+            }
+
+            toolObject.transform.localPosition = toolOriginalLocalPosition;
+            toolObject.transform.localRotation = toolOriginalLocalRotation;
+            toolObject.transform.localScale = toolOriginalLocalScale;
+
+            if (toolColliders != null && toolColliderStates != null)
+            {
+                for (int index = 0; index < toolColliders.Length; index++)
+                {
+                    if (toolColliders[index] != null)
+                    {
+                        toolColliders[index].enabled =
+                            toolColliderStates[index];
+                    }
+                }
+            }
+
+            if (toolRigidbody != null)
+            {
+                toolRigidbody.isKinematic = toolRigidbodyWasKinematic;
+            }
+
+            if (toolPlacementGhost != null)
+            {
+                toolPlacementGhost.gameObject.SetActive(
+                    toolPlacementGhostWasActive);
+            }
+
+            if (cuttingJawLeft != null)
+            {
+                cuttingJawLeft.localRotation = cuttingJawLeftRotation;
+            }
+
+            if (cuttingJawRight != null)
+            {
+                cuttingJawRight.localRotation = cuttingJawRightRotation;
+            }
+
+            toolObject.SetActive(toolOriginalActive);
+
+            toolObject = null;
+            toolPlacementGhost = null;
+            toolColliders = null;
+            toolColliderStates = null;
+            toolRigidbody = null;
+            cuttingJawLeft = null;
+            cuttingJawRight = null;
+        }
+
+        private void CacheCuttingJaws()
+        {
+            cuttingJawLeft = FindDescendant(toolObject.transform, "left_part");
+            cuttingJawRight = FindDescendant(toolObject.transform, "right_part");
+
+            if (cuttingJawLeft != null)
+            {
+                cuttingJawLeftRotation = cuttingJawLeft.localRotation;
+            }
+
+            if (cuttingJawRight != null)
+            {
+                cuttingJawRightRotation = cuttingJawRight.localRotation;
+            }
+        }
+
+        private static Transform FindDescendant(Transform root, string name)
+        {
+            if (root == null)
             {
                 return null;
             }
 
-            return manager.ItemInstancer.InstantiateItemGhost(
-                item,
-                ItemGhostType.Placement,
-                item.transform.position,
-                item.transform.rotation,
-                item.transform.parent);
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+
+            for (int index = 0; index < transforms.Length; index++)
+            {
+                if (transforms[index] != null &&
+                    transforms[index].name == name)
+                {
+                    return transforms[index];
+                }
+            }
+
+            return null;
+        }
+
+        private void ApplyCuttingJawPose()
+        {
+            if (cuttingJawLeft == null || cuttingJawRight == null)
+            {
+                return;
+            }
+
+            float open = 0.0f;
+
+            if (toolKind == PostProcessToolKind.SupportCutting && isProcessing)
+            {
+                open = Mathf.Sin(
+                    Time.unscaledTime * CuttingNipperAnimationSpeed) *
+                    0.5f + 0.5f;
+            }
+
+            float angle = open * CuttingNipperOpenAngleDegrees;
+
+            cuttingJawLeft.localRotation =
+                cuttingJawLeftRotation * Quaternion.Euler(0.0f, 0.0f, angle);
+            cuttingJawRight.localRotation =
+                cuttingJawRightRotation * Quaternion.Euler(0.0f, 0.0f, -angle);
         }
 
         private void SubscribeInput()
@@ -549,7 +735,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
             hasHover = true;
 
-            PositionToolGhost();
+            PositionTool();
             UpdateCutIndicator();
         }
 
@@ -687,9 +873,9 @@ namespace Coursework_Master_Degree.Game.Controller
             return true;
         }
 
-        private void PositionToolGhost()
+        private void PositionTool()
         {
-            if (toolGhost == null)
+            if (toolObject == null)
             {
                 return;
             }
@@ -733,8 +919,26 @@ namespace Coursework_Master_Degree.Game.Controller
             Vector3 position = hoverPoint +
                 hoverNormal * ToolSurfaceOffset;
 
-            if (toolKind == PostProcessToolKind.SupportCutting &&
-                isProcessing)
+            ApplyToolMotion(ref position, ref rotation, forward);
+
+            toolObject.transform.SetPositionAndRotation(
+                position,
+                rotation);
+            toolObject.SetActive(true);
+            ApplyCuttingJawPose();
+        }
+
+        private void ApplyToolMotion(
+            ref Vector3 position,
+            ref Quaternion rotation,
+            Vector3 forward)
+        {
+            if (!isProcessing)
+            {
+                return;
+            }
+
+            if (toolKind == PostProcessToolKind.SupportCutting)
             {
                 float phase = Mathf.Sin(
                     Time.unscaledTime * CuttingAnimationSpeed);
@@ -743,21 +947,41 @@ namespace Coursework_Master_Degree.Game.Controller
                     forward);
                 position += forward *
                     (phase * CuttingAnimationDistance);
+                return;
             }
 
-            toolGhost.transform.SetPositionAndRotation(
-                position,
-                rotation);
-            toolGhost.gameObject.SetActive(true);
+            if (toolKind != PostProcessToolKind.Sanding)
+            {
+                return;
+            }
+
+            float sandingPhase = Time.unscaledTime * SandingAnimationSpeed;
+            Vector3 sideways = Vector3.Cross(hoverNormal, forward);
+
+            if (sideways.sqrMagnitude <= 0.0001f)
+            {
+                sideways = Vector3.Cross(hoverNormal, Vector3.right);
+            }
+
+            sideways.Normalize();
+
+            position += sideways *
+                    (Mathf.Cos(sandingPhase) * SandingAnimationRadiusMeters) +
+                forward *
+                    (Mathf.Sin(sandingPhase * 2.0f) *
+                     SandingAnimationRadiusMeters * 0.45f);
+            rotation *= Quaternion.AngleAxis(
+                Mathf.Sin(sandingPhase) * SandingAnimationAngleDegrees,
+                hoverNormal);
         }
 
         private void ClearHover()
         {
             hasHover = false;
 
-            if (toolGhost != null)
+            if (toolObject != null)
             {
-                toolGhost.gameObject.SetActive(false);
+                toolObject.SetActive(false);
             }
 
             if (cutIndicator != null)
@@ -830,67 +1054,11 @@ namespace Coursework_Master_Degree.Game.Controller
                 return fallbackCutIndicatorMaterial;
             }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            fallbackCutIndicatorMaterial = RuntimeTransparentMaterial.Create(
+                "post_process_cut_area",
+                new Color(1.0f, 0.35f, 0.2f, 0.12f));
 
-            if (shader == null)
-            {
-                shader = Shader.Find("Unlit/Color");
-            }
-
-            if (shader == null)
-            {
-                shader = Shader.Find("Standard");
-            }
-
-            if (shader == null)
-            {
-                return null;
-            }
-
-            Color color = new Color(1.0f, 0.35f, 0.2f, 0.28f);
-            Material material = new Material(shader)
-            {
-                name = "post_process_cut_area",
-                color = color,
-            };
-            material.SetColor("_BaseColor", color);
-
-            if (material.HasProperty("_Surface"))
-            {
-                material.SetFloat("_Surface", 1.0f);
-            }
-
-            if (material.HasProperty("_Blend"))
-            {
-                material.SetFloat("_Blend", 0.0f);
-            }
-
-            if (material.HasProperty("_SrcBlend"))
-            {
-                material.SetFloat(
-                    "_SrcBlend",
-                    (float)BlendMode.SrcAlpha);
-            }
-
-            if (material.HasProperty("_DstBlend"))
-            {
-                material.SetFloat(
-                    "_DstBlend",
-                    (float)BlendMode.OneMinusSrcAlpha);
-            }
-
-            if (material.HasProperty("_ZWrite"))
-            {
-                material.SetFloat("_ZWrite", 0.0f);
-            }
-
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.DisableKeyword("_SURFACE_TYPE_OPAQUE");
-            material.renderQueue = (int)RenderQueue.Transparent;
-
-            fallbackCutIndicatorMaterial = material;
-
-            return material;
+            return fallbackCutIndicatorMaterial;
         }
 
         private static Bounds CalculateWorldBounds(
