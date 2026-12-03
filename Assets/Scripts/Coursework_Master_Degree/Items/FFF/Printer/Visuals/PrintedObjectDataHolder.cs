@@ -54,6 +54,18 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public IReadOnlyList<SandingPointState> SandingPoints => sandingPoints;
 
+        /// <summary>
+        /// Combined raw mesh captured for the print. Post-processing uses it
+        /// instead of the convex physics collider so the tool lands on the
+        /// authored surface and supports under overhangs stay reachable.
+        /// </summary>
+        internal PrintedMeshData MeshData { get; private set; }
+
+        internal void SetMeshData(PrintedMeshData meshData)
+        {
+            MeshData = meshData;
+        }
+
         public int SandedPointCount
         {
             get

@@ -209,6 +209,7 @@ namespace Coursework_Master_Degree.Items.FFF
             reveal.Begin(printedObject, printingMaterial);
             reveal.SetVisible(true);
             meshData = PrintedMeshCapture.Capture(printedObject);
+            printedData?.SetMeshData(meshData);
 
             if (meshData == null || !meshData.IsValid)
             {
