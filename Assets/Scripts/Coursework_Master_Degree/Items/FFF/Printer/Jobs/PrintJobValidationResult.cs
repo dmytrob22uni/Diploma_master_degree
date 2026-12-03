@@ -19,7 +19,10 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 
         public float LayerHeightMillimeters;
 
-        /// <summary>Baked object print phase only, in simulated seconds.</summary>
+        /// <summary>
+        /// Baked object print phase only, in simulated seconds. This is the
+        /// selected Supports cell, so Auto support moves are already included.
+        /// </summary>
         public float EstimatedSeconds;
         public float EstimatedFilamentMeters;
 
@@ -42,6 +45,20 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         /// print, cooling and the park move at the printer's current SIM SPEED.
         /// </summary>
         public float EstimatedRealSeconds;
+
+        /// <summary>
+        /// Print-phase time added by the selected Auto supports compared with
+        /// the same cell using Supports.None. Already included in
+        /// <see cref="EstimatedSeconds"/>; this is informational only.
+        /// </summary>
+        public float AdditionalSupportsPrintSeconds;
+
+        /// <summary>
+        /// Filament added by the selected Auto supports compared with the
+        /// same cell using Supports.None. Already included in
+        /// <see cref="EstimatedFilamentMeters"/>.
+        /// </summary>
+        public float AdditionalSupportsFilamentMeters;
 
         /// <summary>
         /// Baked average print-space head speed, or the printer's nominal

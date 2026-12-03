@@ -120,6 +120,31 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 }
             }
 
+            if (result.HasEstimate &&
+                spool != null &&
+                settings.Supports == SupportsMode.Auto &&
+                printer.PrintProfile != null)
+            {
+                PrintSettings withoutSupports = settings;
+                withoutSupports.Supports = SupportsMode.None;
+
+                if (printer.PrintProfile.TryEvaluate(
+                        objectToPrint,
+                        spool.MaterialType,
+                        withoutSupports,
+                        uniformScale,
+                        out PrintEstimate baseline))
+                {
+                    result.AdditionalSupportsPrintSeconds = Mathf.Max(
+                        0.0f,
+                        result.EstimatedSeconds - baseline.Seconds);
+                    result.AdditionalSupportsFilamentMeters = Mathf.Max(
+                        0.0f,
+                        result.EstimatedFilamentMeters -
+                        baseline.FilamentMeters);
+                }
+            }
+
             if (result.HasEstimate && spool != null)
             {
                 result.EstimatedRealSeconds = printer.EstimateJobRealSeconds(

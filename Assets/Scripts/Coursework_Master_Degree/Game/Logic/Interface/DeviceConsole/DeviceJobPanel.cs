@@ -238,10 +238,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             if (estimateText != null)
             {
+                float simulationMultiplier = printer != null
+                    ? printer.SimulationSpeedMultiplier
+                    : SimulationSpeedSettings.Multiplier(simulationSpeed);
                 string timeText = result.HasEstimate
                     ? FormatEstimateTime(
                         result.EstimatedSeconds,
-                        result.EstimatedRealSeconds)
+                        result.EstimatedRealSeconds,
+                        simulationMultiplier)
                     : "—";
                 string filamentText = result.HasEstimate
                     ? $"{result.EstimatedFilamentMeters:0.0} m"
@@ -1476,6 +1480,22 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             System.Text.StringBuilder signature = new System.Text.StringBuilder();
             PrinterJob statusJob = FindStatusJob(printer);
 
+            if (result != null)
+            {
+                signature.Append("EST:")
+                    .Append(result.HasEstimate ? '1' : '0')
+                    .Append(':').Append(result.EstimatedSeconds)
+                    .Append(':').Append(result.EstimatedFilamentMeters)
+                    .Append(':').Append(result.EstimatedRealSeconds)
+                    .Append(':').Append(result.EstimatedPreheatSeconds)
+                    .Append(':').Append(result.EstimatedCoolingSeconds)
+                    .Append(':').Append(result.EstimatedParkRealSeconds)
+                    .Append(':').Append(result.AdditionalSupportsPrintSeconds)
+                    .Append(':').Append(
+                        result.AdditionalSupportsFilamentMeters)
+                    .Append('|');
+            }
+
             if (printer != null)
             {
                 signature.Append("STATE:")
@@ -1635,6 +1655,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     DeviceConsoleStyle.Text);
             }
 
+            if (printer != null &&
+                printer.OperationalState == PrinterOperationalState.Idle &&
+                !printer.IsBusy)
+            {
+                CreateEstimateBreakdownRow(result, printer);
+                CreateSupportsEstimateRow(result, printer);
+            }
+
             if (printer != null)
             {
                 CreateEnclosureStatusRow(printer, statusJob);
@@ -1723,6 +1751,74 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 DeviceConsoleStyle.TextMuted);
         }
 
+        private void CreateEstimateBreakdownRow(
+            PrintJobValidationResult result,
+            Printer printer)
+        {
+            if (result == null ||
+                !result.HasEstimate ||
+                result.EstimatedRealSeconds <= 0.0f ||
+                printer == null)
+            {
+                return;
+            }
+
+            float multiplier = Mathf.Max(
+                1.0f,
+                printer.SimulationSpeedMultiplier);
+            float preheat = result.EstimatedPreheatSeconds / multiplier;
+            float printing = result.EstimatedSeconds / multiplier;
+            float cooling = result.EstimatedCoolingSeconds / multiplier;
+            float park = result.EstimatedParkRealSeconds;
+
+            CreateValidationRow(
+                $"At {multiplier:0}x: preheat {FormatElapsed(preheat)} + " +
+                $"print {FormatElapsed(printing)} + " +
+                $"cool {FormatElapsed(cooling)} + " +
+                $"park {FormatElapsed(park)} ≈ " +
+                $"{FormatElapsed(result.EstimatedRealSeconds)}.",
+                DeviceConsoleStyle.TextMuted);
+        }
+
+        private void CreateSupportsEstimateRow(
+            PrintJobValidationResult result,
+            Printer printer)
+        {
+            if (result == null ||
+                !result.HasEstimate ||
+                result.AdditionalSupportsPrintSeconds <= 0.5f)
+            {
+                return;
+            }
+
+            float multiplier = printer != null
+                ? Mathf.Max(1.0f, printer.SimulationSpeedMultiplier)
+                : 1.0f;
+            float scaledSeconds =
+                result.AdditionalSupportsPrintSeconds / multiplier;
+            string duration = FormatElapsed(
+                result.AdditionalSupportsPrintSeconds);
+            string scaled = multiplier > 1.001f && scaledSeconds > 0.5f
+                ? $" (+{FormatElapsed(scaledSeconds)} at {multiplier:0}x)"
+                : string.Empty;
+            string filament = result.AdditionalSupportsFilamentMeters > 0.01f
+                ? $" · +{result.AdditionalSupportsFilamentMeters:0.0} m " +
+                    "filament"
+                : string.Empty;
+
+            CreateValidationRow(
+                $"Supports (included): +{duration} print " +
+                $"at 1x{scaled}{filament}.",
+                DeviceConsoleStyle.TextMuted);
+        }
+
+        private static string FormatElapsed(float seconds)
+        {
+            return seconds <= 0.01f
+                ? "0 s"
+                : FormatDuration(seconds);
+        }
+
         private static PrinterJob FindStatusJob(Printer printer)
         {
             if (printer == null)
@@ -1763,7 +1859,8 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
         private static string FormatEstimateTime(
             float printSeconds,
-            float estimatedRealSeconds)
+            float estimatedRealSeconds,
+            float simulationMultiplier)
         {
             if (printSeconds <= 0.0f)
             {
@@ -1777,8 +1874,15 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 return print;
             }
 
+            // The baked print phase is real time at 1x. When SIM SPEED is
+            // active, spell that out so the smaller job timer cannot be
+            // mistaken for the print phase itself.
+            string printLabel = simulationMultiplier > 1.001f
+                ? $"{print} at 1x"
+                : print;
+
             return $"~{FormatDuration(estimatedRealSeconds)} job " +
-                $"({print} print)";
+                $"({printLabel} print)";
         }
 
         private static string FormatDuration(float seconds)
