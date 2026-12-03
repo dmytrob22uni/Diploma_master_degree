@@ -20,6 +20,19 @@ namespace Coursework_Master_Degree.Game.Logic
         [Range(0.01f, 90.0f)] public float UpLimitLookAngle;
         [Range(0.01f, 90.0f)] public float DownLimitLookAngle;
 
+        [Header("Standalone build sensitivity")]
+        [Tooltip(
+            "Measured ratio between the editor and a standalone build. " +
+            "The built player was observed responding at roughly twice the " +
+            "editor rate, so 0.5 keeps the same physical mouse feel.")]
+        [Range(0.1f, 1.0f)]
+        [SerializeField] private float buildSensitivityScale = 0.5f;
+
+        [Tooltip(
+            "Read-only LookSpeed used by standalone builds. It is derived " +
+            "from LookSpeed and the measured build scale above.")]
+        [SerializeField, ReadOnly] private float buildLookSpeed;
+
         [EnableIf("NotEnabled")]
         public float Yaw;
         [EnableIf("NotEnabled")]
@@ -47,8 +60,14 @@ namespace Coursework_Master_Degree.Game.Logic
         private float _zoomLookSpeedFrom;
         private float _zoomLookSpeedTo;
 
+        private float EffectiveLookSpeed => Application.isEditor
+            ? LookSpeed
+            : buildLookSpeed;
+
         private void OnValidate()
         {
+            RefreshBuildLookSpeed();
+
             if (PlayerCamera == null)
             {
                 return;
@@ -57,16 +76,24 @@ namespace Coursework_Master_Degree.Game.Logic
             ZoomLookSpeed = CalculateZoomLookSpeed();
         }
 
+        private void RefreshBuildLookSpeed()
+        {
+            buildLookSpeed = Mathf.Max(0.01f, LookSpeed) *
+                Mathf.Clamp(buildSensitivityScale, 0.1f, 1.0f);
+        }
+
         private float CalculateZoomLookSpeed()
         {
-            return LookSpeed * ZoomLookFOV / PlayerCamera.Lens.FieldOfView;
+            return EffectiveLookSpeed * ZoomLookFOV /
+                PlayerCamera.Lens.FieldOfView;
         }
 
         private void Awake()
         {
+            RefreshBuildLookSpeed();
             ZoomLookSpeed = CalculateZoomLookSpeed();
 
-            _currentLookSpeed = LookSpeed;
+            _currentLookSpeed = EffectiveLookSpeed;
             _regularLookFOV = PlayerCamera.Lens.FieldOfView;
         }
 
@@ -139,7 +166,7 @@ namespace Coursework_Master_Degree.Game.Logic
 
                 if (_isZooming)
                 {
-                    _zoomLookSpeedFrom = LookSpeed;
+                    _zoomLookSpeedFrom = EffectiveLookSpeed;
                     _zoomLookSpeedTo = ZoomLookSpeed;
 
                     _zoomLookFOVFrom = _regularLookFOV;
@@ -148,7 +175,7 @@ namespace Coursework_Master_Degree.Game.Logic
                 else
                 {
                     _zoomLookSpeedFrom = ZoomLookSpeed;
-                    _zoomLookSpeedTo = LookSpeed;
+                    _zoomLookSpeedTo = EffectiveLookSpeed;
 
                     _zoomLookFOVFrom = ZoomLookFOV;
                     _zoomLookFOVTo = _regularLookFOV;
