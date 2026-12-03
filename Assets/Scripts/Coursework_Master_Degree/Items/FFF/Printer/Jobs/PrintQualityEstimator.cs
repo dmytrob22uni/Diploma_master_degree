@@ -3,27 +3,47 @@ using UnityEngine;
 namespace Coursework_Master_Degree.Items.FFF.Jobs
 {
     /// <summary>
-    /// M2 raw-quality projection before post-processing. The full defect model
+    /// Raw-quality projection before post-processing. The full defect model
     /// arrives in M5; these deltas only reflect settings and hardware wear.
     ///
     /// The projection deliberately excludes the enclosure contribution. A job
     /// stores the base range and the printer applies +5 / -9 exactly once when
     /// the print finishes, using the job's one-way enclosure outcome.
+    ///
+    /// An ideal raw print (enclosure, calibrated, no pauses, best layer/speed
+    /// permutation, supports handled correctly) tops out at 85. Post-processing
+    /// supplies the remaining 15 points, with a 5-point mistake allowance so a
+    /// raw 80 print can still be finished to 100.
     /// </summary>
     public static class PrintQualityEstimator
     {
-        private const float BaseQuality = 82.0f;
+        // Tuned so the best raw permutation + enclosure lands on 85, while
+        // normal/normal starts in the high 70s before post-processing.
+        private const float BaseQuality = 74.0f;
         private const float Variance = 5.0f;
 
         /// <summary>
-        /// Raw prints cap at 90 even with an enclosure. Post-processing can
-        /// improve the final object beyond this raw ceiling.
+        /// Raw prints cap at 85 even with an enclosure. Post-processing can
+        /// improve the final object beyond this raw ceiling, up to 100.
         /// </summary>
         public const float MinimumRawQuality = 20.0f;
-        public const float MaximumRawQuality = 90.0f;
+        public const float MaximumRawQuality = 85.0f;
         public const float EnclosureQualityBonus = 5.0f;
         public const float NoEnclosurePenalty = 9.0f;
         public const float MaximumPauseQualityPenalty = 20.0f;
+
+        /// <summary>Final quality ceiling after post-processing.</summary>
+        public const float MaximumPostProcessQuality = 100.0f;
+
+        /// <summary>Maximum quality recovered by full support removal.</summary>
+        public const float MaximumSupportCuttingQualityGain = 10.0f;
+
+        /// <summary>Maximum quality recovered by fully sanding the print.</summary>
+        public const float MaximumSandingQualityGain = 10.0f;
+
+        /// <summary>Total post-processing headroom kept below final 100.</summary>
+        public const float MaximumPostProcessQualityGain =
+            MaximumSupportCuttingQualityGain + MaximumSandingQualityGain;
 
         public static void Calculate(
             bool supportsRequired,

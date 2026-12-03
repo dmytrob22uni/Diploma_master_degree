@@ -57,7 +57,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float QualityMinBase;
         public float QualityMaxBase;
 
-        /// <summary>Raw cap (90, or 55 when required supports are missing).</summary>
+        /// <summary>Raw cap (85, or 55 when required supports are missing).</summary>
         public float QualityCap = PrintQualityEstimator.MaximumRawQuality;
 
         public bool IsValid => Errors.Count == 0;

@@ -64,7 +64,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         /// <summary>Base raw quality without the enclosure contribution.</summary>
         public float QualityMax { get; }
 
-        /// <summary>Raw cap (90, or 55 when required supports are missing).</summary>
+        /// <summary>Raw cap (85, or 55 when required supports are missing).</summary>
         public float QualityCap { get; }
 
         public SpoolSlotId SpoolSlotId { get; }
