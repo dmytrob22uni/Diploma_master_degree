@@ -106,7 +106,9 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                 return;
             }
 
-            Bounds worldBounds = CalculateWorldBounds(target);
+            Bounds worldBounds = PostProcessBoundsUtility.CalculateWorldBounds(
+                target.gameObject,
+                0.05f);
             float diagonal = worldBounds.size.magnitude;
             float worldSpacing = spacingMeters > 0.0f
                 ? spacingMeters
@@ -385,45 +387,6 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             }
 
             return found;
-        }
-
-        private static Bounds CalculateWorldBounds(
-            PrintedObjectDataHolder printedObject)
-        {
-            Renderer[] renderers =
-                printedObject.GetComponentsInChildren<Renderer>(true);
-            bool hasBounds = false;
-            Bounds bounds = default;
-
-            for (int index = 0; index < renderers.Length; index++)
-            {
-                Renderer renderer = renderers[index];
-
-                if (renderer == null ||
-                    renderer.bounds.size.sqrMagnitude <= 0.0000001f)
-                {
-                    continue;
-                }
-
-                if (!hasBounds)
-                {
-                    bounds = renderer.bounds;
-                    hasBounds = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(renderer.bounds);
-                }
-            }
-
-            if (!hasBounds)
-            {
-                bounds = new Bounds(
-                    printedObject.transform.position,
-                    Vector3.one * 0.05f);
-            }
-
-            return bounds;
         }
 
         private static Vector3Int GetCell(Vector3 local, float cellSize)

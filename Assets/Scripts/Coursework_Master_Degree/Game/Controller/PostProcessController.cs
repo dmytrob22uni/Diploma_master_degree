@@ -25,19 +25,39 @@ namespace Coursework_Master_Degree.Game.Controller
 
         [Header("Staging")]
         [Tooltip(
-            "Optional authored staging point near the window. When empty, the " +
-            "object is staged in front of the player's current view.")]
+            "Optional authored staging point. When empty, the object is " +
+            "staged at the nearest window; if no window is found, it falls " +
+            "back to the player's current view.")]
         public Transform StagingAnchor;
         [Min(0.1f)]
         public float StagingDistance = 0.75f;
         public float StagingHeightOffset = -0.08f;
 
+        [Header("Window staging")]
+        [Tooltip("How far inside the window the object is held.")]
+        [Min(0.02f)]
+        public float WindowStagingInset = 0.38f;
+        [Tooltip("World height of the staged object's centre.")]
+        public float WindowStagingHeight = 1.35f;
+
         [Header("Tool")]
         [Min(0.0f)]
         public float ToolSurfaceOffset = 0.002f;
         public Vector3 ToolRotationEuler;
+        [Tooltip(
+            "Tilt of the cutting tool away from the surface normal toward " +
+            "the active hand side.")]
         [Range(0.0f, 60.0f)]
-        public float CuttingToolTiltDegrees = 22.0f;
+        public float CuttingToolTiltDegrees = 45.0f;
+        [Tooltip(
+            "Clearance between the cutting jaws and the hovered surface.")]
+        [Min(0.0f)]
+        public float CuttingToolClearance = 0.004f;
+        [Tooltip(
+            "Normal alignment above this value uses the right-hand pose; " +
+            "below its negative value uses the left-hand pose.")]
+        [Range(0.0f, 1.0f)]
+        public float CuttingHandednessThreshold = 0.2f;
         [Min(0.0f)]
         public float CuttingAnimationSpeed = 14.0f;
         [Min(0.0f)]
@@ -111,6 +131,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private Transform cuttingJawRight;
         private Quaternion cuttingJawLeftRotation;
         private Quaternion cuttingJawRightRotation;
+        private float cuttingJawReach = 0.1f;
+        private int cuttingHandedness;
 
         private Vector3 originalPosition;
         private Quaternion originalRotation;
@@ -202,7 +224,7 @@ namespace Coursework_Master_Degree.Game.Controller
             originalPosition = target.transform.position;
             originalRotation = target.transform.rotation;
 
-            StageTarget(sourceCamera);
+            Vector3 viewPosition = StageTarget(sourceCamera);
             CaptureAndPrepareTool();
 
             if (toolKind == PostProcessToolKind.Sanding)
@@ -222,10 +244,9 @@ namespace Coursework_Master_Degree.Game.Controller
                     gameObject.AddComponent<PostProcessCameraController>();
             }
 
-            Vector3 viewPosition = sourceCamera != null
-                ? sourceCamera.transform.position
-                : target.transform.position + Vector3.forward;
-            Bounds worldBounds = CalculateWorldBounds(target);
+            Bounds worldBounds = PostProcessBoundsUtility.CalculateWorldBounds(
+                target.gameObject,
+                0.1f);
 
             cameraController.Begin(
                 target.transform,
@@ -284,16 +305,33 @@ namespace Coursework_Master_Degree.Game.Controller
             sourceCamera = null;
             cuttingJawLeft = null;
             cuttingJawRight = null;
+            cuttingJawReach = 0.1f;
+            cuttingHandedness = 0;
         }
 
-        private void StageTarget(Camera viewCamera)
+        private Vector3 StageTarget(Camera viewCamera)
         {
+            Vector3 viewPosition = viewCamera != null
+                ? viewCamera.transform.position
+                : originalPosition + Vector3.up * 1.5f;
+
             if (StagingAnchor != null)
             {
                 target.transform.SetPositionAndRotation(
                     StagingAnchor.position,
                     StagingAnchor.rotation);
-                return;
+                return viewPosition;
+            }
+
+            if (viewCamera != null &&
+                PostProcessWindowStaging.TryStage(
+                    target,
+                    viewPosition,
+                    WindowStagingInset,
+                    WindowStagingHeight,
+                    out Vector3 windowViewPosition))
+            {
+                return windowViewPosition;
             }
 
             Vector3 forward = viewCamera != null
@@ -308,14 +346,12 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             forward.Normalize();
-            Vector3 origin = viewCamera != null
-                ? viewCamera.transform.position
-                : originalPosition + Vector3.up * 1.5f;
 
-            target.transform.position = origin +
+            target.transform.position = viewPosition +
                 forward * StagingDistance +
                 Vector3.up * StagingHeightOffset;
             target.transform.rotation = originalRotation;
+            return viewPosition;
         }
 
         private static Camera ResolveSourceCamera(GameStateManager manager)
@@ -426,6 +462,7 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             CacheCuttingJaws();
+            CacheCuttingToolBounds();
             toolObject.SetActive(false);
         }
 
@@ -511,6 +548,66 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
+        private void CacheCuttingToolBounds()
+        {
+            cuttingJawReach = 0.1f;
+
+            if (toolObject == null)
+            {
+                return;
+            }
+
+            MeshFilter[] filters =
+                toolObject.GetComponentsInChildren<MeshFilter>(true);
+            Matrix4x4 worldToRoot = toolObject.transform.worldToLocalMatrix;
+            Bounds localBounds = default;
+            bool hasBounds = false;
+
+            for (int filterIndex = 0;
+                filterIndex < filters.Length;
+                filterIndex++)
+            {
+                MeshFilter filter = filters[filterIndex];
+
+                if (filter == null || filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                Matrix4x4 toRoot = worldToRoot *
+                    filter.transform.localToWorldMatrix;
+                Bounds meshBounds = filter.sharedMesh.bounds;
+                Vector3 center = meshBounds.center;
+                Vector3 extents = meshBounds.extents;
+
+                for (int cornerIndex = 0; cornerIndex < 8; cornerIndex++)
+                {
+                    Vector3 corner = center + new Vector3(
+                        (cornerIndex & 1) == 0 ? -extents.x : extents.x,
+                        (cornerIndex & 2) == 0 ? -extents.y : extents.y,
+                        (cornerIndex & 4) == 0 ? -extents.z : extents.z);
+                    Vector3 localCorner = toRoot.MultiplyPoint3x4(corner);
+
+                    if (!hasBounds)
+                    {
+                        localBounds = new Bounds(localCorner, Vector3.zero);
+                        hasBounds = true;
+                    }
+                    else
+                    {
+                        localBounds.Encapsulate(localCorner);
+                    }
+                }
+            }
+
+            if (hasBounds)
+            {
+                // The jaws are the short +Z end of the tool mesh; the long
+                // handles extend along -Z. Reach is measured to the jaw tip.
+                cuttingJawReach = Mathf.Max(0.01f, localBounds.max.z);
+            }
+        }
+
         private static Transform FindDescendant(Transform root, string name)
         {
             if (root == null)
@@ -543,17 +640,19 @@ namespace Coursework_Master_Degree.Game.Controller
 
             if (toolKind == PostProcessToolKind.SupportCutting && isProcessing)
             {
-                open = Mathf.Sin(
-                    Time.unscaledTime * CuttingNipperAnimationSpeed) *
-                    0.5f + 0.5f;
+                // Start from the authored resting pose, open the jaws, then
+                // close them again. The previous sine offset started halfway
+                // open and rotated the two halves into the closed position.
+                open = 0.5f - 0.5f * Mathf.Cos(
+                    Time.unscaledTime * CuttingNipperAnimationSpeed);
             }
 
             float angle = open * CuttingNipperOpenAngleDegrees;
 
             cuttingJawLeft.localRotation =
-                cuttingJawLeftRotation * Quaternion.Euler(0.0f, 0.0f, angle);
+                cuttingJawLeftRotation * Quaternion.Euler(0.0f, 0.0f, -angle);
             cuttingJawRight.localRotation =
-                cuttingJawRightRotation * Quaternion.Euler(0.0f, 0.0f, -angle);
+                cuttingJawRightRotation * Quaternion.Euler(0.0f, 0.0f, angle);
         }
 
         private void SubscribeInput()
@@ -883,6 +982,13 @@ namespace Coursework_Master_Degree.Game.Controller
             Camera eventCamera = cameraController != null
                 ? cameraController.EventCamera
                 : sourceCamera;
+
+            if (toolKind == PostProcessToolKind.SupportCutting)
+            {
+                PositionCuttingTool(eventCamera);
+                return;
+            }
+
             Vector3 forward = eventCamera != null
                 ? eventCamera.transform.forward
                 : target.transform.forward;
@@ -902,19 +1008,9 @@ namespace Coursework_Master_Degree.Game.Controller
 
             forward.Normalize();
 
-            Vector3 surfaceUp = hoverNormal;
-
-            if (toolKind == PostProcessToolKind.SupportCutting &&
-                CuttingToolTiltDegrees > 0.0f)
-            {
-                surfaceUp = Quaternion.AngleAxis(
-                    CuttingToolTiltDegrees,
-                    forward) * hoverNormal;
-            }
-
             Quaternion rotation = Quaternion.LookRotation(
                 forward,
-                surfaceUp);
+                hoverNormal);
             rotation *= Quaternion.Euler(ToolRotationEuler);
             Vector3 position = hoverPoint +
                 hoverNormal * ToolSurfaceOffset;
@@ -926,6 +1022,130 @@ namespace Coursework_Master_Degree.Game.Controller
                 rotation);
             toolObject.SetActive(true);
             ApplyCuttingJawPose();
+        }
+
+        private void PositionCuttingTool(Camera eventCamera)
+        {
+            Vector3 normal = hoverNormal;
+            Vector3 viewRight = eventCamera != null
+                ? eventCamera.transform.right
+                : target.transform.right;
+            Vector3 viewUp = eventCamera != null
+                ? eventCamera.transform.up
+                : Vector3.up;
+            Vector3 viewForward = eventCamera != null
+                ? eventCamera.transform.forward
+                : target.transform.forward;
+
+            UpdateCuttingHandedness(Vector3.Dot(normal, viewRight));
+
+            Vector3 side = Vector3.ProjectOnPlane(viewRight, normal);
+
+            if (side.sqrMagnitude <= 0.0001f)
+            {
+                side = Vector3.ProjectOnPlane(
+                    target.transform.right,
+                    normal);
+            }
+
+            if (side.sqrMagnitude <= 0.0001f)
+            {
+                side = Vector3.Cross(normal, viewUp);
+            }
+
+            if (side.sqrMagnitude <= 0.0001f)
+            {
+                side = Vector3.Cross(normal, Vector3.right);
+            }
+
+            side.Normalize();
+
+            // Jaw tips point into the surface, handles stay outside it. The
+            // whole tool is then tilted toward the active hand so the handle
+            // sits on the same side of the cut as the player's hand.
+            Vector3 jawDirection = -normal;
+
+            if (CuttingToolTiltDegrees > 0.0f &&
+                cuttingHandedness != 0)
+            {
+                Vector3 tiltAxis = Vector3.Cross(jawDirection, side);
+
+                if (tiltAxis.sqrMagnitude > 0.0001f)
+                {
+                    tiltAxis.Normalize();
+                    jawDirection = Quaternion.AngleAxis(
+                        CuttingToolTiltDegrees * cuttingHandedness,
+                        tiltAxis) * jawDirection;
+                }
+            }
+
+            Vector3 cameraFacing = eventCamera != null
+                ? eventCamera.transform.position - hoverPoint
+                : Vector3.zero;
+            Vector3 up = Vector3.ProjectOnPlane(
+                cameraFacing,
+                jawDirection);
+
+            if (up.sqrMagnitude <= 0.0001f)
+            {
+                up = Vector3.ProjectOnPlane(viewUp, jawDirection);
+            }
+
+            if (up.sqrMagnitude <= 0.0001f)
+            {
+                up = Vector3.ProjectOnPlane(Vector3.up, jawDirection);
+            }
+
+            if (up.sqrMagnitude <= 0.0001f)
+            {
+                up = side;
+            }
+
+            up.Normalize();
+
+            Quaternion rotation = Quaternion.LookRotation(
+                jawDirection,
+                up);
+            rotation *= Quaternion.Euler(ToolRotationEuler);
+
+            Vector3 tip = hoverPoint +
+                normal * Mathf.Max(0.0f, CuttingToolClearance);
+            Vector3 position = tip - jawDirection * cuttingJawReach;
+            Vector3 motionForward = Vector3.ProjectOnPlane(
+                viewForward,
+                normal);
+
+            if (motionForward.sqrMagnitude <= 0.0001f)
+            {
+                motionForward = side;
+            }
+
+            motionForward.Normalize();
+            ApplyToolMotion(ref position, ref rotation, motionForward);
+
+            toolObject.transform.SetPositionAndRotation(
+                position,
+                rotation);
+            toolObject.SetActive(true);
+            ApplyCuttingJawPose();
+        }
+
+        private void UpdateCuttingHandedness(float lateralAlignment)
+        {
+            float threshold = Mathf.Clamp01(CuttingHandednessThreshold);
+
+            if (lateralAlignment >= threshold)
+            {
+                cuttingHandedness = 1;
+            }
+            else if (lateralAlignment <= -threshold)
+            {
+                cuttingHandedness = -1;
+            }
+            else if (cuttingHandedness == 0)
+            {
+                cuttingHandedness = lateralAlignment >= 0.0f ? 1 : -1;
+            }
         }
 
         private void ApplyToolMotion(
@@ -1059,45 +1279,6 @@ namespace Coursework_Master_Degree.Game.Controller
                 new Color(1.0f, 0.35f, 0.2f, 0.12f));
 
             return fallbackCutIndicatorMaterial;
-        }
-
-        private static Bounds CalculateWorldBounds(
-            PrintedObjectDataHolder printedObject)
-        {
-            Renderer[] renderers =
-                printedObject.GetComponentsInChildren<Renderer>(true);
-            bool hasBounds = false;
-            Bounds bounds = default;
-
-            for (int index = 0; index < renderers.Length; index++)
-            {
-                Renderer renderer = renderers[index];
-
-                if (renderer == null ||
-                    renderer.bounds.size.sqrMagnitude <= 0.0000001f)
-                {
-                    continue;
-                }
-
-                if (!hasBounds)
-                {
-                    bounds = renderer.bounds;
-                    hasBounds = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(renderer.bounds);
-                }
-            }
-
-            if (!hasBounds)
-            {
-                bounds = new Bounds(
-                    printedObject.transform.position,
-                    Vector3.one * 0.1f);
-            }
-
-            return bounds;
         }
 
         private void ResolveLayers()
