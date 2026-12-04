@@ -12,6 +12,14 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
     public sealed class PostProcessSandingSurface
     {
         private const int MaximumPoints = 140;
+        private const float MarkerAlpha = 0.7f;
+
+        private static readonly int BaseColorId =
+            Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId =
+            Shader.PropertyToID("_Color");
+        private static readonly Color DefaultMarkerColor =
+            new Color(1.0f, 0.55f, 0.2f, MarkerAlpha);
 
         private static Material fallbackMaterial;
 
@@ -137,6 +145,7 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                     target,
                     worldBounds,
                     localCellSize,
+                    ResolveObjectMarkerColor(target),
                     points);
             }
 
@@ -154,6 +163,7 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                         Mathf.Abs(target.transform.lossyScale.z))));
             float localDiameter = pointWorldDiameter / scale;
             Material material = ResolveMaterial();
+            MaterialPropertyBlock markerBlock = new MaterialPropertyBlock();
 
             for (int index = 0; index < target.SandingPoints.Count; index++)
             {
@@ -177,9 +187,20 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
 
                 MeshRenderer renderer = view.GetComponent<MeshRenderer>();
 
-                if (renderer != null && material != null)
+                if (renderer != null)
                 {
-                    renderer.sharedMaterial = material;
+                    if (material != null)
+                    {
+                        renderer.sharedMaterial = material;
+                    }
+
+                    markerBlock.SetColor(
+                        BaseColorId,
+                        point.MarkerColor);
+                    markerBlock.SetColor(
+                        ColorId,
+                        point.MarkerColor);
+                    renderer.SetPropertyBlock(markerBlock);
                 }
 
                 view.SetActive(!point.IsSanded);
@@ -214,6 +235,8 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                 Vector3[] vertices = mesh.vertices;
                 Vector3[] normals = mesh.normals;
                 int stride = Mathf.Max(1, vertices.Length / 20000);
+                Color markerColor = ResolveMarkerColor(
+                    filter.GetComponent<Renderer>());
 
                 for (int vertexIndex = 0;
                     vertexIndex < vertices.Length &&
@@ -239,7 +262,10 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                         printedObject.transform.InverseTransformDirection(
                             normalWorld);
 
-                    points.Add(new SandingPointState(local, normalLocal));
+                    points.Add(new SandingPointState(
+                        local,
+                        normalLocal,
+                        markerColor));
                 }
             }
         }
@@ -248,6 +274,7 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             PrintedObjectDataHolder printedObject,
             Bounds worldBounds,
             float cellSize,
+            Color markerColor,
             List<SandingPointState> points)
         {
             if (worldBounds.size.sqrMagnitude <= 0.0000001f)
@@ -346,7 +373,10 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                             targetTransform.InverseTransformDirection(
                                 hit.normal);
 
-                        points.Add(new SandingPointState(local, localNormal));
+                        points.Add(new SandingPointState(
+                            local,
+                            localNormal,
+                            markerColor));
                     }
                 }
             }
@@ -398,6 +428,142 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
                 Mathf.RoundToInt(local.z / size));
         }
 
+        private static Color ResolveObjectMarkerColor(
+            PrintedObjectDataHolder printedObject)
+        {
+            if (printedObject == null)
+            {
+                return DefaultMarkerColor;
+            }
+
+            Renderer[] renderers =
+                printedObject.GetComponentsInChildren<Renderer>(true);
+            Color sum = Color.black;
+            int count = 0;
+
+            for (int index = 0; index < renderers.Length; index++)
+            {
+                Renderer renderer = renderers[index];
+
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                Material[] materials = renderer.sharedMaterials;
+
+                for (int materialIndex = 0;
+                    materialIndex < materials.Length;
+                    materialIndex++)
+                {
+                    if (TryGetMaterialColor(
+                            materials[materialIndex],
+                            out Color color))
+                    {
+                        sum += color;
+                        count++;
+                    }
+                }
+            }
+
+            return count > 0
+                ? CreateContrastMarkerColor(sum / count)
+                : DefaultMarkerColor;
+        }
+
+        private static Color ResolveMarkerColor(Renderer renderer)
+        {
+            if (renderer == null)
+            {
+                return DefaultMarkerColor;
+            }
+
+            Material[] materials = renderer.sharedMaterials;
+            Color sum = Color.black;
+            int count = 0;
+
+            for (int index = 0; index < materials.Length; index++)
+            {
+                if (TryGetMaterialColor(materials[index], out Color color))
+                {
+                    sum += color;
+                    count++;
+                }
+            }
+
+            return count > 0
+                ? CreateContrastMarkerColor(sum / count)
+                : DefaultMarkerColor;
+        }
+
+        private static bool TryGetMaterialColor(
+            Material material,
+            out Color color)
+        {
+            color = Color.white;
+
+            if (material == null)
+            {
+                return false;
+            }
+
+            if (material.HasProperty(BaseColorId))
+            {
+                color = material.GetColor(BaseColorId);
+            }
+            else if (material.HasProperty(ColorId))
+            {
+                color = material.GetColor(ColorId);
+            }
+            else
+            {
+                color = material.color;
+            }
+
+            return true;
+        }
+
+        private static Color CreateContrastMarkerColor(Color surfaceColor)
+        {
+            float luminance =
+                surfaceColor.r * 0.2126f +
+                surfaceColor.g * 0.7152f +
+                surfaceColor.b * 0.0722f;
+            Color.RGBToHSV(
+                surfaceColor,
+                out float hue,
+                out float saturation,
+                out _);
+
+            Color marker;
+
+            if (saturation < 0.15f)
+            {
+                marker = luminance >= 0.45f
+                    ? new Color(0.07f, 0.12f, 0.24f)
+                    : new Color(1.0f, 0.84f, 0.38f);
+            }
+            else if (luminance >= 0.45f)
+            {
+                float contrastHue = Mathf.Repeat(hue + 0.5f, 1.0f);
+                marker = Color.HSVToRGB(
+                    contrastHue,
+                    Mathf.Clamp(saturation * 0.9f, 0.55f, 0.95f),
+                    0.28f);
+            }
+            else
+            {
+                float contrastHue = Mathf.Repeat(hue + 0.5f, 1.0f);
+                marker = Color.HSVToRGB(
+                    contrastHue,
+                    Mathf.Clamp(saturation * 0.8f, 0.45f, 0.9f),
+                    1.0f);
+            }
+
+            marker.a = MarkerAlpha;
+            return marker;
+        }
+
         private static Material ResolveMaterial()
         {
             if (fallbackMaterial != null)
@@ -407,7 +573,7 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
 
             fallbackMaterial = RuntimeTransparentMaterial.Create(
                 "post_process_sanding_point",
-                new Color(0.95f, 0.72f, 0.35f, 0.35f));
+                new Color(1.0f, 1.0f, 1.0f, MarkerAlpha));
 
             return fallbackMaterial;
         }
