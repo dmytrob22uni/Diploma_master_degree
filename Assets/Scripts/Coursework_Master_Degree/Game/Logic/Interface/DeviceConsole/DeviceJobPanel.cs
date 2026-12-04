@@ -27,6 +27,33 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             public TextMeshProUGUI NameText;
         }
 
+        /// <summary>
+        /// Console-facing estimate values. Built either from the current
+        /// pre-print validation or from the queued/running/finished job's
+        /// immutable request, so the same rows stay visible after Start print.
+        /// </summary>
+        private sealed class EstimateView
+        {
+            public float PrintSeconds;
+            public float FilamentMeters;
+            public float PreheatSeconds;
+            public float CoolingSeconds;
+            public float ParkSeconds;
+            public float SupportsPrintSeconds;
+            public float SupportsFilamentMeters;
+            public float QualityMin;
+            public float QualityMax;
+
+            public float RealSeconds(float simulationMultiplier)
+            {
+                float multiplier = Mathf.Max(1.0f, simulationMultiplier);
+                float simulated = PreheatSeconds + PrintSeconds +
+                    CoolingSeconds;
+
+                return simulated / multiplier + ParkSeconds;
+            }
+        }
+
         private const float ListWidth = 320.0f;
         private const float RowHeight = 44.0f;
         private const float RowSpacing = 6.0f;
@@ -236,25 +263,36 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 spoolSlotId,
                 placement);
 
+            PrinterJob statusJob = FindStatusJob(printer);
+            PrintJobRequest jobRequest = FindJobRequest(printer, statusJob);
+            EstimateView estimate = jobRequest != null
+                ? CreateJobEstimateView(jobRequest, printer, statusJob)
+                : CreatePreviewEstimateView(result);
+
             if (estimateText != null)
             {
                 float simulationMultiplier = printer != null
                     ? printer.SimulationSpeedMultiplier
                     : SimulationSpeedSettings.Multiplier(simulationSpeed);
-                string timeText = result.HasEstimate
+                string timeText = estimate != null
                     ? FormatEstimateTime(
-                        result.EstimatedSeconds,
-                        result.EstimatedRealSeconds,
+                        estimate.PrintSeconds,
+                        estimate.RealSeconds(simulationMultiplier),
                         simulationMultiplier)
                     : "—";
-                string filamentText = result.HasEstimate
-                    ? $"{result.EstimatedFilamentMeters:0.0} m"
+                string filamentText = estimate != null
+                    ? $"{estimate.FilamentMeters:0.0} m"
                     : "—";
+                float qualityMin = estimate != null
+                    ? estimate.QualityMin
+                    : result.EstimatedQualityMin;
+                float qualityMax = estimate != null
+                    ? estimate.QualityMax
+                    : result.EstimatedQualityMax;
 
                 estimateText.text =
                     $"{timeText}  |  {filamentText}  |  " +
-                    $"raw {result.EstimatedQualityMin:0}-" +
-                    $"{result.EstimatedQualityMax:0}";
+                    $"raw {qualityMin:0}-{qualityMax:0}";
             }
 
             LogValidationIfChanged(result);
@@ -1479,6 +1517,11 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
 
             System.Text.StringBuilder signature = new System.Text.StringBuilder();
             PrinterJob statusJob = FindStatusJob(printer);
+            PrintJobRequest jobRequest = FindJobRequest(printer, statusJob);
+            EstimateView jobEstimate = CreateJobEstimateView(
+                jobRequest,
+                printer,
+                statusJob);
 
             if (result != null)
             {
@@ -1496,10 +1539,32 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     .Append('|');
             }
 
+            if (jobRequest != null)
+            {
+                signature.Append("JOB:")
+                    .Append(jobRequest.EstimatedSeconds)
+                    .Append(':').Append(jobRequest.EstimatedFilamentMeters)
+                    .Append(':').Append(jobRequest.EstimatedPreheatSeconds)
+                    .Append(':').Append(jobRequest.EstimatedCoolingSeconds)
+                    .Append(':').Append(jobRequest.EstimatedParkRealSeconds)
+                    .Append(':').Append(
+                        jobRequest.AdditionalSupportsPrintSeconds)
+                    .Append(':').Append(
+                        jobRequest.AdditionalSupportsFilamentMeters)
+                    .Append(':').Append(jobRequest.QualityMin)
+                    .Append(':').Append(jobRequest.QualityMax)
+                    .Append(':').Append(jobRequest.QualityCap)
+                    .Append('|');
+            }
+
             if (printer != null)
             {
                 signature.Append("STATE:")
                     .Append(printer.OperationalState)
+                    .Append('|');
+
+                signature.Append("SIM:")
+                    .Append(printer.SimulationSpeedMultiplier)
                     .Append('|');
 
                 if (printer.HasPendingJob)
@@ -1655,12 +1720,18 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     DeviceConsoleStyle.Text);
             }
 
-            if (printer != null &&
+            if (jobEstimate != null)
+            {
+                CreateEstimateBreakdownRow(jobEstimate, printer);
+                CreateSupportsEstimateRow(jobEstimate, printer);
+            }
+            else if (printer != null &&
                 printer.OperationalState == PrinterOperationalState.Idle &&
                 !printer.IsBusy)
             {
-                CreateEstimateBreakdownRow(result, printer);
-                CreateSupportsEstimateRow(result, printer);
+                EstimateView preview = CreatePreviewEstimateView(result);
+                CreateEstimateBreakdownRow(preview, printer);
+                CreateSupportsEstimateRow(preview, printer);
             }
 
             if (printer != null)
@@ -1709,9 +1780,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             }
             else
             {
-                bool bonusKept = job.EnclosureOutcomeLatched
-                    ? job.EnclosureBonusRetained
-                    : job.StartedWithEnclosure && !job.EnclosureBonusLost;
+                bool bonusKept = KeepsEnclosure(printer, job);
 
                 if (bonusKept)
                 {
@@ -1752,12 +1821,11 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
         }
 
         private void CreateEstimateBreakdownRow(
-            PrintJobValidationResult result,
+            EstimateView estimate,
             Printer printer)
         {
-            if (result == null ||
-                !result.HasEstimate ||
-                result.EstimatedRealSeconds <= 0.0f ||
+            if (estimate == null ||
+                estimate.PrintSeconds <= 0.0f ||
                 printer == null)
             {
                 return;
@@ -1766,27 +1834,32 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             float multiplier = Mathf.Max(
                 1.0f,
                 printer.SimulationSpeedMultiplier);
-            float preheat = result.EstimatedPreheatSeconds / multiplier;
-            float printing = result.EstimatedSeconds / multiplier;
-            float cooling = result.EstimatedCoolingSeconds / multiplier;
-            float park = result.EstimatedParkRealSeconds;
+            float preheat = estimate.PreheatSeconds / multiplier;
+            float printing = estimate.PrintSeconds / multiplier;
+            float cooling = estimate.CoolingSeconds / multiplier;
+            float park = estimate.ParkSeconds;
+            float real = estimate.RealSeconds(multiplier);
+
+            if (real <= 0.0f)
+            {
+                return;
+            }
 
             CreateValidationRow(
                 $"At {multiplier:0}x: preheat {FormatElapsed(preheat)} + " +
                 $"print {FormatElapsed(printing)} + " +
                 $"cool {FormatElapsed(cooling)} + " +
                 $"park {FormatElapsed(park)} ≈ " +
-                $"{FormatElapsed(result.EstimatedRealSeconds)}.",
+                $"{FormatElapsed(real)}.",
                 DeviceConsoleStyle.TextMuted);
         }
 
         private void CreateSupportsEstimateRow(
-            PrintJobValidationResult result,
+            EstimateView estimate,
             Printer printer)
         {
-            if (result == null ||
-                !result.HasEstimate ||
-                result.AdditionalSupportsPrintSeconds <= 0.5f)
+            if (estimate == null ||
+                estimate.SupportsPrintSeconds <= 0.5f)
             {
                 return;
             }
@@ -1794,22 +1867,87 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             float multiplier = printer != null
                 ? Mathf.Max(1.0f, printer.SimulationSpeedMultiplier)
                 : 1.0f;
-            float scaledSeconds =
-                result.AdditionalSupportsPrintSeconds / multiplier;
-            string duration = FormatElapsed(
-                result.AdditionalSupportsPrintSeconds);
+            float scaledSeconds = estimate.SupportsPrintSeconds / multiplier;
+            string duration = FormatElapsed(estimate.SupportsPrintSeconds);
             string scaled = multiplier > 1.001f && scaledSeconds > 0.5f
                 ? $" (+{FormatElapsed(scaledSeconds)} at {multiplier:0}x)"
                 : string.Empty;
-            string filament = result.AdditionalSupportsFilamentMeters > 0.01f
-                ? $" · +{result.AdditionalSupportsFilamentMeters:0.0} m " +
-                    "filament"
+            string filament = estimate.SupportsFilamentMeters > 0.01f
+                ? $" · +{estimate.SupportsFilamentMeters:0.0} m filament"
                 : string.Empty;
 
             CreateValidationRow(
                 $"Supports (included): +{duration} print " +
                 $"at 1x{scaled}{filament}.",
                 DeviceConsoleStyle.TextMuted);
+        }
+
+        private static EstimateView CreatePreviewEstimateView(
+            PrintJobValidationResult result)
+        {
+            if (result == null || !result.HasEstimate)
+            {
+                return null;
+            }
+
+            return new EstimateView
+            {
+                PrintSeconds = result.EstimatedSeconds,
+                FilamentMeters = result.EstimatedFilamentMeters,
+                PreheatSeconds = result.EstimatedPreheatSeconds,
+                CoolingSeconds = result.EstimatedCoolingSeconds,
+                ParkSeconds = result.EstimatedParkRealSeconds,
+                SupportsPrintSeconds = result.AdditionalSupportsPrintSeconds,
+                SupportsFilamentMeters =
+                    result.AdditionalSupportsFilamentMeters,
+                QualityMin = result.EstimatedQualityMin,
+                QualityMax = result.EstimatedQualityMax,
+            };
+        }
+
+        private static EstimateView CreateJobEstimateView(
+            PrintJobRequest request,
+            Printer printer,
+            PrinterJob job)
+        {
+            if (request == null || request.EstimatedSeconds <= 0.0f)
+            {
+                return null;
+            }
+
+            bool enclosing = KeepsEnclosure(printer, job);
+
+            return new EstimateView
+            {
+                PrintSeconds = request.EstimatedSeconds,
+                FilamentMeters = request.EstimatedFilamentMeters,
+                PreheatSeconds = request.EstimatedPreheatSeconds,
+                CoolingSeconds = request.EstimatedCoolingSeconds,
+                ParkSeconds = request.EstimatedParkRealSeconds,
+                SupportsPrintSeconds = request.AdditionalSupportsPrintSeconds,
+                SupportsFilamentMeters =
+                    request.AdditionalSupportsFilamentMeters,
+                QualityMin = PrintQualityEstimator.ApplyEnclosure(
+                    request.QualityMin,
+                    request.QualityCap,
+                    enclosing),
+                QualityMax = PrintQualityEstimator.ApplyEnclosure(
+                    request.QualityMax,
+                    request.QualityCap,
+                    enclosing),
+            };
+        }
+
+        private static bool KeepsEnclosure(Printer printer, PrinterJob job)
+        {
+            if (job != null)
+            {
+                return job.EnclosureOutcomeLatched
+                    ? job.EnclosureBonusRetained
+                    : job.StartedWithEnclosure && !job.EnclosureBonusLost;
+            }
+
+            return printer != null && printer.HasEnclosure;
         }
 
         private static string FormatElapsed(float seconds)
@@ -1837,6 +1975,18 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
             }
 
             return printer.CompletedJob;
+        }
+
+        private static PrintJobRequest FindJobRequest(
+            Printer printer,
+            PrinterJob statusJob)
+        {
+            if (statusJob != null)
+            {
+                return statusJob.Request;
+            }
+
+            return printer != null ? printer.PendingJob : null;
         }
 
         private void CreateValidationRow(string text, Color color)
