@@ -49,6 +49,24 @@ namespace Coursework_Master_Degree.Game.Controller
         public float MinZoomDistanceFactor = 0.35f;
         [Min(0.0f)]
         public float MaxZoomDistanceFactor = 4.0f;
+        [Tooltip(
+            "Extra depth around the staged subject kept inside the focus range.")]
+        [Min(0.0f)]
+        public float FocusPaddingMeters = 0.08f;
+        [Range(10.0f, 100.0f)]
+        public float FocalLength = 50.0f;
+        [Range(1.0f, 32.0f)]
+        [Tooltip("Widest aperture used for the strongest background blur.")]
+        public float MinAperture = 1.4f;
+        [Range(1.0f, 32.0f)]
+        [Tooltip(
+            "Smallest aperture the focus solver may use to keep the subject " +
+            "sharp.")]
+        public float MaxAperture = 16.0f;
+        [Range(0.5f, 6.0f)]
+        [Tooltip(
+            "Allowed blur at the subject's near/far edges, in screen pixels.")]
+        public float SubjectBlurPixels = 2.0f;
 
         [Header("Tool")]
         [Min(0.0f)]
@@ -263,10 +281,16 @@ namespace Coursework_Master_Degree.Game.Controller
                 MinZoomDistanceFactor;
             cameraController.MaxZoomDistanceFactor =
                 MaxZoomDistanceFactor;
+            cameraController.FocusPaddingMeters = FocusPaddingMeters;
+            cameraController.FocalLength = FocalLength;
+            cameraController.MinAperture = MinAperture;
+            cameraController.MaxAperture = MaxAperture;
+            cameraController.SubjectBlurPixels = SubjectBlurPixels;
             cameraController.Begin(
                 target.transform,
                 worldBounds,
                 viewPosition);
+            cameraController.SetFocusTool(toolObject);
 
             EnsureCutIndicator();
             SubscribeInput();

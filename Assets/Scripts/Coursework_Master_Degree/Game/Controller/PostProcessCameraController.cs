@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.FFF.PostProcess;
 
 namespace Coursework_Master_Degree.Game.Controller
 {
@@ -59,12 +60,28 @@ namespace Coursework_Master_Degree.Game.Controller
             "is what keeps the post-process shader variants in player builds.")]
         public VolumeProfile FocusProfile;
 
-        [Range(0.1f, 16.0f)]
-        [Tooltip("Lower values blur the background more strongly.")]
-        public float Aperture = 1.4f;
+        [Tooltip(
+            "Extra depth around the staged subject kept inside the focus range.")]
+        [Min(0.0f)]
+        public float FocusPaddingMeters = 0.08f;
 
         [Range(10.0f, 100.0f)]
         public float FocalLength = 50.0f;
+
+        [Range(1.0f, 32.0f)]
+        [Tooltip("Widest aperture used for the strongest background blur.")]
+        public float MinAperture = 1.4f;
+
+        [Range(1.0f, 32.0f)]
+        [Tooltip(
+            "Smallest aperture the focus solver may use to keep the subject " +
+            "sharp.")]
+        public float MaxAperture = 16.0f;
+
+        [Range(0.5f, 6.0f)]
+        [Tooltip(
+            "Allowed blur at the subject's near/far edges, in screen pixels.")]
+        public float SubjectBlurPixels = 2.0f;
 
         [Tooltip("Seconds used to blend the background blur in and out.")]
         [Min(0.0f)]
@@ -79,6 +96,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private Volume focusVolume;
         private VolumeProfile focusProfile;
         private DepthOfField depthOfField;
+        private Transform focusTarget;
+        private GameObject focusTool;
 
         private Vector3 center;
         private Vector3 forward;
@@ -107,6 +126,8 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
+            focusTarget = target;
+            focusTool = null;
             focusController = FindFocusController();
             brain = focusController != null
                 ? focusController.Brain
@@ -181,6 +202,11 @@ namespace Coursework_Master_Degree.Game.Controller
             isActive = true;
         }
 
+        public void SetFocusTool(GameObject tool)
+        {
+            focusTool = tool;
+        }
+
         public void Orbit(Vector2 delta)
         {
             if (!isActive)
@@ -210,6 +236,14 @@ namespace Coursework_Master_Degree.Game.Controller
                 maxDistance);
 
             Apply();
+        }
+
+        private void LateUpdate()
+        {
+            if (isActive)
+            {
+                UpdateFocusRange();
+            }
         }
 
         public void End()
@@ -290,6 +324,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private void DestroyCamera()
         {
             DestroyFocusVolume();
+            focusTarget = null;
+            focusTool = null;
 
             if (camera == null)
             {
@@ -338,7 +374,8 @@ namespace Coursework_Master_Degree.Game.Controller
 
             depthOfField.active = true;
             depthOfField.mode.Override(DepthOfFieldMode.Bokeh);
-            depthOfField.aperture.Override(Aperture);
+            depthOfField.focusDistance.Override(0.5f);
+            depthOfField.aperture.Override(Mathf.Max(1.0f, MinAperture));
             depthOfField.focalLength.Override(FocalLength);
             depthOfField.bladeCount.Override(5);
 
@@ -465,11 +502,86 @@ namespace Coursework_Master_Degree.Game.Controller
                 position,
                 Quaternion.LookRotation(center - position, Vector3.up));
 
-            if (depthOfField != null)
+            UpdateFocusRange();
+        }
+
+        private void UpdateFocusRange()
+        {
+            if (depthOfField == null ||
+                camera == null ||
+                focusTarget == null)
             {
-                depthOfField.focusDistance.Override(
-                    Mathf.Max(0.1f, Vector3.Distance(position, center)));
+                return;
             }
+
+            Bounds subjectBounds = PostProcessBoundsUtility.CalculateWorldBounds(
+                focusTarget.gameObject,
+                0.05f);
+
+            if (focusTool != null && focusTool.activeInHierarchy)
+            {
+                subjectBounds.Encapsulate(
+                    PostProcessBoundsUtility.CalculateWorldBounds(
+                        focusTool,
+                        0.02f));
+            }
+
+            Vector3 cameraPosition = camera.transform.position;
+            Vector3 cameraForward = camera.transform.forward;
+            Vector3 min = subjectBounds.min;
+            Vector3 max = subjectBounds.max;
+            float nearDepth = float.MaxValue;
+            float farDepth = 0.0f;
+
+            for (int cornerIndex = 0; cornerIndex < 8; cornerIndex++)
+            {
+                Vector3 corner = new Vector3(
+                    (cornerIndex & 1) == 0 ? min.x : max.x,
+                    (cornerIndex & 2) == 0 ? min.y : max.y,
+                    (cornerIndex & 4) == 0 ? min.z : max.z);
+                float depth = Vector3.Dot(
+                    corner - cameraPosition,
+                    cameraForward);
+                nearDepth = Mathf.Min(nearDepth, depth);
+                farDepth = Mathf.Max(farDepth, depth);
+            }
+
+            float padding = Mathf.Max(0.0f, FocusPaddingMeters) * 0.5f;
+            nearDepth = Mathf.Max(0.05f, nearDepth - padding);
+            farDepth = Mathf.Max(
+                nearDepth + 0.01f,
+                farDepth + padding);
+
+            float focusDistance = 2.0f * nearDepth * farDepth /
+                (nearDepth + farDepth);
+            float depthBalance = (farDepth - nearDepth) /
+                (farDepth + nearDepth);
+            float focalLength = Mathf.Clamp(FocalLength, 10.0f, 100.0f);
+            float focalMeters = focalLength / 1000.0f;
+            float sensorHeight = 0.024f;
+            float screenHeight = Mathf.Max(1.0f, Screen.height);
+            float subjectCoc = Mathf.Max(
+                0.000001f,
+                SubjectBlurPixels / screenHeight * sensorHeight);
+            float maxCoc = depthBalance > 0.0001f
+                ? subjectCoc / depthBalance
+                : float.MaxValue;
+            float aperture = maxCoc < float.MaxValue
+                ? focalMeters * focalMeters /
+                    (maxCoc * Mathf.Max(
+                        0.0001f,
+                        focusDistance - focalMeters))
+                : MinAperture;
+
+            depthOfField.mode.Override(DepthOfFieldMode.Bokeh);
+            depthOfField.focusDistance.Override(focusDistance);
+            depthOfField.aperture.Override(Mathf.Clamp(
+                aperture,
+                Mathf.Max(1.0f, MinAperture),
+                Mathf.Max(
+                    Mathf.Max(1.0f, MinAperture),
+                    MaxAperture)));
+            depthOfField.focalLength.Override(focalLength);
         }
     }
 }
