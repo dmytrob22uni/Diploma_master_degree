@@ -44,7 +44,10 @@ The scene's default directional sun comes from the **-X** side, so the window wa
 
 The playable scene is a generated copy of `MainScene` with the hangar removed,
 the **textured** office prefab inserted at the origin, and the existing test
-objects migrated to the new floor surface. `MainScene` is not modified.
+objects migrated to the new floor surface. `MainScene` keeps its gameplay
+objects and gains a realtime reflection probe for the hangar; the generator
+removes that probe from the office copy so it cannot compete with the baked
+office probe.
 
 ## Using it
 
@@ -90,15 +93,22 @@ The playable scene is a hybrid setup:
   option is **disabled**, so the ceiling is not dropped from the shadow map when
   the player looks at the back wall.
 - The office shell (floor, walls, ceiling, columns, frames, sills, ducts, pipes,
-  housings, doors, skirting) is marked **Contribute GI**. The city, glazing,
-  emissive lamp panels, and all placed/spawned items are excluded.
-- The bake command runs a scope pass first: it keeps only those **21 shell
-  objects** static and clears static flags from every other object. Test
-  prefabs, player objects and spawned items therefore cannot contribute to the
-  lightmaps, probes or reflection probes.
+  housings, doors, skirting) is marked **Contribute GI** and **Reflection Probe
+  Static**. The city and emissive lamp panels are also **Reflection Probe
+  Static** but do not contribute GI. Glazing and all placed/spawned items are
+  excluded from the bake.
+- The bake command runs a scope pass first: it keeps the **21 shell objects**
+  and the reflection-only city/lamp objects static, and clears static flags from
+  every other object. Test prefabs, player objects and spawned items therefore
+  cannot contribute to the lightmaps.
+- Baked reflection probes only capture objects marked **Reflection Probe
+  Static**. Without that flag the room is invisible to the probe and the
+  cubemap contains only the skybox, which makes every indoor metal surface
+  look like it is standing outside in the HDRI.
 - The FBX importer generates lightmap UVs automatically.
-- A **200-probe Light Probe Group** covers the room; a baked **Reflection Probe**
-  covers the metal/glass.
+- A **200-probe Light Probe Group** covers the room. A baked **Reflection Probe**
+  covers the full interior (not just the middle of the room) and captures the
+  lit shell, the lamp panels, the window view and the city through the glass.
 - The HDR sky is a real **4096×2048 equirectangular EXR** prepared from Poly
   Haven's CC0 *Kloofendal 48d Partly Cloudy (Pure Sky)*. The skybox material
   uses **Latitude-Longitude** mapping (`_Mapping = 1`), not the 6-frames
@@ -117,12 +127,24 @@ reflection probes. On the current Linux CPU lightmapper this took about
 **24 minutes**. The result lives in `Assets/Scenes/OfficeTowerScene/`.
 
 To rebake in the editor: **Tools → Office Tower → Bake Playable Scene Lighting**.
-From the command line:
+After changing the room shell, lamp panels or city, the probe cubemaps can be
+refreshed without redoing GI through **Tools → Office Tower → Bake Reflection
+Probes Only**.
+
+From the command line, the full GI bake is:
 
 ```bash
 ~/Unity/Hub/Editor/6000.6.8f1/Editor/Unity \
   -batchmode -quit -projectPath "$(pwd)" \
   -executeMethod Coursework_Master_Degree.Editor.OfficeTowerSetup.BakePlayableSceneFromCommandLine
+```
+
+For a probe-only refresh:
+
+```bash
+~/Unity/Hub/Editor/6000.6.8f1/Editor/Unity \
+  -batchmode -quit -projectPath "$(pwd)" \
+  -executeMethod Coursework_Master_Degree.Editor.OfficeTowerSetup.BakeReflectionProbesFromCommandLine
 ```
 
 ## Budget
@@ -211,8 +233,13 @@ the actual playable scene.
 - Doors are static. Their leaf pivots are at the hinge edge; wiring them to
   `Door` is a follow-up.
 - Dynamic objects receive baked practical light through light probes (diffuse),
-  not realtime lamp shadows or highlight specular from every fixture. The sun
-  remains the dynamic direct-shadow source. Keep one or two lights realtime/mixed
-  if a specific item needs stronger specular.
+  and their indirect specular comes from the room reflection probe. The baked
+  probe does not include other dynamic items, and it does not produce sharp
+  realtime lamp highlights. The sun remains the dynamic direct-shadow source;
+  keep one or two lights realtime/mixed if a specific item needs stronger
+  per-light specular.
+- The hangar in `MainScene` uses a realtime reflection probe that captures once
+  on awake. It sees the room, items and sky at load time; market-spawned objects
+  added later are not inserted into that cubemap.
 - The procedural surface shader is not lightmap-compatible; the playable scene
   uses the textured URP Lit prefab for that reason.
