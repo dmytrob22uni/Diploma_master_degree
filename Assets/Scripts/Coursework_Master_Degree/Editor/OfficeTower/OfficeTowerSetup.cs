@@ -998,14 +998,30 @@ namespace Coursework_Master_Degree.Editor
         {
             foreach (var transform in root.GetComponentsInChildren<Transform>(true))
             {
-                if (!LightmappedShellObjects.Contains(transform.name))
+                var name = transform.name;
+                if (LightmappedShellObjects.Contains(name))
                 {
+                    GameObjectUtility.SetStaticEditorFlags(
+                        transform.gameObject,
+                        StaticEditorFlags.ContributeGI |
+                        StaticEditorFlags.BatchingStatic |
+                        StaticEditorFlags.ReflectionProbeStatic);
                     continue;
                 }
 
-                GameObjectUtility.SetStaticEditorFlags(
-                    transform.gameObject,
-                    StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
+                // The room shell, the emissive light panels and the city are
+                // what a reflection probe should see through the window.  A
+                // baked probe only captures objects marked Reflection Probe
+                // Static; without this flag it captures nothing but the skybox
+                // and every indoor object reflects the HDRI as if it were
+                // outside.
+                if (name == "office_lights" ||
+                    name.StartsWith("city_", StringComparison.Ordinal))
+                {
+                    GameObjectUtility.SetStaticEditorFlags(
+                        transform.gameObject,
+                        StaticEditorFlags.ReflectionProbeStatic);
+                }
             }
         }
 
@@ -1084,6 +1100,18 @@ namespace Coursework_Master_Degree.Editor
             newSurface.ItemsOnShelvesList = new List<GameObject>(oldItems.Where(item => item != null));
 
             Object.DestroyImmediate(hangar);
+
+            // MainScene carries a realtime probe for the hangar.  It must not
+            // leak into the office copy and compete with the baked office
+            // probe, otherwise the room can be overwritten by a second
+            // environment capture.
+            var hangarProbe = scene.GetRootGameObjects()
+                .FirstOrDefault(go => go.name == "hangar_reflection_probe");
+            if (hangarProbe != null)
+            {
+                Object.DestroyImmediate(hangarProbe);
+            }
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             EnsurePlayableSceneInBuildSettings();
@@ -1203,7 +1231,11 @@ namespace Coursework_Master_Degree.Editor
 
             var probe = probeObject.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Baked;
-            probe.size = new Vector3(15.5f, 5.2f, 39f);
+            // Cover the whole interior, including the floor and ceiling
+            // surfaces, not just the middle of the room.  If the influence
+            // box is smaller than the room, objects near the shell fall back
+            // to the skybox reflection again.
+            probe.size = new Vector3(16.5f, 6.4f, 40.5f);
             probe.center = Vector3.zero;
             probe.resolution = 256;
             probe.hdr = true;
@@ -1309,6 +1341,83 @@ namespace Coursework_Master_Degree.Editor
             Debug.Log("[OfficeTower] GI bake " + (baked ? "completed" : "failed"));
         }
 
+        [MenuItem("Tools/Office Tower/Bake Reflection Probes Only")]
+        public static void BakeReflectionProbesMenu()
+        {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("Office Tower", "Exit Play Mode before baking.", "OK");
+                return;
+            }
+
+            try
+            {
+                BakeReflectionProbesOnly();
+                EditorUtility.DisplayDialog(
+                    "Office Tower",
+                    "Reflection probes were refreshed from the current baked room lighting.",
+                    "OK");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("Office Tower", "Probe bake failed. See the Console for details.", "OK");
+            }
+        }
+
+        public static void BakeReflectionProbesFromCommandLine()
+        {
+            try
+            {
+                BakeReflectionProbesOnly();
+                Debug.Log("[OfficeTower] command-line reflection probe bake complete");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void BakeReflectionProbesOnly()
+        {
+            var scene = EditorSceneManager.OpenScene(PlayableScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                throw new InvalidOperationException("Could not open " + PlayableScenePath);
+            }
+
+            // Update the static flags first: a baked reflection probe only sees
+            // objects marked Reflection Probe Static.  Without this the room
+            // shell is invisible to the probe and the cubemap is pure sky.
+            PrepareSceneForBake(scene);
+
+            var settings = EnsureLightingSettings();
+            Lightmapping.lightingSettings = settings;
+            Lightmapping.bakeOnSceneLoad = Lightmapping.BakeOnSceneLoadMode.Never;
+
+            // BakeReflectionProbeSnapshot is internal, but it is the supported
+            // fast path used by the Reflection Probe inspector's Bake button:
+            // it refreshes only the probe cubemaps and reuses the baked GI.
+            var method = typeof(Lightmapping).GetMethod(
+                "BakeAllReflectionProbesSnapshots",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (method == null)
+            {
+                throw new MissingMethodException(
+                    "UnityEditor.Lightmapping",
+                    "BakeAllReflectionProbesSnapshots");
+            }
+
+            Debug.Log("[OfficeTower] starting reflection probe bake (reusing baked GI)");
+            var baked = (bool)method.Invoke(null, null);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[OfficeTower] reflection probe bake " + (baked ? "completed" : "failed"));
+        }
+
         private static void PrepareSceneForBake(Scene scene)
         {
             var sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)
@@ -1333,17 +1442,37 @@ namespace Coursework_Master_Degree.Editor
             }
 
             var kept = 0;
+            var probeOnly = 0;
             var cleared = 0;
             foreach (var root in scene.GetRootGameObjects())
             {
                 foreach (var transform in root.GetComponentsInChildren<Transform>(true))
                 {
+                    var name = transform.name;
                     var keepStatic = office != null &&
                                      transform.IsChildOf(office.transform) &&
-                                     LightmappedShellObjects.Contains(transform.name);
+                                     LightmappedShellObjects.Contains(name);
                     if (keepStatic)
                     {
+                        GameObjectUtility.SetStaticEditorFlags(
+                            transform.gameObject,
+                            StaticEditorFlags.ContributeGI |
+                            StaticEditorFlags.BatchingStatic |
+                            StaticEditorFlags.ReflectionProbeStatic);
                         kept++;
+                        continue;
+                    }
+
+                    // These do not contribute to the lightmap, but a baked
+                    // reflection probe must still see the emissive light
+                    // panels and the city outside the windows.
+                    if (name == "office_lights" ||
+                        name.StartsWith("city_", StringComparison.Ordinal))
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(
+                            transform.gameObject,
+                            StaticEditorFlags.ReflectionProbeStatic);
+                        probeOnly++;
                         continue;
                     }
 
@@ -1356,7 +1485,8 @@ namespace Coursework_Master_Degree.Editor
             }
 
             Debug.Log("[OfficeTower] bake scope: " + kept + " shell objects kept static, " +
-                      cleared + " non-shell objects made dynamic");
+                      probeOnly + " reflection-only objects kept static, " +
+                      cleared + " other objects made dynamic");
         }
 
         public static void RebuildPlayableFromCommandLine()
