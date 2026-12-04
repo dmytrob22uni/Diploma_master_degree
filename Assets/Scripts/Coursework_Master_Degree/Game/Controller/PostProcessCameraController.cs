@@ -96,8 +96,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private Volume focusVolume;
         private VolumeProfile focusProfile;
         private DepthOfField depthOfField;
-        private Transform focusTarget;
-        private GameObject focusTool;
+        private float focusObjectRadius;
+        private float focusToolLength;
 
         private Vector3 center;
         private Vector3 forward;
@@ -126,8 +126,10 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            focusTarget = target;
-            focusTool = null;
+            focusObjectRadius = Mathf.Max(
+                0.0f,
+                worldBounds.extents.magnitude);
+            focusToolLength = 0.0f;
             focusController = FindFocusController();
             brain = focusController != null
                 ? focusController.Brain
@@ -204,7 +206,18 @@ namespace Coursework_Master_Degree.Game.Controller
 
         public void SetFocusTool(GameObject tool)
         {
-            focusTool = tool;
+            focusToolLength = 0.0f;
+
+            if (tool != null)
+            {
+                Bounds toolBounds =
+                    PostProcessBoundsUtility.CalculateWorldBounds(
+                        tool,
+                        0.02f);
+                focusToolLength = toolBounds.size.magnitude;
+            }
+
+            UpdateFocusRange();
         }
 
         public void Orbit(Vector2 delta)
@@ -236,14 +249,6 @@ namespace Coursework_Master_Degree.Game.Controller
                 maxDistance);
 
             Apply();
-        }
-
-        private void LateUpdate()
-        {
-            if (isActive)
-            {
-                UpdateFocusRange();
-            }
         }
 
         public void End()
@@ -324,8 +329,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private void DestroyCamera()
         {
             DestroyFocusVolume();
-            focusTarget = null;
-            focusTool = null;
+            focusObjectRadius = 0.0f;
+            focusToolLength = 0.0f;
 
             if (camera == null)
             {
@@ -507,53 +512,24 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private void UpdateFocusRange()
         {
-            if (depthOfField == null ||
-                camera == null ||
-                focusTarget == null)
+            if (depthOfField == null || camera == null)
             {
                 return;
             }
 
-            Bounds subjectBounds = PostProcessBoundsUtility.CalculateWorldBounds(
-                focusTarget.gameObject,
-                0.05f);
-
-            if (focusTool != null && focusTool.activeInHierarchy)
-            {
-                subjectBounds.Encapsulate(
-                    PostProcessBoundsUtility.CalculateWorldBounds(
-                        focusTool,
-                        0.02f));
-            }
-
-            Vector3 cameraPosition = camera.transform.position;
-            Vector3 cameraForward = camera.transform.forward;
-            Vector3 min = subjectBounds.min;
-            Vector3 max = subjectBounds.max;
-            float nearDepth = float.MaxValue;
-            float farDepth = 0.0f;
-
-            for (int cornerIndex = 0; cornerIndex < 8; cornerIndex++)
-            {
-                Vector3 corner = new Vector3(
-                    (cornerIndex & 1) == 0 ? min.x : max.x,
-                    (cornerIndex & 2) == 0 ? min.y : max.y,
-                    (cornerIndex & 4) == 0 ? min.z : max.z);
-                float depth = Vector3.Dot(
-                    corner - cameraPosition,
-                    cameraForward);
-                nearDepth = Mathf.Min(nearDepth, depth);
-                farDepth = Mathf.Max(farDepth, depth);
-            }
-
-            float padding = Mathf.Max(0.0f, FocusPaddingMeters) * 0.5f;
-            nearDepth = Mathf.Max(0.05f, nearDepth - padding);
-            farDepth = Mathf.Max(
+            float radius = Mathf.Max(
+                0.0f,
+                focusObjectRadius +
+                focusToolLength +
+                Mathf.Max(0.0f, FocusPaddingMeters));
+            float nearDepth = Mathf.Max(0.05f, distance - radius);
+            float farDepth = Mathf.Max(
                 nearDepth + 0.01f,
-                farDepth + padding);
-
-            float focusDistance = 2.0f * nearDepth * farDepth /
-                (nearDepth + farDepth);
+                distance + radius);
+            float focusDistance = Mathf.Clamp(
+                distance,
+                nearDepth,
+                farDepth);
             float depthBalance = (farDepth - nearDepth) /
                 (farDepth + nearDepth);
             float focalLength = Mathf.Clamp(FocalLength, 10.0f, 100.0f);
