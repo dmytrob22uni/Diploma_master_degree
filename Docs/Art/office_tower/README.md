@@ -109,6 +109,10 @@ The playable scene is a hybrid setup:
 - A **200-probe Light Probe Group** covers the room. A baked **Reflection Probe**
   covers the full interior (not just the middle of the room) and captures the
   lit shell, the lamp panels, the window view and the city through the glass.
+- The reflection probe box is deliberately larger than the inner room and uses
+  a **0.05 m blend distance**. URP blends any remaining probe weight into the
+  default skybox near the box edge; a tight box made floor-level sills, window
+  frames and shelves reflect the HDRI again.
 - The HDR sky is a real **4096×2048 equirectangular EXR** prepared from Poly
   Haven's CC0 *Kloofendal 48d Partly Cloudy (Pure Sky)*. The skybox material
   uses **Latitude-Longitude** mapping (`_Mapping = 1`), not the 6-frames
