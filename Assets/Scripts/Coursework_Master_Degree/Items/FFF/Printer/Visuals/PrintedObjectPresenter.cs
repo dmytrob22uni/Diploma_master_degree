@@ -189,6 +189,17 @@ namespace Coursework_Master_Degree.Items.FFF
 
             printedData.Bind(printer, printJob);
 
+            ItemFFFSpoolDataHolder spoolData = printer.ActiveSpool != null
+                ? printer.ActiveSpool.Data
+                : null;
+
+            if (spoolData != null)
+            {
+                printedData.SetMaterialProperties(
+                    spoolData.MaterialHardness,
+                    spoolData.MaterialAbrasiveness);
+            }
+
             ObjectToPrintDataHolder objectData =
                 printedObject.GetComponent<ObjectToPrintDataHolder>();
 

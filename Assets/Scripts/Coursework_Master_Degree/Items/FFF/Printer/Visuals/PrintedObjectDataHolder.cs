@@ -25,6 +25,22 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public PrinterJob Job { get; private set; }
 
+        /// <summary>
+        /// Hardness of the filament captured when the print started. Used by
+        /// post-process tool wear after the object leaves the printer.
+        /// </summary>
+        public float MaterialHardness { get; private set; } = 0.75f;
+
+        public float MaterialAbrasiveness { get; private set; } = 0.15f;
+
+        internal void SetMaterialProperties(
+            float hardness,
+            float abrasiveness)
+        {
+            MaterialHardness = Mathf.Clamp01(hardness);
+            MaterialAbrasiveness = Mathf.Clamp01(abrasiveness);
+        }
+
         /// <summary>Final raw quality in 0..85, or -1 for a partial print.</summary>
         public float RawQuality { get; private set; } = -1.0f;
 
