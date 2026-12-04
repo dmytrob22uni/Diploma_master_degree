@@ -164,6 +164,8 @@ namespace Coursework_Master_Degree.Game.Controller
             new PostProcessSandingSurface();
         private readonly PostProcessSupportCutter supportCutter =
             new PostProcessSupportCutter();
+        private readonly PostProcessToolWear toolWear =
+            new PostProcessToolWear();
 
         private GameStatePostProcess state;
         private PrintedObjectDataHolder target;
@@ -293,6 +295,7 @@ namespace Coursework_Master_Degree.Game.Controller
             originalRotation = target.transform.rotation;
             objectYaw = 0.0f;
             objectTilt = 0.0f;
+            toolWear.Begin(tool, target);
 
             CaptureAndPrepareTool();
             Bounds originalBounds = PostProcessBoundsUtility.CalculateWorldBounds(
@@ -362,6 +365,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
             UnsubscribeInput();
 
+            toolWear.End();
             sandingSurface.End();
 
             if (cutIndicator != null)
@@ -903,9 +907,17 @@ namespace Coursework_Master_Degree.Game.Controller
 
             if (toolKind == PostProcessToolKind.Sanding)
             {
-                sandingSurface.Sand(
+                int sanded = sandingSurface.Sand(
                     hoverPoint,
                     SandingBrushRadiusMeters);
+                int totalPoints = target.SandingPoints.Count;
+
+                if (sanded > 0 && totalPoints > 0)
+                {
+                    toolWear.ApplyWork(
+                        sanded / (float)totalPoints);
+                }
+
                 return;
             }
 
@@ -923,11 +935,21 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            supportCutter.Cut(
+            int removed = supportCutter.Cut(
                 target,
                 hoverPoint,
                 SupportCutRadiusMeters,
                 SupportFallLifetimeSeconds);
+
+            if (removed > 0)
+            {
+                int totalSupports = target.InitialSupportCount > 0
+                    ? target.InitialSupportCount
+                    : target.RemainingSupportCount + removed;
+
+                toolWear.ApplyWork(
+                    removed / (float)Mathf.Max(1, totalSupports));
+            }
 
             nextCutTime = Time.unscaledTime +
                 Mathf.Max(0.02f, CutRepeatIntervalSeconds);

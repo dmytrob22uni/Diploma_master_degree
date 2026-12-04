@@ -130,6 +130,32 @@ Targets under an enclosure receive `IsEnclosurePart = true`; the sample
 resolves `EnclosureAware` temperature from that flag instead of
 `GetComponentInParent<PrinterEnclosure>`.
 
+## Post-process tools
+
+Sanding paper, the sanding tool and the support cutting tool use their
+existing `ItemWearLogicUsesHardnessSO` assets. A post-process **use** means
+one complete cleanup of one print:
+
+* all sanding points removed, or
+* all supports cut.
+
+Work is applied only when a sanding point or support is actually removed.
+Entering post-processing or moving the cursor over already-cleaned surfaces
+does not consume condition. Partial cleanup consumes the matching fraction of
+a use, and hardness is read from the filament captured on the printed object,
+so PLA/PETG/ABS/TPU wear the tools at different rates.
+
+| Tool | `ExpectedLifetime` | Estimated active lifetime |
+|---|---:|---:|
+| Sanding paper | 25 full cleanups | ≈ 8–17 min at 20–40 s per object |
+| Sanding tool | 60 full cleanups | ≈ 20–40 min at 20–40 s per object |
+| Support cutting tool | 90 full cleanups | ≈ 15–38 min at 10–25 s per object |
+
+These are game-feel budgets rather than tool-life simulations: the cheap
+paper is the consumable, the steel sanding tool lasts about twice as long,
+and the dedicated cutter lasts longest while still reaching zero during a
+long play session.
+
 ## Authoring
 
 Open `Tools/Manufacturing/Wear Calibration`.
