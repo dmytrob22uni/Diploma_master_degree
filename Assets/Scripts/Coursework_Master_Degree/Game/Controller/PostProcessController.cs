@@ -88,6 +88,16 @@ namespace Coursework_Master_Degree.Game.Controller
         public float ToolSurfaceOffset = 0.002f;
         public Vector3 ToolRotationEuler;
         [Tooltip(
+            "How quickly the held tool turns toward a new hover orientation. " +
+            "Higher values react faster; 0 snaps instantly.")]
+        [Min(0.0f)]
+        public float ToolRotationSharpness = 10.0f;
+        [Tooltip(
+            "How quickly the held tool follows a new hover position. " +
+            "Higher values react faster; 0 snaps instantly.")]
+        [Min(0.0f)]
+        public float ToolPositionSharpness = 25.0f;
+        [Tooltip(
             "Tilt of the cutting tool away from the surface normal toward " +
             "the active hand side.")]
         [Range(0.0f, 60.0f)]
@@ -128,6 +138,11 @@ namespace Coursework_Master_Degree.Game.Controller
         public float SandingAnimationSpeed = 8.0f;
         [Range(0.0f, 45.0f)]
         public float SandingAnimationAngleDegrees = 7.0f;
+        [Tooltip(
+            "Tilt of the sanding tool away from the surface normal toward the " +
+            "active hand side.")]
+        [Range(0.0f, 60.0f)]
+        public float SandingToolTiltDegrees = 35.0f;
         public Material SandingPointMaterial;
 
         [Header("Support cutting")]
@@ -174,8 +189,12 @@ namespace Coursework_Master_Degree.Game.Controller
         private Transform cuttingJawRight;
         private Quaternion cuttingJawLeftRotation;
         private Quaternion cuttingJawRightRotation;
-        private float cuttingJawReach = 0.1f;
-        private int cuttingHandedness;
+        private float toolReach = 0.1f;
+        private int toolHandedness;
+        private bool usesFlatSandingPaper;
+        private Vector3 smoothedToolPosition;
+        private Quaternion smoothedToolRotation;
+        private bool hasToolPose;
 
         private Vector3 originalPosition;
         private Quaternion originalRotation;
@@ -241,6 +260,9 @@ namespace Coursework_Master_Degree.Game.Controller
             target = state.Target;
             tool = state.Tool;
             toolKind = PostProcessToolUtility.GetKind(tool);
+            usesFlatSandingPaper =
+                toolKind == PostProcessToolKind.Sanding &&
+                PostProcessToolUtility.IsSandingPaper(tool);
 
             if (toolKind == PostProcessToolKind.None)
             {
@@ -378,8 +400,10 @@ namespace Coursework_Master_Degree.Game.Controller
             sourceCamera = null;
             cuttingJawLeft = null;
             cuttingJawRight = null;
-            cuttingJawReach = 0.1f;
-            cuttingHandedness = 0;
+            toolReach = 0.1f;
+            toolHandedness = 0;
+            usesFlatSandingPaper = false;
+            hasToolPose = false;
             objectYaw = 0.0f;
             objectTilt = 0.0f;
             objectTiltAxis = Vector3.right;
@@ -571,7 +595,7 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             CacheCuttingJaws();
-            CacheCuttingToolBounds();
+            CacheToolBounds();
             toolObject.SetActive(false);
         }
 
@@ -657,9 +681,9 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
-        private void CacheCuttingToolBounds()
+        private void CacheToolBounds()
         {
-            cuttingJawReach = 0.1f;
+            toolReach = 0.1f;
 
             if (toolObject == null)
             {
@@ -711,9 +735,9 @@ namespace Coursework_Master_Degree.Game.Controller
 
             if (hasBounds)
             {
-                // The jaws are the short +Z end of the tool mesh; the long
-                // handles extend along -Z. Reach is measured to the jaw tip.
-                cuttingJawReach = Mathf.Max(0.01f, localBounds.max.z);
+                // Both held tools put their working end on the short +Z side
+                // and their handles on -Z. Reach is measured to that end.
+                toolReach = Mathf.Max(0.01f, localBounds.max.z);
             }
         }
 
@@ -1106,39 +1130,53 @@ namespace Coursework_Master_Degree.Game.Controller
                 ? cameraController.EventCamera
                 : sourceCamera;
 
-            if (toolKind == PostProcessToolKind.SupportCutting)
+            Vector3 basePosition;
+            Quaternion baseRotation;
+            Vector3 motionForward;
+
+            if (toolKind == PostProcessToolKind.Sanding &&
+                usesFlatSandingPaper)
             {
-                PositionCuttingTool(eventCamera);
-                return;
+                CalculateFlatToolPose(
+                    eventCamera,
+                    out basePosition,
+                    out baseRotation,
+                    out motionForward);
+            }
+            else
+            {
+                CalculateHeldToolPose(
+                    eventCamera,
+                    out basePosition,
+                    out baseRotation,
+                    out motionForward);
             }
 
-            Vector3 forward = eventCamera != null
-                ? eventCamera.transform.forward
-                : target.transform.forward;
-            forward = Vector3.ProjectOnPlane(forward, hoverNormal);
-
-            if (forward.sqrMagnitude <= 0.0001f)
+            if (!hasToolPose || !toolObject.activeSelf)
             {
-                forward = Vector3.ProjectOnPlane(
-                    target.transform.forward,
-                    hoverNormal);
+                smoothedToolPosition = basePosition;
+                smoothedToolRotation = baseRotation;
+                hasToolPose = true;
+            }
+            else
+            {
+                float positionBlend = GetSmoothingFactor(
+                    ToolPositionSharpness);
+                float rotationBlend = GetSmoothingFactor(
+                    ToolRotationSharpness);
+                smoothedToolPosition = Vector3.Lerp(
+                    smoothedToolPosition,
+                    basePosition,
+                    positionBlend);
+                smoothedToolRotation = Quaternion.Slerp(
+                    smoothedToolRotation,
+                    baseRotation,
+                    rotationBlend);
             }
 
-            if (forward.sqrMagnitude <= 0.0001f)
-            {
-                forward = Vector3.Cross(hoverNormal, Vector3.right);
-            }
-
-            forward.Normalize();
-
-            Quaternion rotation = Quaternion.LookRotation(
-                forward,
-                hoverNormal);
-            rotation *= Quaternion.Euler(ToolRotationEuler);
-            Vector3 position = hoverPoint +
-                hoverNormal * ToolSurfaceOffset;
-
-            ApplyToolMotion(ref position, ref rotation, forward);
+            Vector3 position = smoothedToolPosition;
+            Quaternion rotation = smoothedToolRotation;
+            ApplyToolMotion(ref position, ref rotation, motionForward);
 
             toolObject.transform.SetPositionAndRotation(
                 position,
@@ -1147,7 +1185,42 @@ namespace Coursework_Master_Degree.Game.Controller
             ApplyCuttingJawPose();
         }
 
-        private void PositionCuttingTool(Camera eventCamera)
+        private void CalculateFlatToolPose(
+            Camera eventCamera,
+            out Vector3 position,
+            out Quaternion rotation,
+            out Vector3 motionForward)
+        {
+            Vector3 normal = hoverNormal;
+            Vector3 forward = eventCamera != null
+                ? eventCamera.transform.forward
+                : target.transform.forward;
+            forward = Vector3.ProjectOnPlane(forward, normal);
+
+            if (forward.sqrMagnitude <= 0.0001f)
+            {
+                forward = Vector3.ProjectOnPlane(
+                    target.transform.forward,
+                    normal);
+            }
+
+            if (forward.sqrMagnitude <= 0.0001f)
+            {
+                forward = Vector3.Cross(normal, Vector3.right);
+            }
+
+            forward.Normalize();
+            rotation = Quaternion.LookRotation(forward, normal);
+            rotation *= Quaternion.Euler(ToolRotationEuler);
+            position = hoverPoint + normal * ToolSurfaceOffset;
+            motionForward = forward;
+        }
+
+        private void CalculateHeldToolPose(
+            Camera eventCamera,
+            out Vector3 position,
+            out Quaternion rotation,
+            out Vector3 motionForward)
         {
             Vector3 normal = hoverNormal;
             Vector3 viewRight = eventCamera != null
@@ -1160,7 +1233,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 ? eventCamera.transform.forward
                 : target.transform.forward;
 
-            UpdateCuttingHandedness(Vector3.Dot(normal, viewRight));
+            UpdateToolHandedness(Vector3.Dot(normal, viewRight));
 
             Vector3 side = Vector3.ProjectOnPlane(viewRight, normal);
 
@@ -1183,22 +1256,24 @@ namespace Coursework_Master_Degree.Game.Controller
 
             side.Normalize();
 
-            // Jaw tips point into the surface, handles stay outside it. The
-            // whole tool is then tilted toward the active hand so the handle
-            // sits on the same side of the cut as the player's hand.
-            Vector3 jawDirection = -normal;
+            // Working ends touch the surface; handles point back toward the
+            // viewer. The tool is leaned toward the active hand so the back
+            // face stays readable instead of becoming end-on.
+            Vector3 toolDirection = -normal;
+            float tiltDegrees = toolKind == PostProcessToolKind.SupportCutting
+                ? CuttingToolTiltDegrees
+                : SandingToolTiltDegrees;
 
-            if (CuttingToolTiltDegrees > 0.0f &&
-                cuttingHandedness != 0)
+            if (tiltDegrees > 0.0f && toolHandedness != 0)
             {
-                Vector3 tiltAxis = Vector3.Cross(jawDirection, side);
+                Vector3 tiltAxis = Vector3.Cross(toolDirection, side);
 
                 if (tiltAxis.sqrMagnitude > 0.0001f)
                 {
                     tiltAxis.Normalize();
-                    jawDirection = Quaternion.AngleAxis(
-                        CuttingToolTiltDegrees * cuttingHandedness,
-                        tiltAxis) * jawDirection;
+                    toolDirection = Quaternion.AngleAxis(
+                        tiltDegrees * toolHandedness,
+                        tiltAxis) * toolDirection;
                 }
             }
 
@@ -1207,16 +1282,16 @@ namespace Coursework_Master_Degree.Game.Controller
                 : Vector3.zero;
             Vector3 up = Vector3.ProjectOnPlane(
                 cameraFacing,
-                jawDirection);
+                toolDirection);
 
             if (up.sqrMagnitude <= 0.0001f)
             {
-                up = Vector3.ProjectOnPlane(viewUp, jawDirection);
+                up = Vector3.ProjectOnPlane(viewUp, toolDirection);
             }
 
             if (up.sqrMagnitude <= 0.0001f)
             {
-                up = Vector3.ProjectOnPlane(Vector3.up, jawDirection);
+                up = Vector3.ProjectOnPlane(Vector3.up, toolDirection);
             }
 
             if (up.sqrMagnitude <= 0.0001f)
@@ -1225,18 +1300,16 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             up.Normalize();
-
-            Quaternion rotation = Quaternion.LookRotation(
-                jawDirection,
-                up);
+            rotation = Quaternion.LookRotation(toolDirection, up);
             rotation *= Quaternion.Euler(ToolRotationEuler);
 
-            Vector3 tip = hoverPoint +
-                normal * Mathf.Max(0.0f, CuttingToolClearance);
-            Vector3 position = tip - jawDirection * cuttingJawReach;
-            Vector3 motionForward = Vector3.ProjectOnPlane(
-                viewForward,
-                normal);
+            float clearance = toolKind == PostProcessToolKind.SupportCutting
+                ? CuttingToolClearance
+                : ToolSurfaceOffset;
+            Vector3 tip = hoverPoint + normal * Mathf.Max(0.0f, clearance);
+            position = tip - toolDirection * toolReach;
+
+            motionForward = Vector3.ProjectOnPlane(viewForward, normal);
 
             if (motionForward.sqrMagnitude <= 0.0001f)
             {
@@ -1244,30 +1317,34 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             motionForward.Normalize();
-            ApplyToolMotion(ref position, ref rotation, motionForward);
-
-            toolObject.transform.SetPositionAndRotation(
-                position,
-                rotation);
-            toolObject.SetActive(true);
-            ApplyCuttingJawPose();
         }
 
-        private void UpdateCuttingHandedness(float lateralAlignment)
+        private static float GetSmoothingFactor(float sharpness)
+        {
+            if (sharpness <= 0.0f)
+            {
+                return 1.0f;
+            }
+
+            return 1.0f - Mathf.Exp(
+                -sharpness * Time.unscaledDeltaTime);
+        }
+
+        private void UpdateToolHandedness(float lateralAlignment)
         {
             float threshold = Mathf.Clamp01(CuttingHandednessThreshold);
 
             if (lateralAlignment >= threshold)
             {
-                cuttingHandedness = 1;
+                toolHandedness = 1;
             }
             else if (lateralAlignment <= -threshold)
             {
-                cuttingHandedness = -1;
+                toolHandedness = -1;
             }
-            else if (cuttingHandedness == 0)
+            else if (toolHandedness == 0)
             {
-                cuttingHandedness = lateralAlignment >= 0.0f ? 1 : -1;
+                toolHandedness = lateralAlignment >= 0.0f ? 1 : -1;
             }
         }
 
@@ -1321,6 +1398,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private void ClearHover()
         {
             hasHover = false;
+            hasToolPose = false;
 
             if (toolObject != null)
             {

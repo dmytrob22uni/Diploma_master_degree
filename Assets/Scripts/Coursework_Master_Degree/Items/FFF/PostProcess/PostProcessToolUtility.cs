@@ -50,6 +50,26 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             };
         }
 
+        public static bool IsSandingPaper(ItemDataHolder item)
+        {
+            if (item == null ||
+                item.ItemMetaData == null ||
+                item.ItemMetaData.ItemTypes == null)
+            {
+                return false;
+            }
+
+            foreach (ItemType type in item.ItemMetaData.ItemTypes)
+            {
+                if (type == ItemType.SandingPaper)
+                {
+                    return true;
+                }
+            }
+
+            return item.ItemMetaData.Id == "item_sanding_paper";
+        }
+
         public static bool CanProcess(
             PostProcessToolKind kind,
             PrintedObjectDataHolder printedObject)
