@@ -113,6 +113,18 @@ namespace Coursework_Master_Degree.Game.Controller
 
         public Vector3 OrbitCenter => center;
 
+        public Vector3 ViewRight
+        {
+            get
+            {
+                Vector3 right = Vector3.Cross(Vector3.up, forward);
+
+                return right.sqrMagnitude > 0.0001f
+                    ? right.normalized
+                    : Vector3.right;
+            }
+        }
+
         public void Begin(
             Transform target,
             Bounds worldBounds,
@@ -186,6 +198,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 fitDistance,
                 minDistance,
                 maxDistance);
+            RefreshZoomLimits();
 
             float vertical = toView.y;
             float viewPitch = Mathf.Asin(Mathf.Clamp(
@@ -217,7 +230,8 @@ namespace Coursework_Master_Degree.Game.Controller
                 focusToolLength = toolBounds.size.magnitude;
             }
 
-            UpdateFocusRange();
+            RefreshZoomLimits();
+            Apply();
         }
 
         public void Orbit(Vector2 delta)
@@ -249,6 +263,26 @@ namespace Coursework_Master_Degree.Game.Controller
                 maxDistance);
 
             Apply();
+        }
+
+        private void RefreshZoomLimits()
+        {
+            float focusRadius = Mathf.Max(
+                0.0f,
+                focusObjectRadius +
+                focusToolLength +
+                Mathf.Max(0.0f, FocusPaddingMeters));
+            float sphereMinDistance = focusRadius + 0.05f;
+            minDistance = Mathf.Max(minDistance, sphereMinDistance);
+            maxDistance = Mathf.Max(
+                maxDistance,
+                minDistance + Mathf.Max(
+                    0.15f,
+                    focusObjectRadius * 2.0f));
+            distance = Mathf.Clamp(
+                distance,
+                minDistance,
+                maxDistance);
         }
 
         public void End()
