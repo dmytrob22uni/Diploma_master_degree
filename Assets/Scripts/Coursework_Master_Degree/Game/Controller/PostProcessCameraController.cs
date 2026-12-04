@@ -43,7 +43,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public float InitialPitch = 20.0f;
 
         [Header("Zoom")]
-        public float ZoomSensitivity = 0.0004f;
+        public float ZoomSensitivity = 0.005f;
 
         [Min(0.0f)]
         public float MinZoomDistanceFactor = 0.35f;

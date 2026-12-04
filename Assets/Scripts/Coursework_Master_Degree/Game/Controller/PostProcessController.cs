@@ -40,6 +40,16 @@ namespace Coursework_Master_Degree.Game.Controller
         [Tooltip("World height of the staged object's centre.")]
         public float WindowStagingHeight = 1.35f;
 
+        [Header("Post-process camera")]
+        [Tooltip(
+            "Scroll zoom speed. The object-placement state uses 0.005.")]
+        [Min(0.0f)]
+        public float ZoomSensitivity = 0.005f;
+        [Min(0.0f)]
+        public float MinZoomDistanceFactor = 0.35f;
+        [Min(0.0f)]
+        public float MaxZoomDistanceFactor = 4.0f;
+
         [Header("Tool")]
         [Min(0.0f)]
         public float ToolSurfaceOffset = 0.002f;
@@ -248,6 +258,11 @@ namespace Coursework_Master_Degree.Game.Controller
                 target.gameObject,
                 0.1f);
 
+            cameraController.ZoomSensitivity = ZoomSensitivity;
+            cameraController.MinZoomDistanceFactor =
+                MinZoomDistanceFactor;
+            cameraController.MaxZoomDistanceFactor =
+                MaxZoomDistanceFactor;
             cameraController.Begin(
                 target.transform,
                 worldBounds,
