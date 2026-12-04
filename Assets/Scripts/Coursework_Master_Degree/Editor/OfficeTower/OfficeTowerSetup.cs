@@ -1231,12 +1231,14 @@ namespace Coursework_Master_Degree.Editor
 
             var probe = probeObject.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Baked;
-            // Cover the whole interior, including the floor and ceiling
-            // surfaces, not just the middle of the room.  If the influence
-            // box is smaller than the room, objects near the shell fall back
-            // to the skybox reflection again.
-            probe.size = new Vector3(16.5f, 6.4f, 40.5f);
+            // Cover the whole interior, including the floor, ceiling and
+            // window-frame depth.  The box is deliberately larger than the
+            // room: URP blends the remaining probe weight into the default
+            // skybox near the box boundary, which made low shelves and parts
+            // reflect the HDRI again.
+            probe.size = new Vector3(17.5f, 7.2f, 41.5f);
             probe.center = Vector3.zero;
+            probe.blendDistance = 0.05f;
             probe.resolution = 256;
             probe.hdr = true;
             probe.boxProjection = true;

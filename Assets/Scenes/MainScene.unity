@@ -23104,8 +23104,8 @@ ReflectionProbe:
   m_TimeSlicingMode: 0
   m_Resolution: 256
   m_UpdateFrequency: 0
-  m_BoxSize: {x: 30.4, y: 6.4, z: 60.4}
-  m_BoxOffset: {x: 0, y: 0, z: 0}
+  m_BoxSize: {x: 31, y: 9, z: 61}
+  m_BoxOffset: {x: 0, y: 0.8, z: 0}
   m_NearClip: 0.1
   m_FarClip: 3500
   m_ShadowDistance: 100
@@ -23115,7 +23115,7 @@ ReflectionProbe:
     serializedVersion: 2
     m_Bits: 4294966239
   m_IntensityMultiplier: 1
-  m_BlendDistance: 1
+  m_BlendDistance: 0.05
   m_HDR: 1
   m_BoxProjection: 1
   m_RenderDynamicObjects: 0
