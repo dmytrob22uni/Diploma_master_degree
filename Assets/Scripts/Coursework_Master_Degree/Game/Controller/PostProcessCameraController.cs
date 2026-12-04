@@ -18,6 +18,10 @@ namespace Coursework_Master_Degree.Game.Controller
     {
         private const int ActivePriority = 210;
         private const int InactivePriority = -1;
+        private const string FocusProfileResourcePath =
+            "PostProcessing/PostProcessFocusProfile";
+
+        private static VolumeProfile cachedFocusProfileAsset;
 
         [Header("Framing")]
         [Range(20.0f, 80.0f)]
@@ -49,6 +53,11 @@ namespace Coursework_Master_Degree.Game.Controller
 
         [Header("Focus")]
         public bool EnableDepthOfField = true;
+
+        [Tooltip(
+            "Optional authored depth-of-field profile. The Resources fallback " +
+            "is what keeps the post-process shader variants in player builds.")]
+        public VolumeProfile FocusProfile;
 
         [Range(0.1f, 16.0f)]
         [Tooltip("Lower values blur the background more strongly.")]
@@ -317,8 +326,16 @@ namespace Coursework_Master_Degree.Game.Controller
             focusVolume.priority = 100.0f;
             focusVolume.weight = 0.0f;
 
-            focusProfile = ScriptableObject.CreateInstance<VolumeProfile>();
-            depthOfField = focusProfile.Add<DepthOfField>(true);
+            VolumeProfile authoredProfile = ResolveFocusProfileAsset();
+            focusProfile = authoredProfile != null
+                ? Instantiate(authoredProfile)
+                : ScriptableObject.CreateInstance<VolumeProfile>();
+
+            if (!focusProfile.TryGet(out depthOfField))
+            {
+                depthOfField = focusProfile.Add<DepthOfField>(true);
+            }
+
             depthOfField.active = true;
             depthOfField.mode.Override(DepthOfFieldMode.Bokeh);
             depthOfField.aperture.Override(Aperture);
@@ -326,6 +343,22 @@ namespace Coursework_Master_Degree.Game.Controller
             depthOfField.bladeCount.Override(5);
 
             focusVolume.sharedProfile = focusProfile;
+        }
+
+        private VolumeProfile ResolveFocusProfileAsset()
+        {
+            if (FocusProfile != null)
+            {
+                return FocusProfile;
+            }
+
+            if (cachedFocusProfileAsset == null)
+            {
+                cachedFocusProfileAsset = Resources.Load<VolumeProfile>(
+                    FocusProfileResourcePath);
+            }
+
+            return cachedFocusProfileAsset;
         }
 
         private void StartFocusFade(float targetWeight)
