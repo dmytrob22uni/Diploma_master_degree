@@ -68,6 +68,16 @@ namespace Coursework_Master_Degree.Game.Controller
             "Allowed blur at the subject's near/far edges, in screen pixels.")]
         public float SubjectBlurPixels = 2.0f;
 
+        [Header("Object rotation")]
+        [Min(0.0f)]
+        public float ObjectYawDegreesPerInput = 1.0f;
+        [Min(0.0f)]
+        public float ObjectTiltDegreesPerInput = 0.5f;
+        [Range(0.0f, 60.0f)]
+        [Tooltip(
+            "Maximum tilt away from the upright pose while inspecting the object.")]
+        public float ObjectTiltLimitDegrees = 30.0f;
+
         [Header("Tool")]
         [Min(0.0f)]
         public float ToolSurfaceOffset = 0.002f;
@@ -164,6 +174,9 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private Vector3 originalPosition;
         private Quaternion originalRotation;
+        private float objectYaw;
+        private float objectTilt;
+        private Vector3 objectTiltAxis = Vector3.right;
 
         private GameObject cutIndicator;
         private Vector3 hoverPoint;
@@ -251,6 +264,8 @@ namespace Coursework_Master_Degree.Game.Controller
 
             originalPosition = target.transform.position;
             originalRotation = target.transform.rotation;
+            objectYaw = 0.0f;
+            objectTilt = 0.0f;
 
             Vector3 viewPosition = StageTarget(sourceCamera);
             CaptureAndPrepareTool();
@@ -291,6 +306,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 worldBounds,
                 viewPosition);
             cameraController.SetFocusTool(toolObject);
+            objectTiltAxis = cameraController.ViewRight;
 
             EnsureCutIndicator();
             SubscribeInput();
@@ -346,6 +362,9 @@ namespace Coursework_Master_Degree.Game.Controller
             cuttingJawRight = null;
             cuttingJawReach = 0.1f;
             cuttingHandedness = 0;
+            objectYaw = 0.0f;
+            objectTilt = 0.0f;
+            objectTiltAxis = Vector3.right;
         }
 
         private Vector3 StageTarget(Camera viewCamera)
@@ -753,15 +772,29 @@ namespace Coursework_Master_Degree.Game.Controller
         {
             if (!isRotating ||
                 target == null ||
-                Mathf.Approximately(delta.x, 0.0f))
+                (Mathf.Approximately(delta.x, 0.0f) &&
+                 Mathf.Approximately(delta.y, 0.0f)))
             {
                 return;
             }
 
-            target.transform.Rotate(
-                Vector3.up,
-                -delta.x,
-                Space.World);
+            objectYaw = Mathf.Repeat(
+                objectYaw - delta.x * ObjectYawDegreesPerInput,
+                360.0f);
+            objectTilt = Mathf.Clamp(
+                objectTilt - delta.y * ObjectTiltDegreesPerInput,
+                -ObjectTiltLimitDegrees,
+                ObjectTiltLimitDegrees);
+
+            Quaternion yawRotation = Quaternion.AngleAxis(
+                objectYaw,
+                Vector3.up);
+            Quaternion tiltRotation = Quaternion.AngleAxis(
+                objectTilt,
+                objectTiltAxis);
+
+            target.transform.rotation =
+                yawRotation * tiltRotation * originalRotation;
         }
 
         private void HandleProcessing(bool isPressed)
