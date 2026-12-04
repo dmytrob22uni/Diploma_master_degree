@@ -406,11 +406,19 @@ invalid profile rather than silently dropping cells.
 7. `DeviceJobPanel` displays the validator result. It does not call a separate
    estimator.
 8. `PrintJobRequest` stores `PrintSettings`, the resolved layer height, the
-   material, the estimates and the baked visual head speed.
+   material, the estimates, the phase timing and Auto-support overhead, the
+   quality bases and the baked visual head speed.
 9. `Printer` builds a `WearContext` from the estimates and `WearTuningSO`. It
    does not read print profiles during wear.
 10. `PrintedObjectPresenter` uses the request's resolved layer height and the
     printer's visual head speed for the chosen SPEED preset.
+
+The console reads the current validation result only while no job is present.
+Once Start print queues a request, the panel renders the same estimate rows
+from that request until the printed object is removed from the bed. This keeps
+the pre-print scale, phase breakdown and Auto-support overhead visible through
+preheat, printing, pausing, cooling and the finished/partial states; SIM SPEED
+still rescales the displayed phases live.
 
 ## Head motion and simulation speed
 
@@ -469,6 +477,10 @@ The visible head path is a presentation layer, not a second print estimate.
   when `Supports.Auto` is selected, the extra print time and filament against
   the same cell with `Supports.None`. The extra values are informational: the
   selected baked Auto cell is already the source of the job estimate.
+- The estimate card is driven by the job request after Start print, not by the
+  draft placement, so the scale-specific numbers and breakdown do not fall
+  back to a scale-1 preview. The rows stay visible until the printed object is
+  removed from the bed.
 
 ## Bake pipeline
 
@@ -731,7 +743,7 @@ Assets/Scripts/Coursework_Master_Degree/Items/FFF/Printer/Jobs/
   PrintEstimate.cs              estimate + scale sampling
   PrinterPrintProfileSO.cs      generated profile + lookup
   PrinterPrintProfileHolder.cs  prefab reference component
-  PrintJobRequest.cs            settings, material, estimates, scale ratio
+  PrintJobRequest.cs            settings, material, estimate snapshot, placement
   PrintJobValidationResult.cs   HasEstimate, estimates, quality
   PrintJobValidator.cs          single preview/start source
 ```
