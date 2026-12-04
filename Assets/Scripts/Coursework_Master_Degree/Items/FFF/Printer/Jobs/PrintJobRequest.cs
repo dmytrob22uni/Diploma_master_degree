@@ -17,6 +17,11 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             float layerHeightMillimeters,
             float estimatedSeconds,
             float estimatedFilamentMeters,
+            float estimatedPreheatSeconds,
+            float estimatedCoolingSeconds,
+            float estimatedParkRealSeconds,
+            float additionalSupportsPrintSeconds,
+            float additionalSupportsFilamentMeters,
             float visualHeadSpeedMetersPerSecond,
             float qualityMin,
             float qualityMax,
@@ -31,6 +36,11 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             LayerHeightMillimeters = layerHeightMillimeters;
             EstimatedSeconds = estimatedSeconds;
             EstimatedFilamentMeters = estimatedFilamentMeters;
+            EstimatedPreheatSeconds = estimatedPreheatSeconds;
+            EstimatedCoolingSeconds = estimatedCoolingSeconds;
+            EstimatedParkRealSeconds = estimatedParkRealSeconds;
+            AdditionalSupportsPrintSeconds = additionalSupportsPrintSeconds;
+            AdditionalSupportsFilamentMeters = additionalSupportsFilamentMeters;
             VisualHeadSpeedMetersPerSecond = visualHeadSpeedMetersPerSecond;
             QualityMin = qualityMin;
             QualityMax = qualityMax;
@@ -52,6 +62,37 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float EstimatedSeconds { get; }
 
         public float EstimatedFilamentMeters { get; }
+
+        /// <summary>
+        /// Simulated preheat phase captured when the job was validated. Kept
+        /// on the request so the console can keep showing the queued/running
+        /// job breakdown after the draft placement has been consumed.
+        /// </summary>
+        public float EstimatedPreheatSeconds { get; }
+
+        /// <summary>
+        /// Simulated cooling phase captured when the job was validated.
+        /// </summary>
+        public float EstimatedCoolingSeconds { get; }
+
+        /// <summary>
+        /// Real-time park move. It deliberately stays outside the SIM SPEED
+        /// clock, like <see cref="Printer.EstimateParkRealSeconds"/>.
+        /// </summary>
+        public float EstimatedParkRealSeconds { get; }
+
+        /// <summary>
+        /// Print-phase time added by Auto supports versus the same cell with
+        /// Supports.None. Already included in <see cref="EstimatedSeconds"/>.
+        /// </summary>
+        public float AdditionalSupportsPrintSeconds { get; }
+
+        /// <summary>
+        /// Filament added by Auto supports versus the same cell with
+        /// Supports.None. Already included in
+        /// <see cref="EstimatedFilamentMeters"/>.
+        /// </summary>
+        public float AdditionalSupportsFilamentMeters { get; }
 
         /// <summary>
         /// Baked average print-space head speed for the visual path.
