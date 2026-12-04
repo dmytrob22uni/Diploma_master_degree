@@ -111,6 +111,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private float yaw;
         private float pitch;
         private float distance;
+        private float desiredDistance;
         private float minDistance;
         private float maxDistance;
         private bool hasWindowPlane;
@@ -203,7 +204,7 @@ namespace Coursework_Master_Degree.Game.Controller
                     MaxZoomDistanceFactor));
 
             float viewDistance = toView.magnitude;
-            distance = Mathf.Clamp(
+            desiredDistance = Mathf.Clamp(
                 fitDistance,
                 minDistance,
                 maxDistance);
@@ -272,8 +273,15 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            distance = Mathf.Clamp(
-                distance - delta * ZoomSensitivity,
+            // Zooming in must respond immediately even when the window is
+            // currently capping the effective distance. Zooming out instead
+            // updates the remembered distance, so it can be restored once the
+            // camera turns away from the glass again.
+            float baseDistance = delta > 0.0f
+                ? distance
+                : desiredDistance;
+            desiredDistance = Mathf.Clamp(
+                baseDistance - delta * ZoomSensitivity,
                 minDistance,
                 maxDistance);
 
@@ -295,16 +303,16 @@ namespace Coursework_Master_Degree.Game.Controller
                 minDistance + Mathf.Max(
                     0.15f,
                     focusObjectRadius * 2.0f));
-            distance = Mathf.Clamp(
-                distance,
+            desiredDistance = Mathf.Clamp(
+                desiredDistance,
                 minDistance,
                 maxDistance);
         }
 
-        private void ClampDistanceToWindow()
+        private void ApplyZoomDistance()
         {
             distance = Mathf.Clamp(
-                distance,
+                desiredDistance,
                 minDistance,
                 GetWindowLimitedMaxDistance());
         }
@@ -428,6 +436,7 @@ namespace Coursework_Master_Degree.Game.Controller
             DestroyFocusVolume();
             focusObjectRadius = 0.0f;
             focusToolLength = 0.0f;
+            desiredDistance = 0.0f;
             hasWindowPlane = false;
             windowPlane = default;
 
@@ -594,7 +603,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            ClampDistanceToWindow();
+            ApplyZoomDistance();
             float pitchRadians = pitch * Mathf.Deg2Rad;
             Vector3 horizontalDirection =
                 Quaternion.AngleAxis(yaw, Vector3.up) * forward;
