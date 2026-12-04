@@ -21,9 +21,11 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             Vector3 viewSource,
             float insetMeters,
             float heightMeters,
-            out Vector3 viewPosition)
+            out Vector3 viewPosition,
+            out Plane windowPlane)
         {
             viewPosition = default;
+            windowPlane = default;
 
             if (target == null)
             {
@@ -120,6 +122,7 @@ namespace Coursework_Master_Degree.Items.FFF.PostProcess
             viewPosition = stagedBounds.center +
                 inward * viewDistance +
                 Vector3.up * 0.25f;
+            windowPlane = new Plane(inward, windowPoint);
             return true;
         }
 

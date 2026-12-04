@@ -39,6 +39,11 @@ namespace Coursework_Master_Degree.Game.Controller
         public float WindowStagingInset = 0.38f;
         [Tooltip("World height of the staged object's centre.")]
         public float WindowStagingHeight = 1.35f;
+        [Tooltip(
+            "Minimum distance kept between the post-process camera and the " +
+            "window glass.")]
+        [Min(0.0f)]
+        public float WindowCameraClearance = 0.12f;
 
         [Header("Post-process camera")]
         [Tooltip(
@@ -267,8 +272,17 @@ namespace Coursework_Master_Degree.Game.Controller
             objectYaw = 0.0f;
             objectTilt = 0.0f;
 
-            Vector3 viewPosition = StageTarget(sourceCamera);
             CaptureAndPrepareTool();
+            Bounds originalBounds = PostProcessBoundsUtility.CalculateWorldBounds(
+                target.gameObject,
+                0.05f);
+            float minimumWindowInset = CalculateWindowMinimumInset(
+                originalBounds);
+            Vector3 viewPosition = StageTarget(
+                sourceCamera,
+                minimumWindowInset,
+                out bool hasWindowPlane,
+                out Plane windowPlane);
 
             if (toolKind == PostProcessToolKind.Sanding)
             {
@@ -301,10 +315,14 @@ namespace Coursework_Master_Degree.Game.Controller
             cameraController.MinAperture = MinAperture;
             cameraController.MaxAperture = MaxAperture;
             cameraController.SubjectBlurPixels = SubjectBlurPixels;
+            cameraController.WindowClearanceMeters = WindowCameraClearance;
             cameraController.Begin(
                 target.transform,
                 worldBounds,
                 viewPosition);
+            cameraController.SetWindowPlane(
+                hasWindowPlane,
+                windowPlane);
             cameraController.SetFocusTool(toolObject);
             objectTiltAxis = cameraController.ViewRight;
 
@@ -367,8 +385,14 @@ namespace Coursework_Master_Degree.Game.Controller
             objectTiltAxis = Vector3.right;
         }
 
-        private Vector3 StageTarget(Camera viewCamera)
+        private Vector3 StageTarget(
+            Camera viewCamera,
+            float minimumWindowInset,
+            out bool hasWindowPlane,
+            out Plane windowPlane)
         {
+            hasWindowPlane = false;
+            windowPlane = default;
             Vector3 viewPosition = viewCamera != null
                 ? viewCamera.transform.position
                 : originalPosition + Vector3.up * 1.5f;
@@ -385,10 +409,14 @@ namespace Coursework_Master_Degree.Game.Controller
                 PostProcessWindowStaging.TryStage(
                     target,
                     viewPosition,
-                    WindowStagingInset,
+                    Mathf.Max(
+                        WindowStagingInset,
+                        minimumWindowInset),
                     WindowStagingHeight,
-                    out Vector3 windowViewPosition))
+                    out Vector3 windowViewPosition,
+                    out windowPlane))
             {
+                hasWindowPlane = true;
                 return windowViewPosition;
             }
 
@@ -410,6 +438,29 @@ namespace Coursework_Master_Degree.Game.Controller
                 Vector3.up * StagingHeightOffset;
             target.transform.rotation = originalRotation;
             return viewPosition;
+        }
+
+        private float CalculateWindowMinimumInset(Bounds originalBounds)
+        {
+            float objectRadius = originalBounds.extents.magnitude;
+            float toolLength = 0.0f;
+
+            if (toolObject != null)
+            {
+                Bounds toolBounds =
+                    PostProcessBoundsUtility.CalculateWorldBounds(
+                        toolObject,
+                        0.02f);
+                toolLength = toolBounds.size.magnitude;
+            }
+
+            float focusRadius = objectRadius +
+                toolLength +
+                Mathf.Max(0.0f, FocusPaddingMeters);
+
+            return focusRadius +
+                PostProcessCameraController.SphereClearanceMeters +
+                Mathf.Max(0.0f, WindowCameraClearance);
         }
 
         private static Camera ResolveSourceCamera(GameStateManager manager)

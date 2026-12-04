@@ -17,6 +17,8 @@ namespace Coursework_Master_Degree.Game.Controller
     /// </summary>
     public sealed class PostProcessCameraController : MonoBehaviour
     {
+        public const float SphereClearanceMeters = 0.05f;
+
         private const int ActivePriority = 210;
         private const int InactivePriority = -1;
         private const string FocusProfileResourcePath =
@@ -51,6 +53,11 @@ namespace Coursework_Master_Degree.Game.Controller
 
         [Min(0.0f)]
         public float MaxZoomDistanceFactor = 4.0f;
+
+        [Tooltip(
+            "Minimum distance kept between the camera and the window glass.")]
+        [Min(0.0f)]
+        public float WindowClearanceMeters = 0.12f;
 
         [Header("Focus")]
         public bool EnableDepthOfField = true;
@@ -106,6 +113,8 @@ namespace Coursework_Master_Degree.Game.Controller
         private float distance;
         private float minDistance;
         private float maxDistance;
+        private bool hasWindowPlane;
+        private Plane windowPlane;
         private bool isActive;
 
         public Camera EventCamera =>
@@ -217,6 +226,12 @@ namespace Coursework_Master_Degree.Game.Controller
             isActive = true;
         }
 
+        public void SetWindowPlane(bool hasPlane, Plane plane)
+        {
+            hasWindowPlane = hasPlane;
+            windowPlane = plane;
+        }
+
         public void SetFocusTool(GameObject tool)
         {
             focusToolLength = 0.0f;
@@ -272,7 +287,8 @@ namespace Coursework_Master_Degree.Game.Controller
                 focusObjectRadius +
                 focusToolLength +
                 Mathf.Max(0.0f, FocusPaddingMeters));
-            float sphereMinDistance = focusRadius + 0.05f;
+            float sphereMinDistance =
+                focusRadius + SphereClearanceMeters;
             minDistance = Mathf.Max(minDistance, sphereMinDistance);
             maxDistance = Mathf.Max(
                 maxDistance,
@@ -281,6 +297,53 @@ namespace Coursework_Master_Degree.Game.Controller
                     focusObjectRadius * 2.0f));
             distance = Mathf.Clamp(
                 distance,
+                minDistance,
+                maxDistance);
+        }
+
+        private void ClampDistanceToWindow()
+        {
+            distance = Mathf.Clamp(
+                distance,
+                minDistance,
+                GetWindowLimitedMaxDistance());
+        }
+
+        private float GetWindowLimitedMaxDistance()
+        {
+            if (!hasWindowPlane)
+            {
+                return maxDistance;
+            }
+
+            float available = windowPlane.GetDistanceToPoint(center) -
+                Mathf.Max(0.0f, WindowClearanceMeters);
+
+            if (available <= 0.0f)
+            {
+                return minDistance;
+            }
+
+            float pitchRadians = pitch * Mathf.Deg2Rad;
+            Vector3 horizontalDirection =
+                Quaternion.AngleAxis(yaw, Vector3.up) * forward;
+            float towardWindow = -Vector3.Dot(
+                horizontalDirection,
+                windowPlane.normal);
+
+            if (towardWindow <= 0.0001f)
+            {
+                return maxDistance;
+            }
+
+            float horizontalFactor = Mathf.Max(
+                0.01f,
+                Mathf.Cos(pitchRadians));
+            float allowed = available /
+                (towardWindow * horizontalFactor);
+
+            return Mathf.Clamp(
+                allowed,
                 minDistance,
                 maxDistance);
         }
@@ -365,6 +428,8 @@ namespace Coursework_Master_Degree.Game.Controller
             DestroyFocusVolume();
             focusObjectRadius = 0.0f;
             focusToolLength = 0.0f;
+            hasWindowPlane = false;
+            windowPlane = default;
 
             if (camera == null)
             {
@@ -529,6 +594,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
+            ClampDistanceToWindow();
             float pitchRadians = pitch * Mathf.Deg2Rad;
             Vector3 horizontalDirection =
                 Quaternion.AngleAxis(yaw, Vector3.up) * forward;
