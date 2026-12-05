@@ -599,17 +599,101 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "InitiateCameraRotationAroundApplyTarget",
+                    "type": "Button",
+                    "id": "296f64b2-46d7-43b2-a3f7-39a17777634c",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "RotateCameraAroundApplyTarget",
+                    "type": "Value",
+                    "id": "e3173ad0-ded1-4c3e-a855-7e180ebba252",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
+                    "name": "ZoomCameraOnApplyTarget",
+                    "type": "Value",
+                    "id": "844e73b5-5e5c-44e9-961d-6dc18a744d2b",
+                    "expectedControlType": "Delta",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
+                    "name": "MoveApplyTool",
+                    "type": "Value",
+                    "id": "793d0fe0-8039-4f4a-8002-4fa90bfa5e82",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
                 }
             ],
             "bindings": [
                 {
                     "name": "",
-                    "id": "5e19dd39-118d-46d2-be06-765c290eb90a",
+                    "id": "c76224ab-f9b4-4a61-af8d-09d5504cecf6",
                     "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": ";keyboard&mouse",
                     "action": "ApplyItem",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f6f6f0df-2327-4b2b-8d8b-9f120ef1c5b3",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard&mouse",
+                    "action": "InitiateCameraRotationAroundApplyTarget",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "50d9c467-b25c-43ae-ab25-7f11089e129b",
+                    "path": "<Mouse>/delta",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard&mouse",
+                    "action": "RotateCameraAroundApplyTarget",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a4ed3ee9-3c0f-4ae0-8225-01eb942f3f25",
+                    "path": "<Mouse>/scroll",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard&mouse",
+                    "action": "ZoomCameraOnApplyTarget",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "238a0479-4a73-4f2b-8fe2-6842ad73a4b0",
+                    "path": "<Pointer>/position",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";keyboard&mouse",
+                    "action": "MoveApplyTool",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

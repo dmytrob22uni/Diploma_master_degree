@@ -61,7 +61,11 @@ namespace Coursework_Master_Degree.Input
         public event Action OnDisconnectPlugEvent = delegate { };
 
         // === ItemApply events ===
-        public event Action OnApplyItemEvent = delegate { };
+        public event Action<bool> OnInitiateApplyItemEvent = delegate { };
+        public event Action<bool> OnInitiateApplyCameraRotationEvent = delegate { };
+        public event Action<Vector2> OnRotateApplyCameraEvent = delegate { };
+        public event Action<float> OnZoomApplyCameraEvent = delegate { };
+        public event Action<Vector2> OnMoveApplyToolEvent = delegate { };
 
         // === PostProcess events ===
         public event Action<bool> OnInitiateCameraRotationAroundObjectEvent = delegate { };
@@ -179,6 +183,7 @@ namespace Coursework_Master_Degree.Input
         {
             DisableAllInput();
             gameInputActions.Movement.Enable();
+            gameInputActions.QuitCancel.Enable();
             gameInputActions.ItemApply.Enable();
         }
 
@@ -475,10 +480,47 @@ namespace Coursework_Master_Degree.Input
 
         public void OnApplyItem(InputAction.CallbackContext context)
         {
-            if (context.performed)
+            if (context.started)
             {
-                OnApplyItemEvent?.Invoke();
+                OnInitiateApplyItemEvent?.Invoke(true);
             }
+            else if (context.canceled)
+            {
+                OnInitiateApplyItemEvent?.Invoke(false);
+            }
+        }
+
+        public void OnInitiateCameraRotationAroundApplyTarget(
+            InputAction.CallbackContext context)
+        {
+            if (context.started)
+            {
+                OnInitiateApplyCameraRotationEvent?.Invoke(true);
+            }
+            else if (context.canceled)
+            {
+                OnInitiateApplyCameraRotationEvent?.Invoke(false);
+            }
+        }
+
+        public void OnRotateCameraAroundApplyTarget(
+            InputAction.CallbackContext context)
+        {
+            OnRotateApplyCameraEvent?.Invoke(
+                context.ReadValue<Vector2>());
+        }
+
+        public void OnZoomCameraOnApplyTarget(
+            InputAction.CallbackContext context)
+        {
+            OnZoomApplyCameraEvent?.Invoke(
+                context.ReadValue<Vector2>().y);
+        }
+
+        public void OnMoveApplyTool(InputAction.CallbackContext context)
+        {
+            OnMoveApplyToolEvent?.Invoke(
+                context.ReadValue<Vector2>());
         }
 
         // === PostProcess callbacks ===================================================================================

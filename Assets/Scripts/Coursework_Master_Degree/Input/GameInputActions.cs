@@ -687,17 +687,101 @@ namespace Coursework_Master_Degree.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""InitiateCameraRotationAroundApplyTarget"",
+                    ""type"": ""Button"",
+                    ""id"": ""296f64b2-46d7-43b2-a3f7-39a17777634c"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""RotateCameraAroundApplyTarget"",
+                    ""type"": ""Value"",
+                    ""id"": ""e3173ad0-ded1-4c3e-a855-7e180ebba252"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""ZoomCameraOnApplyTarget"",
+                    ""type"": ""Value"",
+                    ""id"": ""844e73b5-5e5c-44e9-961d-6dc18a744d2b"",
+                    ""expectedControlType"": ""Delta"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""MoveApplyTool"",
+                    ""type"": ""Value"",
+                    ""id"": ""793d0fe0-8039-4f4a-8002-4fa90bfa5e82"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
                 {
                     ""name"": """",
-                    ""id"": ""5e19dd39-118d-46d2-be06-765c290eb90a"",
+                    ""id"": ""c76224ab-f9b4-4a61-af8d-09d5504cecf6"",
                     ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";keyboard&mouse"",
                     ""action"": ""ApplyItem"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f6f6f0df-2327-4b2b-8d8b-9f120ef1c5b3"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard&mouse"",
+                    ""action"": ""InitiateCameraRotationAroundApplyTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""50d9c467-b25c-43ae-ab25-7f11089e129b"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard&mouse"",
+                    ""action"": ""RotateCameraAroundApplyTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a4ed3ee9-3c0f-4ae0-8225-01eb942f3f25"",
+                    ""path"": ""<Mouse>/scroll"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard&mouse"",
+                    ""action"": ""ZoomCameraOnApplyTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""238a0479-4a73-4f2b-8fe2-6842ad73a4b0"",
+                    ""path"": ""<Pointer>/position"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";keyboard&mouse"",
+                    ""action"": ""MoveApplyTool"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1385,6 +1469,10 @@ namespace Coursework_Master_Degree.Input
             // ItemApply
             m_ItemApply = asset.FindActionMap("ItemApply", throwIfNotFound: true);
             m_ItemApply_ApplyItem = m_ItemApply.FindAction("ApplyItem", throwIfNotFound: true);
+            m_ItemApply_InitiateCameraRotationAroundApplyTarget = m_ItemApply.FindAction("InitiateCameraRotationAroundApplyTarget", throwIfNotFound: true);
+            m_ItemApply_RotateCameraAroundApplyTarget = m_ItemApply.FindAction("RotateCameraAroundApplyTarget", throwIfNotFound: true);
+            m_ItemApply_ZoomCameraOnApplyTarget = m_ItemApply.FindAction("ZoomCameraOnApplyTarget", throwIfNotFound: true);
+            m_ItemApply_MoveApplyTool = m_ItemApply.FindAction("MoveApplyTool", throwIfNotFound: true);
             // PostProcess
             m_PostProcess = asset.FindActionMap("PostProcess", throwIfNotFound: true);
             m_PostProcess_InitiateCameraRotationAroundObject = m_PostProcess.FindAction("InitiateCameraRotationAroundObject", throwIfNotFound: true);
@@ -2358,6 +2446,10 @@ namespace Coursework_Master_Degree.Input
         private readonly InputActionMap m_ItemApply;
         private List<IItemApplyActions> m_ItemApplyActionsCallbackInterfaces = new List<IItemApplyActions>();
         private readonly InputAction m_ItemApply_ApplyItem;
+        private readonly InputAction m_ItemApply_InitiateCameraRotationAroundApplyTarget;
+        private readonly InputAction m_ItemApply_RotateCameraAroundApplyTarget;
+        private readonly InputAction m_ItemApply_ZoomCameraOnApplyTarget;
+        private readonly InputAction m_ItemApply_MoveApplyTool;
         /// <summary>
         /// Provides access to input actions defined in input action map "ItemApply".
         /// </summary>
@@ -2373,6 +2465,22 @@ namespace Coursework_Master_Degree.Input
             /// Provides access to the underlying input action "ItemApply/ApplyItem".
             /// </summary>
             public InputAction @ApplyItem => m_Wrapper.m_ItemApply_ApplyItem;
+            /// <summary>
+            /// Provides access to the underlying input action "ItemApply/InitiateCameraRotationAroundApplyTarget".
+            /// </summary>
+            public InputAction @InitiateCameraRotationAroundApplyTarget => m_Wrapper.m_ItemApply_InitiateCameraRotationAroundApplyTarget;
+            /// <summary>
+            /// Provides access to the underlying input action "ItemApply/RotateCameraAroundApplyTarget".
+            /// </summary>
+            public InputAction @RotateCameraAroundApplyTarget => m_Wrapper.m_ItemApply_RotateCameraAroundApplyTarget;
+            /// <summary>
+            /// Provides access to the underlying input action "ItemApply/ZoomCameraOnApplyTarget".
+            /// </summary>
+            public InputAction @ZoomCameraOnApplyTarget => m_Wrapper.m_ItemApply_ZoomCameraOnApplyTarget;
+            /// <summary>
+            /// Provides access to the underlying input action "ItemApply/MoveApplyTool".
+            /// </summary>
+            public InputAction @MoveApplyTool => m_Wrapper.m_ItemApply_MoveApplyTool;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -2402,6 +2510,18 @@ namespace Coursework_Master_Degree.Input
                 @ApplyItem.started += instance.OnApplyItem;
                 @ApplyItem.performed += instance.OnApplyItem;
                 @ApplyItem.canceled += instance.OnApplyItem;
+                @InitiateCameraRotationAroundApplyTarget.started += instance.OnInitiateCameraRotationAroundApplyTarget;
+                @InitiateCameraRotationAroundApplyTarget.performed += instance.OnInitiateCameraRotationAroundApplyTarget;
+                @InitiateCameraRotationAroundApplyTarget.canceled += instance.OnInitiateCameraRotationAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.started += instance.OnRotateCameraAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.performed += instance.OnRotateCameraAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.canceled += instance.OnRotateCameraAroundApplyTarget;
+                @ZoomCameraOnApplyTarget.started += instance.OnZoomCameraOnApplyTarget;
+                @ZoomCameraOnApplyTarget.performed += instance.OnZoomCameraOnApplyTarget;
+                @ZoomCameraOnApplyTarget.canceled += instance.OnZoomCameraOnApplyTarget;
+                @MoveApplyTool.started += instance.OnMoveApplyTool;
+                @MoveApplyTool.performed += instance.OnMoveApplyTool;
+                @MoveApplyTool.canceled += instance.OnMoveApplyTool;
             }
 
             /// <summary>
@@ -2416,6 +2536,18 @@ namespace Coursework_Master_Degree.Input
                 @ApplyItem.started -= instance.OnApplyItem;
                 @ApplyItem.performed -= instance.OnApplyItem;
                 @ApplyItem.canceled -= instance.OnApplyItem;
+                @InitiateCameraRotationAroundApplyTarget.started -= instance.OnInitiateCameraRotationAroundApplyTarget;
+                @InitiateCameraRotationAroundApplyTarget.performed -= instance.OnInitiateCameraRotationAroundApplyTarget;
+                @InitiateCameraRotationAroundApplyTarget.canceled -= instance.OnInitiateCameraRotationAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.started -= instance.OnRotateCameraAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.performed -= instance.OnRotateCameraAroundApplyTarget;
+                @RotateCameraAroundApplyTarget.canceled -= instance.OnRotateCameraAroundApplyTarget;
+                @ZoomCameraOnApplyTarget.started -= instance.OnZoomCameraOnApplyTarget;
+                @ZoomCameraOnApplyTarget.performed -= instance.OnZoomCameraOnApplyTarget;
+                @ZoomCameraOnApplyTarget.canceled -= instance.OnZoomCameraOnApplyTarget;
+                @MoveApplyTool.started -= instance.OnMoveApplyTool;
+                @MoveApplyTool.performed -= instance.OnMoveApplyTool;
+                @MoveApplyTool.canceled -= instance.OnMoveApplyTool;
             }
 
             /// <summary>
@@ -3578,6 +3710,34 @@ namespace Coursework_Master_Degree.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnApplyItem(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "InitiateCameraRotationAroundApplyTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnInitiateCameraRotationAroundApplyTarget(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "RotateCameraAroundApplyTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRotateCameraAroundApplyTarget(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "ZoomCameraOnApplyTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnZoomCameraOnApplyTarget(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "MoveApplyTool" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnMoveApplyTool(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "PostProcess" which allows adding and removing callbacks.
