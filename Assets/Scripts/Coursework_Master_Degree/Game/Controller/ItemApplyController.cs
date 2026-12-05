@@ -27,8 +27,17 @@ namespace Coursework_Master_Degree.Game.Controller
         [Header("Camera")]
         [Min(0.0f)]
         public float OrbitSensitivity = 0.28f;
+        [Tooltip("Matches the ObjectPlace camera zoom speed.")]
         [Min(0.0f)]
-        public float ZoomSensitivity = 0.0004f;
+        public float ZoomSensitivity = 0.005f;
+        [Min(0.0f)]
+        [Tooltip(
+            "Minimum zoom distance as a fraction of the focused radius.")]
+        public float MinZoomDistanceFactor = 0.55f;
+        [Min(0.0f)]
+        [Tooltip(
+            "Maximum zoom distance as a fraction of the focused radius.")]
+        public float MaxZoomDistanceFactor = 5.0f;
         [Range(20.0f, 80.0f)]
         public float FieldOfView = 45.0f;
         [Range(-80.0f, 45.0f)]
@@ -404,6 +413,8 @@ namespace Coursework_Master_Degree.Game.Controller
             cameraController.MaxPitch = MaxPitch;
             cameraController.OrbitSensitivity = OrbitSensitivity;
             cameraController.ZoomSensitivity = ZoomSensitivity;
+            cameraController.MinZoomDistanceFactor = MinZoomDistanceFactor;
+            cameraController.MaxZoomDistanceFactor = MaxZoomDistanceFactor;
             cameraController.EnableDepthOfField = true;
             bool isSpray = kind == ItemApplyKind.AdhesiveSpray ||
                 kind == ItemApplyKind.CleaningSpray;
