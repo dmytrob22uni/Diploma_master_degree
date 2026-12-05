@@ -160,9 +160,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
             if (ApplyText != null)
             {
-                // The action label is always "Apply"; keep it at the same
-                // fixed size as the rest of the hover hints instead of
-                // shrinking when a longer text is assigned.
+                // Apply labels may include a parenthesised block reason.
+                // Keep the same fixed size as the rest of the hover hints
+                // instead of shrinking when the reason changes.
                 ApplyText.enableAutoSizing = false;
                 ApplyText.fontSize = 20.0f;
             }
@@ -338,13 +338,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     : "Apply";
             }
 
-            // Allowed targets report progress; blocked targets explain why
-            // the action is unavailable. Both live on the fixed-size hover
-            // line, leaving the Apply label itself unchanged.
+            // The shared hover line only reports coverage progress. Block
+            // reasons stay on the fixed-size Apply label instead.
             string nextInfo = found
-                ? (nextTarget.IsAllowed
-                    ? nextTarget.BuildProgressText()
-                    : nextTarget.BlockReason)
+                ? nextTarget.BuildProgressText()
                 : default;
 
             if (applyInfo != nextInfo)
