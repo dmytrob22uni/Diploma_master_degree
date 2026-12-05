@@ -15,17 +15,17 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
         private const string CoatingShaderName = "Coursework/PlateCoating";
 
         private static readonly Color AdhesiveColor =
-            new Color(0.92f, 0.96f, 1.0f, 0.10f);
+            new Color(0.92f, 0.96f, 1.0f, 0.07f);
         private static readonly Color AdhesiveSheenColor =
-            new Color(0.94f, 0.97f, 1.0f, 0.48f);
+            new Color(0.94f, 0.97f, 1.0f, 0.24f);
         private static readonly Color ResidueColor =
             new Color(0.44f, 0.42f, 0.39f, 0.26f);
         private static readonly Color ResidueSheenColor =
             new Color(0.58f, 0.55f, 0.50f, 0.24f);
         private static readonly Color CleaningColor =
-            new Color(0.42f, 0.76f, 0.84f, 0.16f);
+            new Color(0.42f, 0.76f, 0.84f, 0.12f);
         private static readonly Color CleaningSheenColor =
-            new Color(0.72f, 0.93f, 0.98f, 0.28f);
+            new Color(0.72f, 0.93f, 0.98f, 0.18f);
 
         private PlateCoatingMask adhesiveMask;
         private PlateCoatingMask cleaningMask;
