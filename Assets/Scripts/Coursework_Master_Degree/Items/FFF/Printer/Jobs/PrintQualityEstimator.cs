@@ -11,24 +11,24 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
     /// the print finishes, using the job's one-way enclosure outcome.
     ///
     /// An ideal raw print (enclosure, calibrated, no pauses, best layer/speed
-    /// permutation, supports handled correctly) tops out at 85. The combined
-    /// post-processing headroom is 20 points: adhesive spray 10, support
-    /// cutting 5 and sanding 5. The 5-point mistake allowance is preserved, so
-    /// a raw 80 print prepared and finished perfectly still reaches 100.
+    /// permutation, supports handled correctly) tops out at 75. The combined
+    /// post-processing headroom is 30 points: adhesive spray 10, support
+    /// cutting 10 and sanding 10. The 5-point mistake allowance is preserved,
+    /// so a raw 70 print prepared and finished perfectly still reaches 100.
     /// </summary>
     public static class PrintQualityEstimator
     {
-        // Tuned so the best raw permutation + enclosure lands on 85, while
-        // normal/normal starts in the high 70s before post-processing.
-        private const float BaseQuality = 74.0f;
+        // Tuned so the best raw permutation + enclosure lands on 75, while
+        // normal/normal starts in the high 60s before post-processing.
+        private const float BaseQuality = 64.0f;
         private const float Variance = 5.0f;
 
         /// <summary>
-        /// Raw prints cap at 85 even with an enclosure. Post-processing can
+        /// Raw prints cap at 75 even with an enclosure. Post-processing can
         /// improve the final object beyond this raw ceiling, up to 100.
         /// </summary>
         public const float MinimumRawQuality = 20.0f;
-        public const float MaximumRawQuality = 85.0f;
+        public const float MaximumRawQuality = 75.0f;
         public const float EnclosureQualityBonus = 5.0f;
         public const float NoEnclosurePenalty = 9.0f;
         public const float MaximumPauseQualityPenalty = 20.0f;
@@ -43,10 +43,10 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public const float MaximumAdhesiveQualityGain = 10.0f;
 
         /// <summary>Maximum quality recovered by full support removal.</summary>
-        public const float MaximumSupportCuttingQualityGain = 5.0f;
+        public const float MaximumSupportCuttingQualityGain = 10.0f;
 
         /// <summary>Maximum quality recovered by fully sanding the print.</summary>
-        public const float MaximumSandingQualityGain = 5.0f;
+        public const float MaximumSandingQualityGain = 10.0f;
 
         /// <summary>Total post-processing headroom kept below final 100.</summary>
         public const float MaximumPostProcessQualityGain =
