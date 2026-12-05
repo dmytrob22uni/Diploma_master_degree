@@ -61,7 +61,9 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         public string BuildApplyLabel()
         {
-            return IsAllowed ? "Apply" : $"Apply ({BlockReason})";
+            // Keep the action label short and stable; the hover line carries
+            // any block reason so the "Apply" text never changes size.
+            return "Apply";
         }
     }
 
