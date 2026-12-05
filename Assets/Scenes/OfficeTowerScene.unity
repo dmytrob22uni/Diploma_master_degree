@@ -33444,6 +33444,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2099141763}
     - target: {fileID: 936185368355783415, guid: 8eb2292fea7b2de04a7b58d11c083413, type: 3}
+      propertyPath: ApplyText
+      value: 
+      objectReference: {fileID: 1965098484}
+    - target: {fileID: 936185368355783415, guid: 8eb2292fea7b2de04a7b58d11c083413, type: 3}
       propertyPath: PlaceRoot
       value: 
       objectReference: {fileID: 1234488328}

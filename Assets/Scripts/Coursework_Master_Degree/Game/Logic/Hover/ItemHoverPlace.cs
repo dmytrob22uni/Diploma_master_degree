@@ -49,6 +49,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         public GameObject InstallModeRoot;
         public GameObject PostProcessRoot;
         public GameObject ApplyRoot;
+        public TextMeshProUGUI ApplyText;
 
         [Header("Install Block Info")]
         [Min(0.1f)]
@@ -156,6 +157,13 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         {
             propertyBlock = new MaterialPropertyBlock();
             propertyID = Shader.PropertyToID("_placement_state");
+
+            if (ApplyText != null)
+            {
+                ApplyText.enableAutoSizing = true;
+                ApplyText.fontSizeMin = 8.0f;
+                ApplyText.fontSizeMax = 20.0f;
+            }
 
             ClearHover();
             CancelRoot.SetActive(false);
@@ -321,9 +329,21 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ApplyRoot.SetActive(found);
             }
 
+            if (ApplyText != null)
+            {
+                ApplyText.text = found
+                    ? nextTarget.BuildApplyLabel()
+                    : "Apply";
+            }
+
             string nextInfo = found
-                ? nextTarget.BuildDisplayText()
+                ? nextTarget.BuildProgressText()
                 : default;
+
+            if (found && ApplyText == null && !nextTarget.IsAllowed)
+            {
+                nextInfo += $" ({nextTarget.BlockReason})";
+            }
 
             if (applyInfo != nextInfo)
             {
