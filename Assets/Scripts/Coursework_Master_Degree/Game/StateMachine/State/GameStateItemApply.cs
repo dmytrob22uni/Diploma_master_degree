@@ -2,6 +2,7 @@ using Coursework_Master_Degree.Game.Controller;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.FFF.Apply;
 
 namespace Coursework_Master_Degree.Game.StateMachine.State
 {
@@ -16,6 +17,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
         public ItemDataHolder Tool { get; }
         public Printer Printer { get; }
         public PrintedObjectDataHolder PrintedObject { get; }
+        public PrintPlateTreatmentState PlateTreatment { get; }
         public GameState ReturnState { get; }
 
         private readonly PlayerController playerController;
@@ -26,11 +28,13 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             ItemDataHolder tool,
             Printer printer,
             PrintedObjectDataHolder printedObject = null,
+            PrintPlateTreatmentState plateTreatment = null,
             GameState returnState = null)
         {
             Tool = tool;
             Printer = printer;
             PrintedObject = printedObject;
+            PlateTreatment = plateTreatment;
             ReturnState = returnState;
 
             GameStateManager manager = GameStateManager.Instance;

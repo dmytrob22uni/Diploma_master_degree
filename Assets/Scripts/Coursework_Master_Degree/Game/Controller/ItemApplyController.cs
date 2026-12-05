@@ -40,7 +40,14 @@ namespace Coursework_Master_Degree.Game.Controller
 
         [Header("Tool motion")]
         [Min(0.0f)]
-        public float ToolSurfaceOffset = 0.0025f;
+        public float ToolSurfaceOffset = 0.0015f;
+        [Tooltip("Height of the spray nozzle above the plate while coating.")]
+        [Min(0.0f)]
+        public float SpraySurfaceOffset = 0.012f;
+        [Min(0.0f)]
+        public float RagSurfaceOffset = 0.001f;
+        [Min(0.0f)]
+        public float SeparatorSurfaceOffset = 0.0015f;
         [Min(0.0f)]
         public float ToolPositionSharpness = 24.0f;
         [Min(0.0f)]
@@ -73,6 +80,9 @@ namespace Coursework_Master_Degree.Game.Controller
         public float RagBrushRadius = 0.043f;
         [Min(0.001f)]
         public float SeparatorBrushRadius = 0.012f;
+
+        [Header("Raycast")]
+        public LayerMask ObjectToPrintLayer;
 
         [Header("Completion")]
         [Min(0.0f)]
@@ -110,6 +120,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private SprayMistEffect sprayMist;
 
         private float toolReach = 0.1f;
+        private float toolReachUp = 0.1f;
         private Vector3 smoothedToolPosition;
         private Quaternion smoothedToolRotation;
         private bool hasToolPose;
@@ -128,6 +139,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private void Awake()
         {
             Instance = this;
+            ResolveLayers();
         }
 
         private void OnDestroy()
@@ -162,8 +174,7 @@ namespace Coursework_Master_Degree.Game.Controller
             End();
 
             if (itemApplyState == null ||
-                itemApplyState.Tool == null ||
-                itemApplyState.Printer == null)
+                itemApplyState.Tool == null)
             {
                 return;
             }
@@ -173,9 +184,8 @@ namespace Coursework_Master_Degree.Game.Controller
             printer = itemApplyState.Printer;
             printedObject = itemApplyState.PrintedObject;
             kind = ItemApplyToolUtility.GetKind(tool);
-            anchor = printer.ResolvedBedAnchor;
 
-            if (kind == ItemApplyKind.None || anchor == null)
+            if (kind == ItemApplyKind.None)
             {
                 ClearState();
                 return;
@@ -188,12 +198,31 @@ namespace Coursework_Master_Degree.Game.Controller
                     ClearState();
                     return;
                 }
+
+                printer = printedObject.Printer;
+                anchor = printer != null
+                    ? printer.ResolvedBedAnchor
+                    : null;
             }
             else
             {
-                plateTreatment = printer.GetOrCreatePlateTreatmentState();
+                plateTreatment = itemApplyState.PlateTreatment;
+
+                if (plateTreatment == null && printer != null)
+                {
+                    plateTreatment =
+                        printer.GetOrCreatePlateTreatmentState();
+                }
 
                 if (plateTreatment == null)
+                {
+                    ClearState();
+                    return;
+                }
+
+                anchor = plateTreatment.GetSurfaceAnchor();
+
+                if (anchor == null)
                 {
                     ClearState();
                     return;
@@ -204,13 +233,21 @@ namespace Coursework_Master_Degree.Game.Controller
                         kind,
                         printer,
                         plateTreatment,
-                        printer.GetBedPrintedObject());
+                        printer != null
+                            ? printer.GetBedPrintedObject()
+                            : null);
 
                 if (!string.IsNullOrEmpty(blockReason))
                 {
                     ClearState();
                     return;
                 }
+            }
+
+            if (anchor == null)
+            {
+                ClearState();
+                return;
             }
 
             GameStateManager manager = GameStateManager.Instance;
@@ -294,6 +331,7 @@ namespace Coursework_Master_Degree.Game.Controller
             hasStroke = false;
             hasToolPose = false;
             toolReach = 0.1f;
+            toolReachUp = 0.1f;
         }
 
         private static Camera ResolveSourceCamera(GameStateManager manager)
@@ -489,6 +527,7 @@ namespace Coursework_Master_Degree.Game.Controller
         private void CacheToolReach()
         {
             toolReach = 0.1f;
+            toolReachUp = 0.1f;
 
             if (toolObject == null)
             {
@@ -541,6 +580,7 @@ namespace Coursework_Master_Degree.Game.Controller
             if (hasBounds)
             {
                 toolReach = Mathf.Max(0.01f, localBounds.max.z);
+                toolReachUp = Mathf.Max(0.01f, localBounds.max.y);
             }
         }
 
@@ -642,15 +682,25 @@ namespace Coursework_Master_Degree.Game.Controller
 
             Vector3 worldPoint = ray.GetPoint(enter);
 
-            if (!IsPointOverPlate(worldPoint))
+            hoverNormal = anchor.transform.up;
+
+            if (!IsPointOverPlate(worldPoint) ||
+                (kind == ItemApplyKind.SeparatorBlade &&
+                 !IsSeparatorHoverAllowed(worldPoint)))
             {
                 ClearHover();
                 return;
             }
 
-            hoverPoint = worldPoint +
-                anchor.transform.up * ToolSurfaceOffset;
-            hoverNormal = anchor.transform.up;
+            float surfaceOffset = kind switch
+            {
+                ItemApplyKind.AdhesiveSpray => SpraySurfaceOffset,
+                ItemApplyKind.CleaningSpray => SpraySurfaceOffset,
+                ItemApplyKind.Rag => RagSurfaceOffset,
+                ItemApplyKind.SeparatorBlade => SeparatorSurfaceOffset,
+                _ => ToolSurfaceOffset,
+            };
+            hoverPoint = worldPoint + hoverNormal * surfaceOffset;
             hasHover = true;
 
             PositionTool();
@@ -677,6 +727,115 @@ namespace Coursework_Master_Degree.Game.Controller
 
             return Mathf.Abs(local.x) <= halfWidth &&
                 Mathf.Abs(local.z) <= halfDepth;
+        }
+
+        private bool IsSeparatorHoverAllowed(Vector3 worldPoint)
+        {
+            if (printedObject == null)
+            {
+                return true;
+            }
+
+            if (IsNearUnstickPoint(
+                    worldPoint,
+                    SeparatorBrushRadius * 1.5f))
+            {
+                return true;
+            }
+
+            return !IsInsidePrintedObject(worldPoint);
+        }
+
+        private bool IsNearUnstickPoint(
+            Vector3 worldPoint,
+            float distance)
+        {
+            if (printedObject == null ||
+                distance <= 0.0f)
+            {
+                return false;
+            }
+
+            float sqrDistance = distance * distance;
+            Transform targetTransform = printedObject.transform;
+
+            for (int index = 0;
+                index < printedObject.UnstickPoints.Count;
+                index++)
+            {
+                PrintUnstickPointState point =
+                    printedObject.UnstickPoints[index];
+
+                if (point.IsUnstuck)
+                {
+                    continue;
+                }
+
+                Vector3 pointWorld =
+                    targetTransform.TransformPoint(point.LocalPosition);
+
+                if ((pointWorld - worldPoint).sqrMagnitude <= sqrDistance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsInsidePrintedObject(Vector3 worldPoint)
+        {
+            if (printedObject == null)
+            {
+                return false;
+            }
+
+            if (ObjectToPrintLayer.value != 0)
+            {
+                Collider[] overlaps = Physics.OverlapSphere(
+                    worldPoint + hoverNormal * 0.004f,
+                    0.004f,
+                    ObjectToPrintLayer,
+                    QueryTriggerInteraction.Ignore);
+
+                for (int index = 0; index < overlaps.Length; index++)
+                {
+                    if (overlaps[index] != null &&
+                        overlaps[index].GetComponentInParent<
+                            PrintedObjectDataHolder>() == printedObject)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            if (printedObject.MeshData == null ||
+                !printedObject.MeshData.IsValid)
+            {
+                return false;
+            }
+
+            Vector3 local = printedObject.transform.InverseTransformPoint(
+                worldPoint);
+            Bounds bounds = printedObject.MeshData.LocalBounds;
+
+            return local.x > bounds.min.x + 0.002f &&
+                local.x < bounds.max.x - 0.002f &&
+                local.z > bounds.min.z + 0.002f &&
+                local.z < bounds.max.z - 0.002f;
+        }
+
+        private void ResolveLayers()
+        {
+            if (ObjectToPrintLayer.value == 0)
+            {
+                int layer = LayerMask.NameToLayer("object_to_print");
+
+                if (layer >= 0)
+                {
+                    ObjectToPrintLayer = 1 << layer;
+                }
+            }
         }
 
         private bool TryGetPointerRay(out Ray ray)
@@ -808,62 +967,77 @@ namespace Coursework_Master_Degree.Game.Controller
             if (kind == ItemApplyKind.Rag)
             {
                 baseRotation = Quaternion.LookRotation(forward, hoverNormal);
-                basePosition = hoverPoint +
-                    hoverNormal * Mathf.Max(0.0f, ToolSurfaceOffset);
+                basePosition = hoverPoint;
             }
             else
             {
                 float tilt = kind == ItemApplyKind.SeparatorBlade
                     ? SeparatorTiltDegrees
                     : SprayTiltDegrees;
-                Vector3 side = Vector3.ProjectOnPlane(
-                    eventCamera != null
-                        ? eventCamera.transform.right
-                        : anchor.transform.right,
-                    hoverNormal);
+                Vector3 tiltAxis = Vector3.Cross(
+                    forward,
+                    -hoverNormal);
 
-                if (side.sqrMagnitude <= 0.0001f)
+                if (tiltAxis.sqrMagnitude <= 0.0001f)
                 {
-                    side = Vector3.Cross(hoverNormal, forward);
+                    tiltAxis = Vector3.Cross(
+                        anchor.transform.right,
+                        -hoverNormal);
                 }
 
-                side.Normalize();
-
-                Vector3 toolDirection = -hoverNormal;
-
-                if (tilt > 0.0f)
+                if (tiltAxis.sqrMagnitude <= 0.0001f)
                 {
-                    Vector3 tiltAxis = Vector3.Cross(toolDirection, side);
+                    tiltAxis = Vector3.Cross(
+                        Vector3.right,
+                        -hoverNormal);
+                }
 
-                    if (tiltAxis.sqrMagnitude > 0.0001f)
+                tiltAxis.Normalize();
+                Vector3 toolDirection = Quaternion.AngleAxis(
+                    tilt,
+                    tiltAxis) * -hoverNormal;
+
+                if (kind == ItemApplyKind.SeparatorBlade)
+                {
+                    // The blade is long on local +Z and flat on local +Y.
+                    // Keeping the up vector on the plate normal removes the
+                    // unwanted sideways roll while the forward tilt stays.
+                    baseRotation = Quaternion.LookRotation(
+                        toolDirection,
+                        hoverNormal);
+                    basePosition = hoverPoint -
+                        toolDirection * toolReach;
+                }
+                else
+                {
+                    // The spray can's nozzle is on local +Y, so local +Y must
+                    // point at the plate. Local +Z only controls the can's
+                    // roll toward the viewer.
+                    Vector3 canForward = Vector3.ProjectOnPlane(
+                        viewForward,
+                        toolDirection);
+
+                    if (canForward.sqrMagnitude <= 0.0001f)
                     {
-                        tiltAxis.Normalize();
-                        toolDirection = Quaternion.AngleAxis(
-                            tilt,
-                            tiltAxis) * toolDirection;
+                        canForward = Vector3.ProjectOnPlane(
+                            forward,
+                            toolDirection);
                     }
+
+                    if (canForward.sqrMagnitude <= 0.0001f)
+                    {
+                        canForward = Vector3.Cross(
+                            toolDirection,
+                            tiltAxis);
+                    }
+
+                    canForward.Normalize();
+                    baseRotation = Quaternion.LookRotation(
+                        canForward,
+                        toolDirection);
+                    basePosition = hoverPoint -
+                        toolDirection * toolReachUp;
                 }
-
-                Vector3 up = eventCamera != null
-                    ? Vector3.ProjectOnPlane(
-                        eventCamera.transform.position - hoverPoint,
-                        toolDirection)
-                    : Vector3.ProjectOnPlane(hoverNormal, toolDirection);
-
-                if (up.sqrMagnitude <= 0.0001f)
-                {
-                    up = Vector3.ProjectOnPlane(hoverNormal, toolDirection);
-                }
-
-                if (up.sqrMagnitude <= 0.0001f)
-                {
-                    up = side;
-                }
-
-                up.Normalize();
-                baseRotation = Quaternion.LookRotation(toolDirection, up);
-                basePosition = hoverPoint -
-                    toolDirection * toolReach;
             }
 
             if (!hasToolPose || !toolObject.activeSelf)
@@ -934,12 +1108,22 @@ namespace Coursework_Master_Degree.Game.Controller
 
             if (kind == ItemApplyKind.SeparatorBlade)
             {
+                Vector3 side = Vector3.Cross(hoverNormal, forward);
+
+                if (side.sqrMagnitude <= 0.0001f)
+                {
+                    side = Vector3.Cross(
+                        hoverNormal,
+                        anchor.transform.right);
+                }
+
+                side.Normalize();
                 position += forward *
                     (Mathf.Sin(phase * SeparatorAnimationSpeed) *
                      SeparatorAnimationDistance);
                 rotation *= Quaternion.AngleAxis(
                     Mathf.Sin(phase * SeparatorAnimationSpeed) * 8.0f,
-                    forward);
+                    side);
                 return;
             }
 
@@ -978,8 +1162,10 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            Vector3 direction = (hoverPoint - smoothedToolPosition);
-            sprayMist.SetPose(hoverPoint, direction);
+            Vector3 nozzleTip = smoothedToolPosition +
+                smoothedToolRotation * new Vector3(0.0f, toolReachUp, 0.0f);
+            Vector3 direction = smoothedToolRotation * Vector3.up;
+            sprayMist.SetPose(nozzleTip, direction);
             sprayMist.SetEmitting(true);
         }
 

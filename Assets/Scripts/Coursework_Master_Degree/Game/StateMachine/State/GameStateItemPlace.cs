@@ -53,6 +53,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
                     ItemDataHolder,
                     target.Printer,
                     target.PrintedObject,
+                    target.PlateTreatment,
                     this));
 
             return true;

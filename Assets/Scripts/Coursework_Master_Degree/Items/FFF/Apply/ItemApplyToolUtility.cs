@@ -54,25 +54,14 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         public bool IsAllowed => string.IsNullOrEmpty(BlockReason);
 
-        public string BuildDisplayText()
+        public string BuildProgressText()
         {
-            string text = ActionLabel;
+            return $"{Mathf.RoundToInt(Progress01 * 100.0f)} %";
+        }
 
-            if (TotalPointCount > 0)
-            {
-                text += $" {CompletedPointCount}/{TotalPointCount}";
-            }
-            else
-            {
-                text += $" {Mathf.RoundToInt(Progress01 * 100.0f)} %";
-            }
-
-            if (!IsAllowed)
-            {
-                text += $" ({BlockReason})";
-            }
-
-            return text;
+        public string BuildApplyLabel()
+        {
+            return IsAllowed ? "Apply" : $"Apply ({BlockReason})";
         }
     }
 
@@ -172,27 +161,41 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             PrintPlateTreatmentState plate,
             PrintedObjectDataHolder printedObject)
         {
-            if (printer == null ||
-                printer.PrintPlateLocation == null ||
-                !printer.PrintPlateLocation.IsOccupied ||
-                printer.PrintPlateLocation.InstalledPart == null)
-            {
-                return "Print plate is missing";
-            }
-
             if (plate == null)
             {
-                return "Print plate is unavailable";
+                return "no plate";
             }
 
-            if (printer.IsBusy)
+            if (printer != null)
             {
-                return "Printer is busy";
+                if (printer.PrintPlateLocation == null ||
+                    !printer.PrintPlateLocation.IsOccupied ||
+                    printer.PrintPlateLocation.InstalledPart == null)
+                {
+                    return "no plate";
+                }
+
+                if (printer.IsBusy)
+                {
+                    return "printer busy";
+                }
+
+                if (printedObject != null)
+                {
+                    return "remove print";
+                }
             }
 
-            if (printedObject != null)
+            return GetTreatmentBlockReason(kind, plate);
+        }
+
+        public static string GetTreatmentBlockReason(
+            ItemApplyKind kind,
+            PrintPlateTreatmentState plate)
+        {
+            if (plate == null)
             {
-                return "Remove the print first";
+                return "no plate";
             }
 
             switch (kind)
@@ -201,52 +204,68 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                     if (plate.AdhesiveUsedForPrint)
                     {
                         return plate.IsCleaningComplete
-                            ? "Rag the print plate first"
-                            : "Clean the old adhesive first";
+                            ? "rag first"
+                            : "clean old coat";
                     }
 
-                    if (plate.HasCleaning || plate.IsRagInProgress)
+                    if (plate.IsRagInProgress)
+                    {
+                        return "finish rag";
+                    }
+
+                    if (plate.HasCleaning)
                     {
                         return plate.IsCleaningComplete
-                            ? "Rag the print plate first"
-                            : "Clean the print plate first";
+                            ? "rag first"
+                            : "clean first";
                     }
 
                     if (plate.IsAdhesiveComplete)
                     {
-                        return "Adhesive is already applied";
+                        return "already coated";
                     }
 
                     return null;
 
                 case ItemApplyKind.CleaningSpray:
+                    if (plate.IsRagInProgress)
+                    {
+                        return "finish rag";
+                    }
+
                     if (!plate.HasAdhesive && !plate.HasCleaning)
                     {
-                        return "Print plate is already clean";
+                        return "already clean";
                     }
 
                     if (plate.IsCleaningComplete)
                     {
-                        return "Rag the cleaning spray";
+                        return "rag first";
                     }
 
                     return null;
 
                 case ItemApplyKind.Rag:
-                    if (!plate.IsCleaningComplete)
+                    if (plate.IsClean)
                     {
-                        return "Apply cleaning spray first";
+                        return "already clean";
+                    }
+
+                    if (!plate.IsCleaningComplete &&
+                        !plate.IsRagInProgress)
+                    {
+                        return "apply cleaner";
                     }
 
                     if (plate.IsRagComplete)
                     {
-                        return "Print plate is already clean";
+                        return "already clean";
                     }
 
                     return null;
 
                 default:
-                    return "This item cannot be applied here";
+                    return "not applicable";
             }
         }
 
@@ -260,30 +279,53 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
         {
             target = default;
 
-            Printer printer = hoveredCollider != null
-                ? Printer.FindFor(hoveredCollider.gameObject)
-                : null;
-
-            if (printer == null)
+            if (hoveredCollider == null)
             {
                 return false;
             }
 
-            PrintedObjectDataHolder printedObject =
-                printer.GetBedPrintedObject();
-            bool isOverPlate = IsPointOverPlate(printer, hoverPoint);
+            PrintPlateTreatmentState hoveredPlate =
+                hoveredCollider.GetComponentInParent<
+                    PrintPlateTreatmentState>();
+            Printer printer = Printer.FindFor(
+                hoveredCollider.gameObject);
+            bool isInstalledPlate = printer != null &&
+                printer.PrintPlateLocation != null &&
+                printer.PrintPlateLocation.InstalledPart != null &&
+                (hoveredPlate == null ||
+                 printer.PrintPlateLocation.InstalledPart ==
+                    hoveredPlate.gameObject);
 
-            // Hovering the stuck print is also a valid place to explain why
-            // the plate cannot be treated yet.
-            if (printedObject == null && !isOverPlate)
+            PrintedObjectDataHolder printedObject = null;
+            PrintPlateTreatmentState plate;
+
+            if (isInstalledPlate)
             {
-                return false;
+                printedObject = printer.GetBedPrintedObject();
+                bool isOverPlate = IsPointOverPlate(printer, hoverPoint);
+
+                // Hovering the stuck print is also a valid place to explain
+                // why the plate cannot be treated yet.
+                if (printedObject == null && !isOverPlate)
+                {
+                    return false;
+                }
+
+                plate = printer.GetOrCreatePlateTreatmentState();
+
+                if (plate == null)
+                {
+                    return false;
+                }
             }
-
-            PrintPlateTreatmentState plate =
-                printer.GetOrCreatePlateTreatmentState();
-
-            if (plate == null)
+            else if (hoveredPlate != null)
+            {
+                // A removed plate keeps its treatment state and can be
+                // cleaned or recoated wherever it was placed.
+                printer = null;
+                plate = hoveredPlate;
+            }
+            else
             {
                 return false;
             }
@@ -296,7 +338,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
             if (string.IsNullOrEmpty(blockReason) && isWornOut)
             {
-                blockReason = "Tool is worn out";
+                blockReason = "worn out";
             }
 
             float progress = kind switch
@@ -341,7 +383,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 return false;
             }
 
-            string blockReason = isWornOut ? "Tool is worn out" : null;
+            string blockReason = isWornOut ? "worn out" : null;
 
             target = new ItemApplyTarget(
                 kind,
