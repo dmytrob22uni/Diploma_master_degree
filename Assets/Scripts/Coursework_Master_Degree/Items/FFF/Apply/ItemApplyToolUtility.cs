@@ -375,6 +375,21 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 ? hoveredCollider.GetComponentInParent<PrintedObjectDataHolder>()
                 : null;
 
+            // Hovering the plate itself is also a valid entry point while a
+            // stuck print is on it, so the apply hint does not disappear when
+            // the pointer leaves the print's own colliders.
+            if (printedObject == null &&
+                hoveredCollider != null &&
+                hoveredCollider.GetComponentInParent<
+                    PrintPlateTreatmentState>() != null)
+            {
+                Printer platePrinter = Printer.FindFor(
+                    hoveredCollider.gameObject);
+                printedObject = platePrinter != null
+                    ? platePrinter.GetBedPrintedObject()
+                    : null;
+            }
+
             if (printedObject == null ||
                 !printedObject.IsFinalizedOnPrintBed ||
                 !printedObject.RequiresSeparator ||
