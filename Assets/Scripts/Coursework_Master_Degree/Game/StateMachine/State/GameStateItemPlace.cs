@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Surface;
@@ -28,6 +29,34 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
         public GameState ReturnGameState => itemPlaceData.ReturnGameState;
         public PartsAssembly InstallTargetAssembly => itemPlaceData.InstallTargetAssembly;
         public string InstallBlockReason => itemPlaceData.InstallBlockReason;
+
+        public bool TryEnterItemApply()
+        {
+            if (ItemDataHolder == null ||
+                playerController?.ItemHoverPlace == null ||
+                !playerController.ItemHoverPlace.TryGetItemApplyTarget(
+                    out ItemApplyTarget target))
+            {
+                return false;
+            }
+
+            // A blocked target still owns the secondary action so the reason
+            // shown by the placement hint is not silently replaced by install
+            // or post-process behaviour.
+            if (!target.IsAllowed)
+            {
+                return true;
+            }
+
+            GameStateManager.Instance.ChangeState(
+                new GameStateItemApply(
+                    ItemDataHolder,
+                    target.Printer,
+                    target.PrintedObject,
+                    this));
+
+            return true;
+        }
 
         public bool TryEnterPostProcess()
         {

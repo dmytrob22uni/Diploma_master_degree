@@ -213,6 +213,17 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                         // while the printer reports Finished/partial. The
                         // object owns the removal interaction, not the busy
                         // printer status.
+                        if (printedObject.IsStuck)
+                        {
+                            ItemHoverInfoText.text =
+                                $"{info} - use the separator blade";
+                            ItemHoverInfoText.gameObject.SetActive(true);
+                            TakeRoot.SetActive(false);
+                            SetupInspectWear(false);
+                            isHoverClear = false;
+                            return;
+                        }
+
                         SetupInfoAndTake(info);
                         return;
                     }

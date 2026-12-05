@@ -39,6 +39,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public GameObject ItemsSellCanvas;
         public GameObject ObjectQualityCanvas;
         public GameObject PostProcessCanvas;
+        public GameObject ItemApplyCanvas;
 
         public void SetDeviceBindState(bool enable)
         {
@@ -319,6 +320,34 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
+        public void SetItemApplyState(bool enable)
+        {
+            if (enable)
+            {
+                GameStateManager.Instance.InputReader.OnQuitEvent +=
+                    HandleQuitItemApply;
+
+                PointInterface.SetActive(false);
+
+                if (ItemApplyCanvas != null)
+                {
+                    ItemApplyCanvas.SetActive(true);
+                }
+            }
+            else
+            {
+                GameStateManager.Instance.InputReader.OnQuitEvent -=
+                    HandleQuitItemApply;
+
+                PointInterface.SetActive(false);
+
+                if (ItemApplyCanvas != null)
+                {
+                    ItemApplyCanvas.SetActive(false);
+                }
+            }
+        }
+
         public void SetPartsIntegrityState(bool enable)
         {
             if (enable)
@@ -373,6 +402,11 @@ namespace Coursework_Master_Degree.Game.Controller
         private void HandleInstallModeFromItemPlace()
         {
             if (GameStateManager.Instance.CurrentGameState is not GameStateItemPlace itemPlace)
+            {
+                return;
+            }
+
+            if (itemPlace.TryEnterItemApply())
             {
                 return;
             }
@@ -459,6 +493,18 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             postProcess.Cancel();
+        }
+
+        // ItemApply
+
+        private void HandleQuitItemApply()
+        {
+            if (GameStateManager.Instance.CurrentGameState is not GameStateItemApply itemApply)
+            {
+                return;
+            }
+
+            itemApply.Cancel();
         }
 
         // InteractionsList

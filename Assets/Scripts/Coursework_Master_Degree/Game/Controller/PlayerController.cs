@@ -242,6 +242,17 @@ namespace Coursework_Master_Degree.Game.Controller
             ItemHoverInteract.enabled = false;
         }
 
+        public void SetItemApplyState(bool enable)
+        {
+            // Item apply also owns the camera and pointer, so world movement
+            // and hover must stay off for the duration of the treatment.
+            Movement.enabled = false;
+            Jump.enabled = false;
+            Look.enabled = false;
+            ItemHoverInfo.enabled = false;
+            ItemHoverInteract.enabled = false;
+        }
+
         public void SetItemPlaceState(bool enable, ItemPlaceData itemPlaceData = default, Influence influence = default)
         {
             if (enable)
