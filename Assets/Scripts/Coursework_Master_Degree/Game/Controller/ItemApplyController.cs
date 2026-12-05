@@ -43,7 +43,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public float ToolSurfaceOffset = 0.0015f;
         [Tooltip("Height of the spray nozzle above the plate while coating.")]
         [Min(0.0f)]
-        public float SpraySurfaceOffset = 0.012f;
+        public float SpraySurfaceOffset = 0.02f;
         [Min(0.0f)]
         public float RagSurfaceOffset = 0.001f;
         [Min(0.0f)]
@@ -1016,16 +1016,20 @@ namespace Coursework_Master_Degree.Game.Controller
                 else
                 {
                     // The spray can's nozzle is on local +Y, so local +Y must
-                    // point at the plate. Local +Z only controls the can's
-                    // roll toward the viewer.
+                    // point at the plate. Local +Z is the spray head/trigger
+                    // side; keep it across the view so the can is seen in
+                    // profile instead of end-on toward the player.
+                    Vector3 viewRight = eventCamera != null
+                        ? eventCamera.transform.right
+                        : anchor.transform.right;
                     Vector3 canForward = Vector3.ProjectOnPlane(
-                        viewForward,
+                        viewRight,
                         toolDirection);
 
                     if (canForward.sqrMagnitude <= 0.0001f)
                     {
                         canForward = Vector3.ProjectOnPlane(
-                            forward,
+                            anchor.transform.right,
                             toolDirection);
                     }
 
