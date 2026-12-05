@@ -138,11 +138,6 @@ namespace Coursework_Master_Degree.Game.Controller
         public float SandingAnimationSpeed = 8.0f;
         [Range(0.0f, 45.0f)]
         public float SandingAnimationAngleDegrees = 7.0f;
-        [Tooltip(
-            "Tilt of the sanding tool away from the surface normal toward the " +
-            "active hand side.")]
-        [Range(0.0f, 60.0f)]
-        public float SandingToolTiltDegrees = 35.0f;
         public Material SandingPointMaterial;
 
         [Header("Support cutting")]
@@ -193,7 +188,6 @@ namespace Coursework_Master_Degree.Game.Controller
         private Quaternion cuttingJawRightRotation;
         private float toolReach = 0.1f;
         private int toolHandedness;
-        private bool usesFlatSandingPaper;
         private Vector3 smoothedToolPosition;
         private Quaternion smoothedToolRotation;
         private bool hasToolPose;
@@ -262,9 +256,6 @@ namespace Coursework_Master_Degree.Game.Controller
             target = state.Target;
             tool = state.Tool;
             toolKind = PostProcessToolUtility.GetKind(tool);
-            usesFlatSandingPaper =
-                toolKind == PostProcessToolKind.Sanding &&
-                PostProcessToolUtility.IsSandingPaper(tool);
 
             if (toolKind == PostProcessToolKind.None)
             {
@@ -406,7 +397,6 @@ namespace Coursework_Master_Degree.Game.Controller
             cuttingJawRight = null;
             toolReach = 0.1f;
             toolHandedness = 0;
-            usesFlatSandingPaper = false;
             hasToolPose = false;
             objectYaw = 0.0f;
             objectTilt = 0.0f;
@@ -1156,9 +1146,10 @@ namespace Coursework_Master_Degree.Game.Controller
             Quaternion baseRotation;
             Vector3 motionForward;
 
-            if (toolKind == PostProcessToolKind.Sanding &&
-                usesFlatSandingPaper)
+            if (toolKind == PostProcessToolKind.Sanding)
             {
+                // Sanding paper and the sanding tool both lie flush with the
+                // print surface so the scrub motion travels along it.
                 CalculateFlatToolPose(
                     eventCamera,
                     out basePosition,
@@ -1282,11 +1273,8 @@ namespace Coursework_Master_Degree.Game.Controller
             // viewer. The tool is leaned toward the active hand so the back
             // face stays readable instead of becoming end-on.
             Vector3 toolDirection = -normal;
-            float tiltDegrees = toolKind == PostProcessToolKind.SupportCutting
-                ? CuttingToolTiltDegrees
-                : SandingToolTiltDegrees;
 
-            if (tiltDegrees > 0.0f && toolHandedness != 0)
+            if (CuttingToolTiltDegrees > 0.0f && toolHandedness != 0)
             {
                 Vector3 tiltAxis = Vector3.Cross(toolDirection, side);
 
@@ -1294,7 +1282,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 {
                     tiltAxis.Normalize();
                     toolDirection = Quaternion.AngleAxis(
-                        tiltDegrees * toolHandedness,
+                        CuttingToolTiltDegrees * toolHandedness,
                         tiltAxis) * toolDirection;
                 }
             }
