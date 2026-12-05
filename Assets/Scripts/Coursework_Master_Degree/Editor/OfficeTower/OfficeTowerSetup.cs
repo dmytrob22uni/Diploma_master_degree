@@ -1263,7 +1263,7 @@ namespace Coursework_Master_Degree.Editor
 
             settings.bakedGI = true;
             settings.realtimeGI = false;
-            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
+            settings.lightmapper = LightingSettings.Lightmapper.UnityComputeGPU;
             settings.lightmapResolution = 40f;
             settings.lightmapMaxSize = 2048;
             settings.lightmapPadding = 2;
