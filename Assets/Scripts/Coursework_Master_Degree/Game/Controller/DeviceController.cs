@@ -372,6 +372,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 result.QualityMinBase,
                 result.QualityMaxBase,
                 result.QualityCap,
+                result.SupportsRequired,
                 spoolSlotId,
                 placement);
 

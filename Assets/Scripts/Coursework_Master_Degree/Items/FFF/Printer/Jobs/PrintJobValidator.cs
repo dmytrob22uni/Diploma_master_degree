@@ -175,6 +175,8 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                     out supportsRequired);
             }
 
+            result.SupportsRequired = supportsRequired;
+
             float hardwarePenalty = HardwareQualityPenalty(printer);
             bool hasEnclosure = printer.HasEnclosure;
 

@@ -26,6 +26,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             float qualityMin,
             float qualityMax,
             float qualityCap,
+            bool supportsRequired,
             SpoolSlotId spoolSlotId,
             PrintPlacement placement = null)
         {
@@ -45,6 +46,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
             QualityMin = qualityMin;
             QualityMax = qualityMax;
             QualityCap = qualityCap;
+            SupportsRequired = supportsRequired;
             SpoolSlotId = spoolSlotId;
             Placement = placement;
         }
@@ -105,8 +107,14 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         /// <summary>Base raw quality without the enclosure contribution.</summary>
         public float QualityMax { get; }
 
-        /// <summary>Raw cap (85, or 55 when required supports are missing).</summary>
+        /// <summary>Raw cap (75, or 55 when required supports are missing).</summary>
         public float QualityCap { get; }
+
+        /// <summary>
+        /// Whether this object needs supports. A job that skips them cannot
+        /// earn the support-cutting quality contribution later.
+        /// </summary>
+        public bool SupportsRequired { get; }
 
         public SpoolSlotId SpoolSlotId { get; }
 

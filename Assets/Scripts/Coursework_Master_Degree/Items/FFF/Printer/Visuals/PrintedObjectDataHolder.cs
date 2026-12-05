@@ -44,7 +44,7 @@ namespace Coursework_Master_Degree.Items.FFF
             MaterialAbrasiveness = Mathf.Clamp01(abrasiveness);
         }
 
-        /// <summary>Final raw quality in 0..85, or -1 for a partial print.</summary>
+        /// <summary>Final raw quality in 0..75, or -1 for a partial print.</summary>
         public float RawQuality { get; private set; } = -1.0f;
 
         /// <summary>
@@ -454,6 +454,36 @@ namespace Coursework_Master_Degree.Items.FFF
             return changed;
         }
 
+        /// <summary>
+        /// Support-cutting gain represents cleaning supports that were
+        /// actually printed. A job that required supports but skipped them has
+        /// nothing to cut, so it must not receive free quality for it.
+        /// </summary>
+        private bool CanRecoverSupportCuttingQuality
+        {
+            get
+            {
+                if (Job == null || Job.Request == null)
+                {
+                    return true;
+                }
+
+                if (!Job.Request.SupportsRequired)
+                {
+                    return true;
+                }
+
+                if (Job.Request.Supports == SupportsMode.None)
+                {
+                    return false;
+                }
+
+                // Required supports were selected, but the print settled
+                // without any support columns. There is nothing to recover.
+                return InitialSupportCount > 0;
+            }
+        }
+
         private float CalculateQuality()
         {
             if (!IsFinalized || IsPartial || RawQuality < 0.0f)
@@ -464,9 +494,10 @@ namespace Coursework_Master_Degree.Items.FFF
             float adhesiveGain = UsedAdhesive
                 ? PrintQualityEstimator.MaximumAdhesiveQualityGain
                 : 0.0f;
-            float supportGain =
-                PrintQualityEstimator.MaximumSupportCuttingQualityGain *
-                SupportRemovalProgress01;
+            float supportGain = CanRecoverSupportCuttingQuality
+                ? PrintQualityEstimator.MaximumSupportCuttingQualityGain *
+                    SupportRemovalProgress01
+                : 0.0f;
             float sandingGain =
                 PrintQualityEstimator.MaximumSandingQualityGain *
                 SandingProgress01;

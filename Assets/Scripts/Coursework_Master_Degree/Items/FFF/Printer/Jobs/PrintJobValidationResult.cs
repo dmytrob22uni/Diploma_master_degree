@@ -17,6 +17,13 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
 
         public ItemType Material;
 
+        /// <summary>
+        /// Whether the object profile says this print needs supports. Used by
+        /// the quality model to avoid awarding support-cutting gain when the
+        /// required supports were never printed.
+        /// </summary>
+        public bool SupportsRequired;
+
         public float LayerHeightMillimeters;
 
         /// <summary>
@@ -74,7 +81,7 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         public float QualityMinBase;
         public float QualityMaxBase;
 
-        /// <summary>Raw cap (85, or 55 when required supports are missing).</summary>
+        /// <summary>Raw cap (75, or 55 when required supports are missing).</summary>
         public float QualityCap = PrintQualityEstimator.MaximumRawQuality;
 
         public bool IsValid => Errors.Count == 0;
