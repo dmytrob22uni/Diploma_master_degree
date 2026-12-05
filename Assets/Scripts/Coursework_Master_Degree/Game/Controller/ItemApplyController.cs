@@ -961,6 +961,10 @@ namespace Coursework_Master_Degree.Game.Controller
 
             forward.Normalize();
 
+            Vector3 toolForward = kind == ItemApplyKind.SeparatorBlade
+                ? ResolveSeparatorForward(forward)
+                : forward;
+
             Vector3 basePosition;
             Quaternion baseRotation;
 
@@ -974,9 +978,9 @@ namespace Coursework_Master_Degree.Game.Controller
                 float tilt = kind == ItemApplyKind.SeparatorBlade
                     ? SeparatorTiltDegrees
                     : SprayTiltDegrees;
-                Vector3 tiltAxis = Vector3.Cross(
-                    forward,
-                    -hoverNormal);
+                Vector3 tiltAxis = kind == ItemApplyKind.SeparatorBlade
+                    ? Vector3.Cross(-hoverNormal, toolForward)
+                    : Vector3.Cross(toolForward, -hoverNormal);
 
                 if (tiltAxis.sqrMagnitude <= 0.0001f)
                 {
@@ -999,9 +1003,10 @@ namespace Coursework_Master_Degree.Game.Controller
 
                 if (kind == ItemApplyKind.SeparatorBlade)
                 {
-                    // The blade is long on local +Z and flat on local +Y.
-                    // Keeping the up vector on the plate normal removes the
-                    // unwanted sideways roll while the forward tilt stays.
+                    // The blade approaches from the plate side and points at
+                    // the print, so its handle ends up on the cursor side of
+                    // the object. The flat face stays on the plate normal
+                    // while the handle keeps the usual raised tilt.
                     baseRotation = Quaternion.LookRotation(
                         toolDirection,
                         hoverNormal);
@@ -1064,10 +1069,39 @@ namespace Coursework_Master_Degree.Game.Controller
 
             Vector3 position = smoothedToolPosition;
             Quaternion rotation = smoothedToolRotation;
-            ApplyToolMotion(ref position, ref rotation, forward);
+            ApplyToolMotion(ref position, ref rotation, toolForward);
 
             toolObject.transform.SetPositionAndRotation(position, rotation);
             toolObject.SetActive(true);
+        }
+
+        private Vector3 ResolveSeparatorForward(Vector3 fallback)
+        {
+            if (printedObject == null)
+            {
+                return fallback;
+            }
+
+            Vector3 objectCenter;
+
+            if (printedObject.MeshData != null &&
+                printedObject.MeshData.IsValid)
+            {
+                objectCenter = printedObject.transform.TransformPoint(
+                    printedObject.MeshData.LocalBounds.center);
+            }
+            else
+            {
+                objectCenter = printedObject.transform.position;
+            }
+
+            Vector3 direction = Vector3.ProjectOnPlane(
+                objectCenter - hoverPoint,
+                hoverNormal);
+
+            return direction.sqrMagnitude > 0.000001f
+                ? direction.normalized
+                : fallback;
         }
 
         private void ApplyToolMotion(
