@@ -164,7 +164,6 @@ GameObject:
   - component: {fileID: 8610746728327030861}
   - component: {fileID: 1500010168738482541}
   - component: {fileID: 1761307892653270833}
-  - component: {fileID: 5559646709330626321}
   m_Layer: 15
   m_Name: adhesive_spray
   m_TagString: Untagged
@@ -247,29 +246,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &5559646709330626321
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8840239781130112989}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.03
-  m_Height: 0.225
-  m_Direction: 2
-  m_Center: {x: 0, y: 0, z: 0.112}
 --- !u!1 &8964843636197556486
 GameObject:
   m_ObjectHideFlags: 0
