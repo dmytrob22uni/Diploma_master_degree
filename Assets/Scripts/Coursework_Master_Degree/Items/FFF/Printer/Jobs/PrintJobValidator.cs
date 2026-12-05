@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Coursework_Master_Degree.Items.Computing;
+using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Wear;
@@ -248,6 +249,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 printer.PrintPlateLocation.InstalledPart == null)
             {
                 result.Errors.Add("Print plate is missing.");
+            }
+            else if (printer.TryGetPlateTreatmentState(
+                    out PrintPlateTreatmentState treatment) &&
+                !treatment.IsReadyForPrint(out string treatmentReason))
+            {
+                result.Errors.Add(treatmentReason);
             }
 
             CheckBuildVolume(printer, objectToPrint, result);

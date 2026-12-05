@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.PostProcess;
 
@@ -20,6 +21,8 @@ namespace Coursework_Master_Degree.Items.FFF
             new List<PrintedSupportDataHolder>();
         private readonly List<SandingPointState> sandingPoints =
             new List<SandingPointState>();
+        private readonly List<PrintUnstickPointState> unstickPoints =
+            new List<PrintUnstickPointState>();
 
         public Printer Printer { get; private set; }
 
@@ -45,8 +48,22 @@ namespace Coursework_Master_Degree.Items.FFF
         public float RawQuality { get; private set; } = -1.0f;
 
         /// <summary>
-        /// Quality after support-cutting and sanding gains. This is the value
-        /// shown to the player and the one used by selling/quality systems.
+        /// Whether the plate had a completed adhesive coat when this job
+        /// started. It both grants the adhesive quality contribution and makes
+        /// the print require the separator blade before it can be taken.
+        /// </summary>
+        public bool UsedAdhesive { get; private set; }
+
+        public bool RequiresSeparator => UsedAdhesive;
+
+        public bool IsUnstuck { get; private set; } = true;
+
+        public bool IsStuck => RequiresSeparator && !IsUnstuck;
+
+        /// <summary>
+        /// Quality after the adhesive, support-cutting and sanding gains. This
+        /// is the value shown to the player and used by selling/quality
+        /// systems.
         /// </summary>
         public float Quality => CalculateQuality();
 
@@ -133,6 +150,45 @@ namespace Coursework_Master_Degree.Items.FFF
             }
         }
 
+        public IReadOnlyList<PrintUnstickPointState> UnstickPoints =>
+            unstickPoints;
+
+        public bool HasUnstickPoints => unstickPoints.Count > 0;
+
+        public int UnstickPointCount => unstickPoints.Count;
+
+        public int UnstuckPointCount
+        {
+            get
+            {
+                int count = 0;
+
+                for (int index = 0; index < unstickPoints.Count; index++)
+                {
+                    if (unstickPoints[index].IsUnstuck)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        public float UnstickProgress01
+        {
+            get
+            {
+                if (unstickPoints.Count <= 0)
+                {
+                    return IsUnstuck ? 1.0f : 0.0f;
+                }
+
+                return Mathf.Clamp01(
+                    (float)UnstuckPointCount / unstickPoints.Count);
+            }
+        }
+
         public bool IsOnPrintBed => Printer != null && !IsReleased;
 
         /// <summary>
@@ -161,6 +217,8 @@ namespace Coursework_Master_Degree.Items.FFF
                     quality,
                     0.0f,
                     PrintQualityEstimator.MaximumRawQuality);
+            UsedAdhesive = job != null && job.AdhesiveApplied;
+            IsUnstuck = !UsedAdhesive;
             InitialSupportCount = RemainingSupportCount;
             IsFinalized = true;
         }
@@ -329,6 +387,73 @@ namespace Coursework_Master_Degree.Items.FFF
             return sanded;
         }
 
+        public void SetUnstickPoints(
+            IReadOnlyList<PrintUnstickPointState> points)
+        {
+            unstickPoints.Clear();
+
+            if (points == null)
+            {
+                return;
+            }
+
+            for (int index = 0; index < points.Count; index++)
+            {
+                if (points[index] != null)
+                {
+                    unstickPoints.Add(points[index]);
+                }
+            }
+
+            IsUnstuck = unstickPoints.Count <= 0;
+        }
+
+        /// <summary>
+        /// Marks every separator point inside the world-space blade sphere.
+        /// Returns the number of points that changed this call.
+        /// </summary>
+        public int UnstickAt(Vector3 worldPoint, float radius)
+        {
+            if (radius <= 0.0f ||
+                unstickPoints.Count <= 0 ||
+                IsUnstuck)
+            {
+                return 0;
+            }
+
+            float sqrRadius = radius * radius;
+            int changed = 0;
+            Transform targetTransform = transform;
+
+            for (int index = 0; index < unstickPoints.Count; index++)
+            {
+                PrintUnstickPointState point = unstickPoints[index];
+
+                if (point.IsUnstuck)
+                {
+                    continue;
+                }
+
+                Vector3 pointWorld = targetTransform.TransformPoint(
+                    point.LocalPosition);
+
+                if ((pointWorld - worldPoint).sqrMagnitude > sqrRadius)
+                {
+                    continue;
+                }
+
+                point.MarkUnstuck();
+                changed++;
+            }
+
+            if (changed > 0 && UnstuckPointCount >= unstickPoints.Count)
+            {
+                IsUnstuck = true;
+            }
+
+            return changed;
+        }
+
         private float CalculateQuality()
         {
             if (!IsFinalized || IsPartial || RawQuality < 0.0f)
@@ -336,6 +461,9 @@ namespace Coursework_Master_Degree.Items.FFF
                 return -1.0f;
             }
 
+            float adhesiveGain = UsedAdhesive
+                ? PrintQualityEstimator.MaximumAdhesiveQualityGain
+                : 0.0f;
             float supportGain =
                 PrintQualityEstimator.MaximumSupportCuttingQualityGain *
                 SupportRemovalProgress01;
@@ -344,7 +472,7 @@ namespace Coursework_Master_Degree.Items.FFF
                 SandingProgress01;
 
             return Mathf.Clamp(
-                RawQuality + supportGain + sandingGain,
+                RawQuality + adhesiveGain + supportGain + sandingGain,
                 0.0f,
                 PrintQualityEstimator.MaximumPostProcessQuality);
         }

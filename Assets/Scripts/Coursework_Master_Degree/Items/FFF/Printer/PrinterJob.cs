@@ -66,6 +66,13 @@ namespace Coursework_Master_Degree.Items.FFF
         public bool WasHardStopped;
         public bool UsesApplied;
 
+        /// <summary>
+        /// True when a completed adhesive coat was consumed when this job
+        /// started. Captured once so later plate cleaning cannot remove the
+        /// quality contribution or the separator requirement.
+        /// </summary>
+        public bool AdhesiveApplied;
+
         public float Progress01
         {
             get

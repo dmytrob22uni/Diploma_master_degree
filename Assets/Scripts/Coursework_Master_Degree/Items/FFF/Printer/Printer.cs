@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 using Coursework_Master_Degree.Items.Computing;
+using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
@@ -564,6 +565,70 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public PrintBedAnchor ResolvedBedAnchor =>
             BedAnchor != null ? BedAnchor : Motion != null ? Motion.BedAnchor : null;
+
+        public bool HasInstalledPrintPlate =>
+            PrintPlateLocation != null &&
+            PrintPlateLocation.IsOccupied &&
+            PrintPlateLocation.InstalledPart != null;
+
+        public PrintedObjectDataHolder GetBedPrintedObject()
+        {
+            if (PrintedObject == null || !PrintedObject.HasObject)
+            {
+                return null;
+            }
+
+            return PrintedObject.PrintedObject != null
+                ? PrintedObject.PrintedObject
+                    .GetComponent<PrintedObjectDataHolder>()
+                : null;
+        }
+
+        /// <summary>
+        /// Returns the treatment state stored on the installed print plate.
+        /// The state is created lazily the first time the plate is treated.
+        /// </summary>
+        public PrintPlateTreatmentState GetOrCreatePlateTreatmentState()
+        {
+            if (!HasInstalledPrintPlate)
+            {
+                return null;
+            }
+
+            GameObject plate = PrintPlateLocation.InstalledPart;
+            PrintPlateTreatmentState treatment =
+                plate.GetComponent<PrintPlateTreatmentState>();
+
+            if (treatment == null)
+            {
+                treatment = plate.AddComponent<PrintPlateTreatmentState>();
+            }
+
+            treatment.Bind(this);
+            return treatment;
+        }
+
+        public bool TryGetPlateTreatmentState(
+            out PrintPlateTreatmentState treatment)
+        {
+            treatment = null;
+
+            if (!HasInstalledPrintPlate)
+            {
+                return false;
+            }
+
+            treatment = PrintPlateLocation.InstalledPart
+                .GetComponent<PrintPlateTreatmentState>();
+
+            if (treatment == null)
+            {
+                return false;
+            }
+
+            treatment.Bind(this);
+            return true;
+        }
 
         public PrinterEnclosure DockedEnclosure =>
             dockedEnclosure != null ? dockedEnclosure : FindDockedEnclosure();
@@ -1634,6 +1699,18 @@ namespace Coursework_Master_Degree.Items.FFF
                 return false;
             }
 
+            PrintedObjectDataHolder printedData =
+                objectToRelease != null
+                    ? objectToRelease.GetComponent<PrintedObjectDataHolder>()
+                    : null;
+
+            // A print made on a completed adhesive coat stays stuck until the
+            // separator blade has released every key point around its foot.
+            if (printedData != null && printedData.IsStuck)
+            {
+                return false;
+            }
+
             if (PrintedObject == null ||
                 !PrintedObject.TryRelease(objectToRelease))
             {
@@ -1886,6 +1963,20 @@ namespace Coursework_Master_Degree.Items.FFF
                 return;
             }
 
+            // The plate may have changed while the job was queued. Do not
+            // start on a partial coating or spent residue.
+            if (TryGetPlateTreatmentState(
+                    out PrintPlateTreatmentState queuedPlateTreatment) &&
+                !queuedPlateTreatment.IsReadyForPrint(
+                    out string treatmentReason))
+            {
+                Debug.LogWarning(
+                    $"[Printer] {DisplayName} cannot start: {treatmentReason}",
+                    this);
+                PendingJob = null;
+                return;
+            }
+
             activeJob = new PrinterJob(PendingJob);
             activeJob.WearContext = ResolveWearTuning().CreateContext(
                 activeJob.Request.EstimatedSeconds,
@@ -1918,6 +2009,16 @@ namespace Coursework_Master_Degree.Items.FFF
             }
 
             ActiveSpool = spool;
+
+            // A completed adhesive coat is consumed exactly once, when the
+            // job actually starts. The print keeps the quality contribution
+            // and separator requirement even after the plate is cleaned later.
+            if (TryGetPlateTreatmentState(
+                    out PrintPlateTreatmentState plateTreatment) &&
+                plateTreatment.TryConsumeAdhesiveForPrint())
+            {
+                activeJob.AdhesiveApplied = true;
+            }
 
             // Capture the enclosure state at the actual job start, not at
             // queue time: a pending job may wait for doors or docking.

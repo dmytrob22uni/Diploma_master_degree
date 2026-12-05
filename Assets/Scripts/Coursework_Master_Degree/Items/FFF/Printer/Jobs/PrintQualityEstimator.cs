@@ -11,9 +11,10 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
     /// the print finishes, using the job's one-way enclosure outcome.
     ///
     /// An ideal raw print (enclosure, calibrated, no pauses, best layer/speed
-    /// permutation, supports handled correctly) tops out at 85. Post-processing
-    /// supplies the remaining 15 points, with a 5-point mistake allowance so a
-    /// raw 80 print can still be finished to 100.
+    /// permutation, supports handled correctly) tops out at 85. The combined
+    /// post-processing headroom is 20 points: adhesive spray 10, support
+    /// cutting 5 and sanding 5. The 5-point mistake allowance is preserved, so
+    /// a raw 80 print prepared and finished perfectly still reaches 100.
     /// </summary>
     public static class PrintQualityEstimator
     {
@@ -35,15 +36,23 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         /// <summary>Final quality ceiling after post-processing.</summary>
         public const float MaximumPostProcessQuality = 100.0f;
 
+        /// <summary>
+        /// Maximum quality contribution of a completed fresh adhesive coat.
+        /// The coat also makes the print require the separator blade.
+        /// </summary>
+        public const float MaximumAdhesiveQualityGain = 10.0f;
+
         /// <summary>Maximum quality recovered by full support removal.</summary>
-        public const float MaximumSupportCuttingQualityGain = 10.0f;
+        public const float MaximumSupportCuttingQualityGain = 5.0f;
 
         /// <summary>Maximum quality recovered by fully sanding the print.</summary>
-        public const float MaximumSandingQualityGain = 10.0f;
+        public const float MaximumSandingQualityGain = 5.0f;
 
         /// <summary>Total post-processing headroom kept below final 100.</summary>
         public const float MaximumPostProcessQualityGain =
-            MaximumSupportCuttingQualityGain + MaximumSandingQualityGain;
+            MaximumAdhesiveQualityGain +
+            MaximumSupportCuttingQualityGain +
+            MaximumSandingQualityGain;
 
         public static void Calculate(
             bool supportsRequired,
