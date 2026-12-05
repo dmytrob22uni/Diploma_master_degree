@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3923199943596066958}
   - component: {fileID: 2719771813170637753}
   - component: {fileID: -5458089755390511375}
+  - component: {fileID: -2360917526954497854}
   m_Layer: 16
   m_Name: Prusa_MK4S_printer_print_plate_root
   m_TagString: Untagged
@@ -97,6 +98,18 @@ MonoBehaviour:
   currentCondition: 93.11437
   isWornOut: 0
   ItemWearLogicSO: {fileID: 11400000, guid: 282b72d0ec41489c961737fa350b811b, type: 2}
+--- !u!114 &-2360917526954497854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 211306764670282936}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b2b196ac6954f0efa8bc60f5f21e03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.Apply.PrintPlateTreatmentState
 --- !u!1 &5297667207181911845
 GameObject:
   m_ObjectHideFlags: 0

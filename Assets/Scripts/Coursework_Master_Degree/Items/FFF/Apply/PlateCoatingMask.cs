@@ -3,22 +3,20 @@ using UnityEngine;
 namespace Coursework_Master_Degree.Items.FFF.Apply
 {
     /// <summary>
-    /// CPU-painted mask for one plate treatment layer. A coarse grid drives
-    /// the gameplay percentage while a higher-resolution texture supplies the
-    /// visual brush trail.
+    /// CPU-painted mask for one plate treatment layer. Coverage is measured
+    /// from the same pixels that are rendered, so the displayed percentage
+    /// reaches 100 only when the visible plate is actually covered.
     /// </summary>
     internal sealed class PlateCoatingMask
     {
-        private const int GridSize = 64;
         private const int TextureSize = 256;
-        private const float CompletionCoverage = 0.94f;
+        private const float CompletionCoverage = 0.995f;
 
-        private readonly bool[] cells = new bool[GridSize * GridSize];
         private readonly Color32[] pixels =
             new Color32[TextureSize * TextureSize];
 
         private Texture2D texture;
-        private int coveredCells;
+        private int coveredPixels;
         private bool isDirty;
 
         public PlateCoatingMask(string name)
@@ -43,10 +41,10 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         public Texture2D Texture => texture;
 
-        public bool HasPaint => coveredCells > 0;
+        public bool HasPaint => coveredPixels > 0;
 
         public float Coverage01 =>
-            (float)coveredCells / cells.Length;
+            (float)coveredPixels / pixels.Length;
 
         public float Progress01 => Mathf.Clamp01(
             Coverage01 / CompletionCoverage);
@@ -67,34 +65,16 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 return 0.0f;
             }
 
-            int changedCells = PaintCells(
-                u,
-                v,
-                radiusU,
-                radiusV,
-                erase,
-                out int minCellX,
-                out int maxCellX,
-                out int minCellY,
-                out int maxCellY);
+            float before = Coverage01;
+            PaintPixels(u, v, radiusU, radiusV, erase);
 
-            if (changedCells == 0)
+            if (IsComplete && !erase)
             {
-                return 0.0f;
+                FillRemainingPixels();
             }
 
-            PaintPixels(
-                u,
-                v,
-                radiusU,
-                radiusV,
-                erase,
-                minCellX,
-                maxCellX,
-                minCellY,
-                maxCellY);
             isDirty = true;
-            return changedCells / (float)cells.Length;
+            return Mathf.Abs(Coverage01 - before);
         }
 
         public float ApplyLine(
@@ -110,13 +90,13 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 0.0001f,
                 Mathf.Min(radiusU, radiusV) * 0.45f);
             int steps = Mathf.Max(1, Mathf.CeilToInt(distance / step));
-            float changed = 0.0f;
+            float before = Coverage01;
 
             for (int index = 0; index <= steps; index++)
             {
                 float t = steps <= 0 ? 0.0f : (float)index / steps;
                 Vector2 point = Vector2.Lerp(from, to, t);
-                changed += Apply(
+                PaintPixels(
                     point.x,
                     point.y,
                     radiusU,
@@ -124,7 +104,13 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                     erase);
             }
 
-            return changed;
+            if (IsComplete && !erase)
+            {
+                FillRemainingPixels();
+            }
+
+            isDirty = true;
+            return Mathf.Abs(Coverage01 - before);
         }
 
         public void Flush()
@@ -141,13 +127,9 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         public void Clear()
         {
-            coveredCells = 0;
-            for (int index = 0; index < cells.Length; index++)
-            {
-                cells[index] = false;
-            }
-
+            coveredPixels = 0;
             ClearPixels();
+            isDirty = true;
             Flush();
         }
 
@@ -160,102 +142,30 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             }
         }
 
-        private int PaintCells(
-            float u,
-            float v,
-            float radiusU,
-            float radiusV,
-            bool erase,
-            out int minPixelX,
-            out int maxPixelX,
-            out int minPixelY,
-            out int maxPixelY)
-        {
-            int minCellX = Mathf.FloorToInt(
-                (u - radiusU) * GridSize);
-            int maxCellX = Mathf.CeilToInt(
-                (u + radiusU) * GridSize);
-            int minCellY = Mathf.FloorToInt(
-                (v - radiusV) * GridSize);
-            int maxCellY = Mathf.CeilToInt(
-                (v + radiusV) * GridSize);
-
-            minCellX = Mathf.Clamp(minCellX, 0, GridSize - 1);
-            maxCellX = Mathf.Clamp(maxCellX, 0, GridSize - 1);
-            minCellY = Mathf.Clamp(minCellY, 0, GridSize - 1);
-            maxCellY = Mathf.Clamp(maxCellY, 0, GridSize - 1);
-
-            int changed = 0;
-
-            for (int y = minCellY; y <= maxCellY; y++)
-            {
-                for (int x = minCellX; x <= maxCellX; x++)
-                {
-                    float cellU = (x + 0.5f) / GridSize;
-                    float cellV = (y + 0.5f) / GridSize;
-                    float dx = (cellU - u) / radiusU;
-                    float dy = (cellV - v) / radiusV;
-
-                    if (dx * dx + dy * dy > 1.0f)
-                    {
-                        continue;
-                    }
-
-                    int index = y * GridSize + x;
-
-                    if (erase)
-                    {
-                        if (cells[index])
-                        {
-                            cells[index] = false;
-                            coveredCells = Mathf.Max(0, coveredCells - 1);
-                            changed++;
-                        }
-                    }
-                    else if (!cells[index])
-                    {
-                        cells[index] = true;
-                        coveredCells++;
-                        changed++;
-                    }
-                }
-            }
-
-            minPixelX = minCellX;
-            maxPixelX = maxCellX;
-            minPixelY = minCellY;
-            maxPixelY = maxCellY;
-            return changed;
-        }
-
         private void PaintPixels(
             float u,
             float v,
             float radiusU,
             float radiusV,
-            bool erase,
-            int minCellX,
-            int maxCellX,
-            int minCellY,
-            int maxCellY)
+            bool erase)
         {
-            float scale = (float)TextureSize / GridSize;
             int minX = Mathf.Clamp(
-                Mathf.FloorToInt(minCellX * scale),
+                Mathf.FloorToInt((u - radiusU) * TextureSize),
                 0,
                 TextureSize - 1);
             int maxX = Mathf.Clamp(
-                Mathf.CeilToInt((maxCellX + 1) * scale),
+                Mathf.CeilToInt((u + radiusU) * TextureSize),
                 0,
                 TextureSize - 1);
             int minY = Mathf.Clamp(
-                Mathf.FloorToInt(minCellY * scale),
+                Mathf.FloorToInt((v - radiusV) * TextureSize),
                 0,
                 TextureSize - 1);
             int maxY = Mathf.Clamp(
-                Mathf.CeilToInt((maxCellY + 1) * scale),
+                Mathf.CeilToInt((v + radiusV) * TextureSize),
                 0,
                 TextureSize - 1);
+
             for (int y = minY; y <= maxY; y++)
             {
                 for (int x = minX; x <= maxX; x++)
@@ -271,9 +181,39 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                     }
 
                     int index = y * TextureSize + x;
-                    pixels[index] = erase
-                        ? new Color32(0, 0, 0, 0)
-                        : new Color32(255, 255, 255, 255);
+
+                    if (erase)
+                    {
+                        if (pixels[index].a > 0)
+                        {
+                            pixels[index] = new Color32(0, 0, 0, 0);
+                            coveredPixels = Mathf.Max(
+                                0,
+                                coveredPixels - 1);
+                        }
+                    }
+                    else if (pixels[index].a == 0)
+                    {
+                        pixels[index] = new Color32(255, 255, 255, 255);
+                        coveredPixels++;
+                    }
+                }
+            }
+        }
+
+        private void FillRemainingPixels()
+        {
+            if (coveredPixels >= pixels.Length)
+            {
+                return;
+            }
+
+            for (int index = 0; index < pixels.Length; index++)
+            {
+                if (pixels[index].a == 0)
+                {
+                    pixels[index] = new Color32(255, 255, 255, 255);
+                    coveredPixels++;
                 }
             }
         }

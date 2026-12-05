@@ -15,11 +15,17 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
         private const string CoatingShaderName = "Coursework/PlateCoating";
 
         private static readonly Color AdhesiveColor =
-            new Color(0.92f, 0.74f, 0.28f, 0.42f);
+            new Color(0.92f, 0.96f, 1.0f, 0.10f);
+        private static readonly Color AdhesiveSheenColor =
+            new Color(0.94f, 0.97f, 1.0f, 0.48f);
         private static readonly Color ResidueColor =
-            new Color(0.38f, 0.29f, 0.19f, 0.55f);
+            new Color(0.44f, 0.42f, 0.39f, 0.26f);
+        private static readonly Color ResidueSheenColor =
+            new Color(0.58f, 0.55f, 0.50f, 0.24f);
         private static readonly Color CleaningColor =
-            new Color(0.24f, 0.82f, 0.90f, 0.48f);
+            new Color(0.42f, 0.76f, 0.84f, 0.16f);
+        private static readonly Color CleaningSheenColor =
+            new Color(0.72f, 0.93f, 0.98f, 0.28f);
 
         private PlateCoatingMask adhesiveMask;
         private PlateCoatingMask cleaningMask;
@@ -27,6 +33,11 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         private Printer printer;
         private PrintBedAnchor anchor;
+        private PrintBedAnchor localSurfaceAnchor;
+        private Vector2 plateSize = new Vector2(0.256f, 0.223f);
+        private Vector3 surfaceLocalPosition;
+        private Quaternion surfaceLocalRotation = Quaternion.identity;
+        private bool hasCachedSurface;
         private GameObject visualRoot;
         private MeshRenderer adhesiveRenderer;
         private MeshRenderer cleaningRenderer;
@@ -114,7 +125,13 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             }
 
             printer = owner;
-            anchor = printer != null ? printer.ResolvedBedAnchor : null;
+
+            if (printer != null)
+            {
+                CacheSurface(printer.ResolvedBedAnchor);
+            }
+
+            anchor = GetSurfaceAnchor();
             DestroyVisual();
 
             if (adhesiveMask != null)
@@ -123,10 +140,76 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             }
         }
 
+        /// <summary>
+        /// Returns the plate's working surface. Installed plates use the
+        /// printer's bed anchor; removed plates use a local anchor that follows
+        /// the plate item wherever it is placed.
+        /// </summary>
+        public PrintBedAnchor GetSurfaceAnchor()
+        {
+            if (IsInstalledOnPrinter())
+            {
+                PrintBedAnchor bedAnchor = printer.ResolvedBedAnchor;
+
+                if (bedAnchor != null)
+                {
+                    CacheSurface(bedAnchor);
+                    return bedAnchor;
+                }
+            }
+
+            if (localSurfaceAnchor == null)
+            {
+                GameObject anchorObject = new GameObject(
+                    "plate_treatment_surface_anchor");
+                anchorObject.transform.SetParent(transform, false);
+                anchorObject.transform.localPosition = hasCachedSurface
+                    ? surfaceLocalPosition
+                    : Vector3.zero;
+                anchorObject.transform.localRotation = hasCachedSurface
+                    ? surfaceLocalRotation
+                    : Quaternion.identity;
+
+                localSurfaceAnchor =
+                    anchorObject.AddComponent<PrintBedAnchor>();
+                localSurfaceAnchor.PlateSize = plateSize;
+                localSurfaceAnchor.SurfaceOffset = 0.0f;
+            }
+
+            return localSurfaceAnchor;
+        }
+
+        private void CacheSurface(PrintBedAnchor surface)
+        {
+            if (surface == null)
+            {
+                return;
+            }
+
+            plateSize = surface.PlateSize;
+            surfaceLocalPosition = transform.InverseTransformPoint(
+                surface.SurfacePosition);
+            surfaceLocalRotation =
+                Quaternion.Inverse(transform.rotation) *
+                surface.transform.rotation;
+            hasCachedSurface = true;
+
+            if (localSurfaceAnchor != null)
+            {
+                localSurfaceAnchor.transform.localPosition =
+                    surfaceLocalPosition;
+                localSurfaceAnchor.transform.localRotation =
+                    surfaceLocalRotation;
+                localSurfaceAnchor.PlateSize = plateSize;
+            }
+        }
+
         public float ApplyAdhesive(
             Vector3 worldPoint,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyAdhesive ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -154,6 +237,8 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Vector3 toWorld,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyAdhesive ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -185,6 +270,8 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Vector3 worldPoint,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyCleaning ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -212,6 +299,8 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Vector3 toWorld,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyCleaning ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -243,6 +332,8 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Vector3 worldPoint,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyRag ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -272,6 +363,8 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Vector3 toWorld,
             float worldRadius)
         {
+            anchor = GetSurfaceAnchor();
+
             if (!CanApplyRag ||
                 anchor == null ||
                 !TryGetPlateUv(
@@ -335,10 +428,11 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         private bool CanApplyCleaning =>
             (HasAdhesive || HasCleaning) &&
-            !IsCleaningComplete;
+            !IsCleaningComplete &&
+            !IsRagInProgress;
 
         private bool CanApplyRag =>
-            IsCleaningComplete &&
+            (IsCleaningComplete || IsRagInProgress) &&
             !IsRagComplete;
 
         private void EnsureMasks()
@@ -365,9 +459,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         private void EnsureVisual()
         {
-            anchor = printer != null
-                ? printer.ResolvedBedAnchor
-                : anchor;
+            anchor = GetSurfaceAnchor();
 
             if (visualRoot != null ||
                 anchor == null ||
@@ -381,7 +473,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             visualRoot.transform.SetParent(anchor.transform, false);
             visualRoot.transform.localPosition = new Vector3(
                 0.0f,
-                anchor.SurfaceOffset + 0.00025f,
+                anchor.SurfaceOffset + 0.0006f,
                 0.0f);
             visualRoot.transform.localRotation = Quaternion.identity;
             visualRoot.transform.localScale = new Vector3(
@@ -395,16 +487,18 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 visualMesh,
                 adhesiveMask.Texture,
                 AdhesiveColor,
+                AdhesiveSheenColor,
                 0.0f,
-                0.85f,
+                0.95f,
                 out adhesiveMaterial);
             cleaningRenderer = CreateLayer(
                 "plate_cleaning_layer",
                 visualMesh,
                 cleaningMask.Texture,
                 CleaningColor,
+                CleaningSheenColor,
                 0.00003f,
-                0.35f,
+                0.55f,
                 out cleaningMaterial);
             RefreshVisualColor();
             RefreshMaskVisual();
@@ -415,6 +509,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
             Mesh mesh,
             Texture texture,
             Color color,
+            Color sheenColor,
             float localY,
             float smoothness,
             out Material material)
@@ -451,6 +546,11 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                     material.SetColor("_Color", color);
                 }
 
+                if (material.HasProperty("_SheenColor"))
+                {
+                    material.SetColor("_SheenColor", sheenColor);
+                }
+
                 if (material.HasProperty("_Smoothness"))
                 {
                     material.SetFloat("_Smoothness", smoothness);
@@ -472,30 +572,41 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
             bool showAdhesive = HasAdhesive || AdhesiveUsedForPrint;
             bool showCleaning = HasCleaning;
-            bool isInstalled = IsInstalledOnPrinter();
 
             if (adhesiveRenderer != null)
             {
-                adhesiveRenderer.enabled = isInstalled && showAdhesive;
+                adhesiveRenderer.enabled = showAdhesive;
             }
 
             if (cleaningRenderer != null)
             {
-                cleaningRenderer.enabled = isInstalled && showCleaning;
+                cleaningRenderer.enabled = showCleaning;
             }
 
-            visualRoot.SetActive(
-                isInstalled && (showAdhesive || showCleaning));
+            visualRoot.SetActive(showAdhesive || showCleaning);
         }
 
         private void RefreshVisualColor()
         {
-            if (adhesiveMaterial != null &&
-                adhesiveMaterial.HasProperty("_Color"))
+            if (adhesiveMaterial == null)
+            {
+                return;
+            }
+
+            if (adhesiveMaterial.HasProperty("_Color"))
             {
                 adhesiveMaterial.SetColor(
                     "_Color",
                     AdhesiveUsedForPrint ? ResidueColor : AdhesiveColor);
+            }
+
+            if (adhesiveMaterial.HasProperty("_SheenColor"))
+            {
+                adhesiveMaterial.SetColor(
+                    "_SheenColor",
+                    AdhesiveUsedForPrint
+                        ? ResidueSheenColor
+                        : AdhesiveSheenColor);
             }
         }
 
@@ -567,12 +678,12 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         private void LateUpdate()
         {
-            if (printer == null)
+            if (adhesiveMask == null && visualRoot == null)
             {
                 return;
             }
 
-            PrintBedAnchor currentAnchor = printer.ResolvedBedAnchor;
+            PrintBedAnchor currentAnchor = GetSurfaceAnchor();
 
             if (currentAnchor != anchor)
             {
@@ -581,6 +692,7 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
                 EnsureVisual();
             }
 
+            EnsureVisual();
             FlushVisuals();
             RefreshMaskVisual();
         }
@@ -595,6 +707,20 @@ namespace Coursework_Master_Degree.Items.FFF.Apply
 
         private void OnEnable()
         {
+            if (adhesiveMask != null)
+            {
+                PrintBedAnchor currentAnchor = GetSurfaceAnchor();
+
+                if (currentAnchor != null &&
+                    (visualRoot == null ||
+                     visualRoot.transform.parent != currentAnchor.transform))
+                {
+                    anchor = currentAnchor;
+                    DestroyVisual();
+                    EnsureVisual();
+                }
+            }
+
             RefreshMaskVisual();
         }
 

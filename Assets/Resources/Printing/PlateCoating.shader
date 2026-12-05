@@ -4,7 +4,8 @@ Shader "Coursework/PlateCoating"
     {
         _MainTex ("Mask", 2D) = "black" {}
         _Color ("Coating Color", Color) = (1, 1, 1, 0.4)
-        _Smoothness ("Sheen", Range(0, 1)) = 0.8
+        _SheenColor ("Sheen Color", Color) = (1, 1, 1, 0.5)
+        _Smoothness ("Sheen Strength", Range(0, 1)) = 0.8
     }
 
     SubShader
@@ -39,6 +40,7 @@ Shader "Coursework/PlateCoating"
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
                 half4 _Color;
+                half4 _SheenColor;
                 half _Smoothness;
             CBUFFER_END
 
@@ -87,10 +89,12 @@ Shader "Coursework/PlateCoating"
                     _WorldSpaceCameraPos - input.positionWS);
                 half fresnel = pow(
                     saturate(1.0h - saturate(dot(normal, viewDirection))),
-                    3.0h);
+                    2.0h);
+                half sheen = saturate(0.16h + fresnel * _Smoothness);
 
-                half3 color = _Color.rgb + fresnel * _Smoothness * 0.35h;
-                return half4(color, mask * _Color.a);
+                half3 color = lerp(_Color.rgb, _SheenColor.rgb, sheen);
+                half alpha = lerp(_Color.a, _SheenColor.a, sheen);
+                return half4(color, mask * alpha);
             }
             ENDHLSL
         }
