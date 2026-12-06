@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Contracts;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 
@@ -69,7 +70,47 @@ namespace Coursework_Master_Degree.Items.FFF
                 }
             };
 
+            ItemPowerDataHolder battery = FindBatteryCloset(partsAssembly);
+
+            if (battery != null)
+            {
+                options.Add(new InteractionOption
+                {
+                    Info = battery.IsOn
+                        ? "Battery power: on"
+                        : "Battery power: off",
+                    OnExecute = () =>
+                    {
+                        battery.ToggleOnState();
+                        GameStateManager.Instance.ChangeState(
+                            new GameStateFreeWalk());
+                    }
+                });
+            }
+
             return options;
+        }
+
+        private static ItemPowerDataHolder FindBatteryCloset(
+            PartsAssembly partsAssembly)
+        {
+            if (partsAssembly == null)
+            {
+                return null;
+            }
+
+            ItemPowerDataHolder[] holders =
+                partsAssembly.GetComponentsInChildren<ItemPowerDataHolder>(true);
+
+            for (int index = 0; index < holders.Length; index++)
+            {
+                if (holders[index] != null && holders[index].IsBatteryItem())
+                {
+                    return holders[index];
+                }
+            }
+
+            return null;
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Coursework_Master_Degree.Items.Contracts;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 
@@ -15,7 +16,7 @@ namespace Coursework_Master_Degree.Items.Computing
     /// printer keeps ownership of its own job.
     /// </summary>
     [DisallowMultipleComponent]
-    public class Device : MonoBehaviour, IInteractable
+    public class Device : MonoBehaviour, IInteractable, IRefreshableInteraction
     {
         [Header("References")]
         public ItemDataHolder ItemData;
@@ -51,6 +52,22 @@ namespace Coursework_Master_Degree.Items.Computing
         public static IReadOnlyList<Device> ActiveDevices => activeDevices;
 
         private InteractionOption useDeviceOption;
+        private ItemPowerDataHolder powerData;
+
+        public ItemPowerDataHolder Power
+        {
+            get
+            {
+                if (powerData == null)
+                {
+                    powerData = GetComponent<ItemPowerDataHolder>();
+                }
+
+                return powerData;
+            }
+        }
+
+        public bool HasPower => Power == null || Power.HasPower;
 
         public bool IsDisplayOn => Screen != null ? Screen.IsOn : isScreenOnFallback;
 
@@ -128,6 +145,7 @@ namespace Coursework_Master_Degree.Items.Computing
         public IReadOnlyList<InteractionOption> GetInteractions()
         {
             EnsureInteractions();
+            RefreshUseOption();
             return interactions;
         }
 
@@ -290,8 +308,22 @@ namespace Coursework_Master_Degree.Items.Computing
             interactions.Add(useDeviceOption);
         }
 
+        private void RefreshUseOption()
+        {
+            EnsureInteractions();
+
+            bool hasPower = HasPower;
+            useDeviceOption.Info = hasPower ? "Use device" : "No power";
+            useDeviceOption.OnExecute = hasPower ? RequestUse : null;
+        }
+
         private void RequestUse()
         {
+            if (!HasPower)
+            {
+                return;
+            }
+
             UseRequested?.Invoke(this);
 
             if (GameStateManager.Instance == null)

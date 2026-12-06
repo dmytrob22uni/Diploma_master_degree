@@ -5,6 +5,7 @@ using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.Ghosts;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.ScriptableObjects.Items;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts.Types;
@@ -298,8 +299,12 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
             bool isBlocked = GetOccupiedRemovalBlockers(part.PartLocation).Count > 0;
             string serviceBlock = GetServiceBlockReason(part.PartLocation);
+            string powerBlock = PowerSystem.GetPartRemovalBlockReason(
+                part.PartLocation);
 
-            SetupInfo(part, isBlocked || !string.IsNullOrEmpty(serviceBlock));
+            SetupInfo(part, isBlocked ||
+                !string.IsNullOrEmpty(serviceBlock) ||
+                !string.IsNullOrEmpty(powerBlock));
         }
 
         private void SetupInfo(HoveredPart part, bool isBlocked)
@@ -666,6 +671,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             if (!string.IsNullOrEmpty(serviceBlock))
             {
                 SetText(ItemHoverRemoveText, serviceBlock);
+                blockedUntilTime = Time.time + Mathf.Max(
+                    0.0f,
+                    BlockedDependenciesGhostDuration);
+                return;
+            }
+
+            string powerBlock =
+                PowerSystem.GetPartRemovalBlockReason(partLocation);
+
+            if (!string.IsNullOrEmpty(powerBlock))
+            {
+                SetText(ItemHoverRemoveText, powerBlock);
                 blockedUntilTime = Time.time + Mathf.Max(
                     0.0f,
                     BlockedDependenciesGhostDuration);

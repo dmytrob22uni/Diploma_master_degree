@@ -1201,7 +1201,8 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     : FontStyles.Normal;
 
                 row.StatusText.text = row.Printer.IsBound
-                    ? GetStateLabel(row.Printer.OperationalState)
+                    ? GetStateLabel(row.Printer.OperationalState) +
+                        (row.Printer.HasPower ? string.Empty : " · no power")
                     : "Not connected";
 
                 row.StatusText.color = isActive

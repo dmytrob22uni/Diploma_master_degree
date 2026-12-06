@@ -74,6 +74,8 @@ namespace Coursework_Master_Degree.Game.Controller
                 }
             }
 
+            CheckConsolePower();
+
             if (!consoleOpen || consoleDevice != null)
             {
                 return;
@@ -87,6 +89,16 @@ namespace Coursework_Master_Degree.Game.Controller
             {
                 GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
             }
+        }
+
+        private void CheckConsolePower()
+        {
+            if (!consoleOpen || consoleDevice == null || consoleDevice.HasPower)
+            {
+                return;
+            }
+
+            RequestCloseConsole();
         }
 
         // === Console =================================================================================================
