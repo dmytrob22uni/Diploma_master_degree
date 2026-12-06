@@ -40,6 +40,8 @@ namespace Coursework_Master_Degree.Game.Controller
         public GameObject ObjectQualityCanvas;
         public GameObject PostProcessCanvas;
         public GameObject ItemApplyCanvas;
+        public GameObject SwitchConnectCanvas;
+        public GameObject PlugConnectCanvas;
 
         public void SetDeviceBindState(bool enable)
         {
@@ -49,6 +51,26 @@ namespace Coursework_Master_Degree.Game.Controller
             if (DeviceBindPanel != null)
             {
                 DeviceBindPanel.gameObject.SetActive(enable);
+            }
+        }
+
+        public void SetSwitchConnectState(bool enable)
+        {
+            PointInterface.SetActive(enable);
+
+            if (SwitchConnectCanvas != null)
+            {
+                SwitchConnectCanvas.SetActive(enable);
+            }
+        }
+
+        public void SetPlugConnectState(bool enable)
+        {
+            PointInterface.SetActive(enable);
+
+            if (PlugConnectCanvas != null)
+            {
+                PlugConnectCanvas.SetActive(enable);
             }
         }
 

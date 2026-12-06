@@ -146,9 +146,17 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 {
                     cachedCollider = hit.collider;
 
-                    if (device == cachedDevice && cachedAction != null)
+                    if (device == cachedDevice)
                     {
-                        return;
+                        if (device is IRefreshableInteraction)
+                        {
+                            RefreshInteractable(device);
+                        }
+
+                        if (cachedAction != null)
+                        {
+                            return;
+                        }
                     }
 
                     ClearCached();
@@ -185,6 +193,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                     if (simple == cachedInteractable)
                     {
+                        if (simple is IRefreshableInteraction)
+                        {
+                            RefreshInteractable(simple);
+                        }
+
                         return;
                     }
 
@@ -307,13 +320,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private void RefreshBusyInteractable()
         {
-            if (cachedInteractable == null)
+            RefreshInteractable(cachedInteractable);
+        }
+
+        private void RefreshInteractable(IInteractable interactable)
+        {
+            if (interactable == null)
             {
                 return;
             }
 
             IReadOnlyList<InteractionOption> interactions =
-                cachedInteractable.GetInteractions();
+                interactable.GetInteractions();
 
             if (interactions == null || interactions.Count == 0)
             {

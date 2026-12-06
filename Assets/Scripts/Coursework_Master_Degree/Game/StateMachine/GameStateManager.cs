@@ -4,6 +4,7 @@ using Coursework_Master_Degree.Input;
 using Coursework_Master_Degree.Game.Helper;
 using Coursework_Master_Degree.Game.Controller;
 using Coursework_Master_Degree.Game.StateMachine.State;
+using Coursework_Master_Degree.Items.Power;
 
 namespace Coursework_Master_Degree.Game.StateMachine
 {
@@ -47,6 +48,7 @@ namespace Coursework_Master_Degree.Game.StateMachine
 
         private void Start()
         {
+            PowerSystem.Initialize();
             ChangeState(new GameStateFreeWalk());
         }
 
