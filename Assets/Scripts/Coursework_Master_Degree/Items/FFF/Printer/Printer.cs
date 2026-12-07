@@ -115,6 +115,19 @@ namespace Coursework_Master_Degree.Items.FFF
         public List<PrinterFreePartDockingSource> FreePartDockingSources =
             new List<PrinterFreePartDockingSource>();
 
+        [Tooltip("Cosmetic battery closet plug.")]
+        public GameObject BatteryClosetPlug;
+
+        [Tooltip(
+            "Plug pose on the printer while a battery closet is installed.")]
+        public Transform BatteryClosetPlugConnectedLocation;
+
+        [Tooltip(
+            "Plug pose on the printer while no battery closet is installed.")]
+        public Transform BatteryClosetPlugDisconnectedLocation;
+
+        private const string BatteryClosetRole = "battery_closet";
+
         [Header("Service")]
         [Tooltip("Parts that cannot be swapped while a print is paused.")]
         public PartLocation[] ServiceBlockedDuringPrint;
@@ -820,6 +833,8 @@ namespace Coursework_Master_Degree.Items.FFF
 
             DockFreeParts(enclosure, enclosureItem);
 
+            UpdateBatteryClosetPlug();
+
             if (SpoolHolder != null && dockedSpoolLocations.Count > 0)
             {
                 SpoolHolder.SetActive(false);
@@ -854,6 +869,8 @@ namespace Coursework_Master_Degree.Items.FFF
             UndockSpools();
             UndockAccessories(enclosure);
             UndockFreeParts(enclosure);
+
+            UpdateBatteryClosetPlug(null);
 
             ItemData?.ResetFreePartsToLocations();
             wearIntegrator.Refresh(this);
@@ -1184,6 +1201,55 @@ namespace Coursework_Master_Degree.Items.FFF
                 location);
         }
 
+        /// <summary>
+        /// Keeps the cosmetic battery closet plug on the active socket. When
+        /// the closet is installed the plug sits in its connected pose;
+        /// otherwise it is parked on the printer or on the docked enclosure.
+        /// </summary>
+        private void UpdateBatteryClosetPlug()
+        {
+            UpdateBatteryClosetPlug(DockedEnclosure);
+        }
+
+        private void UpdateBatteryClosetPlug(PrinterEnclosure enclosure)
+        {
+            if (BatteryClosetPlug == null)
+            {
+                return;
+            }
+
+            PartLocation batteryCloset = enclosure != null
+                ? enclosure.FindDockingTarget(BatteryClosetRole)?.Location
+                : GetDockingSource(BatteryClosetRole)?.Location;
+
+            bool isInstalled =
+                batteryCloset != null && batteryCloset.IsOccupied;
+
+            Transform target = enclosure != null
+                ? (isInstalled
+                    ? enclosure.BatteryClosetPlugConnectedLocation
+                    : enclosure.BatteryClosetPlugDisconnectedLocation)
+                : (isInstalled
+                    ? BatteryClosetPlugConnectedLocation
+                    : BatteryClosetPlugDisconnectedLocation);
+
+            if (target == null)
+            {
+                return;
+            }
+
+            Transform plug = BatteryClosetPlug.transform;
+
+            if (plug.parent != target)
+            {
+                plug.SetParent(target, false);
+            }
+
+            plug.localPosition = Vector3.zero;
+            plug.localRotation = Quaternion.identity;
+            plug.localScale = Vector3.one;
+        }
+
         public PrinterOperationalState OperationalState =>
             stateMachine.State;
 
@@ -1372,6 +1438,7 @@ namespace Coursework_Master_Degree.Items.FFF
         private void Start()
         {
             DockToEnclosure();
+            UpdateBatteryClosetPlug();
             Motion?.ApplyHomePosition();
         }
 
@@ -1789,6 +1856,8 @@ namespace Coursework_Master_Degree.Items.FFF
 
         public void NotifyPartChanged(PartLocation location)
         {
+            UpdateBatteryClosetPlug();
+
             if (!isCalibrated ||
                 location == null ||
                 CalibrationSensitiveLocations == null)

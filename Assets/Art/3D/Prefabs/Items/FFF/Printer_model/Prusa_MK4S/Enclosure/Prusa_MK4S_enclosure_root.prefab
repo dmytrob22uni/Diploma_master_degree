@@ -80,6 +80,69 @@ MonoBehaviour:
   PartPurposeDescription: Part purpose description TO REPLACE
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
+--- !u!1 &331307314325336235
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1379289961699712216}
+  m_Layer: 15
+  m_Name: corner_5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1379289961699712216
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 331307314325336235}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
+  m_LocalPosition: {x: 0.3164001, y: 0, z: -0.29500005}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3598487299590326269}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+--- !u!1 &407862488544095560
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6804923935106027411}
+  m_Layer: 17
+  m_Name: free_parts_reset_points
+  m_TagString: Untagged
+  m_Icon: {fileID: 7174288486110832750, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6804923935106027411
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 407862488544095560}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 11137920474195617}
+  m_Father: {fileID: 4930449941724105152}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &418786180412137134
 GameObject:
   m_ObjectHideFlags: 0
@@ -409,48 +472,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
-
---- !u!114 &438827202020202020
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1762743641646650074}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 687aec4693734c16bb5bb93f519ea19e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.PrinterEnclosure
-  BoundsPadding: {x: 0.05, y: 0.05, z: 0.05}
-  SpoolSockets:
-  - PrinterSlotId: 
-    Location: {fileID: 8074260900121233423}
-  DockingTargets:
-  - Role: battery_closet
-    Label: Battery closet
-    Location: {fileID: 4010792883348728552}
-  - Role: battery_closet_adapter
-    Label: Battery closet adapter
-    Location: {fileID: 2819473336310229906}
-  FreePartDockingTargets:
-  - Role: battery_closet_plug
-    Label: Battery closet plug
-    Location: {fileID: 1957633364029884435}
-  - Role: wall_socket_plug
-    Label: Wall socket plug
-    Location: {fileID: 41572032276612803}
-  CriticalPartLocations:
-  - {fileID: 4010792883348728552}
-  - {fileID: 2819473336310229906}
-  - {fileID: 5041714718287059677}
-  - {fileID: 3744242255348058350}
-  - {fileID: 7478155525561712692}
-  - {fileID: 6825290852173205690}
-  - {fileID: 7055446340319959937}
-  - {fileID: 8047876646139820904}
-  - {fileID: 4377969378252202404}
-
 --- !u!4 &4826910708001889071
 Transform:
   m_ObjectHideFlags: 0
@@ -598,6 +619,78 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7973897e253edada88e506a4650823c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.FFFInteractions
+--- !u!114 &438827202020202020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1762743641646650074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 687aec4693734c16bb5bb93f519ea19e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.PrinterEnclosure
+  BoundsPadding: {x: 0.05, y: 0.05, z: 0.05}
+  SpoolSockets:
+  - PrinterSlotId: 
+    Location: {fileID: 8074260900121233423}
+  DockingTargets:
+  - Role: battery_closet
+    Label: Battery closet
+    Location: {fileID: 4010792883348728552}
+  - Role: battery_closet_adapter
+    Label: Battery closet adapter
+    Location: {fileID: 2819473336310229906}
+  FreePartDockingTargets:
+  - Role: wall_socket_plug
+    Label: Wall socket plug
+    Location: {fileID: 41572032276612803}
+  BatteryClosetPlugConnectedLocation: {fileID: 11137920474195617}
+  BatteryClosetPlugDisconnectedLocation: {fileID: 1957633364029884435}
+  CriticalPartLocations:
+  - {fileID: 4010792883348728552}
+  - {fileID: 2819473336310229906}
+  - {fileID: 5041714718287059677}
+  - {fileID: 3744242255348058350}
+  - {fileID: 7478155525561712692}
+  - {fileID: 6825290852173205690}
+  - {fileID: 7055446340319959937}
+  - {fileID: 8047876646139820904}
+  - {fileID: 4377969378252202404}
+  - {fileID: 0}
+  Doors: []
+--- !u!1 &2219982196162925175
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 11137920474195617}
+  m_Layer: 17
+  m_Name: battery_closet_plug_location_connected
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &11137920474195617
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2219982196162925175}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.70710677, z: -0, w: 0.7071069}
+  m_LocalPosition: {x: -0.06830032, y: 0.042300038, z: -0.0038994104}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6804923935106027411}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2272560016191019848
 GameObject:
   m_ObjectHideFlags: 0
@@ -794,7 +887,8 @@ Transform:
   m_LocalPosition: {x: 0.1742, y: 0.1134, z: -0.349}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6804923935106027411}
   m_Father: {fileID: 8498436099841644086}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!65 &540244959552196713
@@ -1775,7 +1869,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1957633364029884435}
   m_Layer: 15
-  m_Name: battery_closet_plug_location
+  m_Name: battery_closet_plug_location_disconnected
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2273,6 +2367,8 @@ Transform:
   - {fileID: 4534875363516889753}
   - {fileID: 9129989564994034847}
   - {fileID: 9090394321591857351}
+  - {fileID: 1379289961699712216}
+  - {fileID: 5493944027956430346}
   m_Father: {fileID: 4826910708001889071}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6890108627349651953
@@ -2381,6 +2477,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.060578823, y: 0.02302804, z: 0.059708133}
   m_Center: {x: 0.21139452, y: 0.011947237, z: 0.24637614}
+--- !u!1 &7107337994913116907
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5493944027956430346}
+  m_Layer: 15
+  m_Name: corner_6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5493944027956430346
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7107337994913116907}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.31600013, y: 0, z: -0.14230002}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3598487299590326269}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7107524816841221114
 GameObject:
   m_ObjectHideFlags: 0

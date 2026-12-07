@@ -94,6 +94,13 @@ namespace Coursework_Master_Degree.Items.FFF
             FreePartDockingTargets =
                 new List<PrinterEnclosureFreePartDockingTarget>();
 
+        [Header("Battery closet plug")]
+        [Tooltip("Plug pose used while a battery closet is installed.")]
+        public Transform BatteryClosetPlugConnectedLocation;
+
+        [Tooltip("Plug pose used while no battery closet is installed.")]
+        public Transform BatteryClosetPlugDisconnectedLocation;
+
         [Header("Print requirements")]
         [Tooltip("Enclosure parts that must be installed before printing.")]
         public PartLocation[] CriticalPartLocations;
