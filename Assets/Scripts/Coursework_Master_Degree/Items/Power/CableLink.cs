@@ -108,11 +108,23 @@ namespace Coursework_Master_Degree.Items.Power
         [Min(0.0f)]
         public float SagScaling = 1.0f;
 
+        [Header("Collision")]
+        [Tooltip("Layers the cable should rest on or bend around.")]
+        public LayerMask CollisionMask = ~(1 << 2);
+        [Min(0.001f)]
+        public float CollisionRadius = 0.012f;
+        [Min(0)]
+        public int CollisionIterations = 2;
+
+        private const int OverlapCapacity = 24;
+        private const float MaxThinColliderAxis = 0.5f;
+
         private static Material fallbackMaterial;
 
         private LineRenderer line;
         private Printer printer;
         private Vector3[] linePoints = Array.Empty<Vector3>();
+        private readonly Collider[] overlapBuffer = new Collider[OverlapCapacity];
         private readonly List<Vector3> controlPoints = new List<Vector3>();
         private readonly List<Vector3> sampledPoints = new List<Vector3>();
         private readonly List<float> segmentLengths = new List<float>();
@@ -316,6 +328,8 @@ namespace Coursework_Master_Degree.Items.Power
                 return;
             }
 
+            ResolveCollisions();
+
             if (linePoints.Length != sampledPoints.Count)
             {
                 linePoints = new Vector3[sampledPoints.Count];
@@ -328,6 +342,140 @@ namespace Coursework_Master_Degree.Items.Power
 
             line.positionCount = linePoints.Length;
             line.SetPositions(linePoints);
+        }
+
+        private void ResolveCollisions()
+        {
+            if (CollisionIterations <= 0 ||
+                CollisionRadius <= 0.0f ||
+                sampledPoints.Count <= 2)
+            {
+                return;
+            }
+
+            Transform ownerRoot = transform.root;
+            float radius = CollisionRadius;
+
+            for (int iteration = 0; iteration < CollisionIterations; iteration++)
+            {
+                bool isMoved = false;
+
+                // Keep the endpoints fixed; only the hanging middle can rest
+                // on or bend around environment colliders.
+                for (int index = 1; index < sampledPoints.Count - 1; index++)
+                {
+                    Vector3 point = sampledPoints[index];
+                    Vector3 resolved = ResolvePoint(point, radius, ownerRoot);
+
+                    if ((resolved - point).sqrMagnitude > 0.0000001f)
+                    {
+                        sampledPoints[index] = resolved;
+                        isMoved = true;
+                    }
+                }
+
+                if (!isMoved)
+                {
+                    break;
+                }
+            }
+        }
+
+        private Vector3 ResolvePoint(
+            Vector3 point,
+            float radius,
+            Transform ownerRoot)
+        {
+            int count = Physics.OverlapSphereNonAlloc(
+                point,
+                radius,
+                overlapBuffer,
+                CollisionMask,
+                QueryTriggerInteraction.Ignore);
+
+            for (int index = 0; index < count; index++)
+            {
+                Collider collider = overlapBuffer[index];
+
+                if (collider == null ||
+                    collider.transform.IsChildOf(ownerRoot))
+                {
+                    continue;
+                }
+
+                Vector3 closest = collider.ClosestPoint(point);
+                Vector3 delta = point - closest;
+                float distance = delta.magnitude;
+
+                if (distance > 0.0001f)
+                {
+                    if (distance < radius)
+                    {
+                        point = closest + (delta / distance) * radius;
+                    }
+
+                    continue;
+                }
+
+                // ClosestPoint returns the input while inside a collider, so
+                // use the bounds to find the nearest way out. Upward escape is
+                // preferred over downward, which keeps the cable above tables.
+                // Very large volumes (whole-room meshes) are skipped: their
+                // nearest bounds face can be far outside the cable's area.
+                Bounds bounds = collider.bounds;
+                Vector3 size = bounds.size;
+
+                if (size.x > MaxThinColliderAxis &&
+                    size.y > MaxThinColliderAxis &&
+                    size.z > MaxThinColliderAxis)
+                {
+                    continue;
+                }
+
+                point = PushOutOfBounds(point, bounds, radius);
+            }
+
+            return point;
+        }
+
+        private static Vector3 PushOutOfBounds(
+            Vector3 point,
+            Bounds bounds,
+            float radius)
+        {
+            float up = bounds.max.y + radius - point.y;
+            float right = bounds.max.x + radius - point.x;
+            float left = point.x - bounds.min.x + radius;
+            float forward = bounds.max.z + radius - point.z;
+            float back = point.z - bounds.min.z + radius;
+
+            Vector3 push = Vector3.up * up;
+            float nearest = up;
+
+            if (right < nearest)
+            {
+                nearest = right;
+                push = Vector3.right * right;
+            }
+
+            if (left < nearest)
+            {
+                nearest = left;
+                push = Vector3.left * left;
+            }
+
+            if (forward < nearest)
+            {
+                nearest = forward;
+                push = Vector3.forward * forward;
+            }
+
+            if (back < nearest)
+            {
+                push = Vector3.back * back;
+            }
+
+            return point + push;
         }
 
         private void SetLinePoints(Vector3 start, Vector3 end)

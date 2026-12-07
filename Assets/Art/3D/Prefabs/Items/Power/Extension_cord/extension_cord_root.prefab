@@ -863,9 +863,14 @@ MonoBehaviour:
   CableMaterial: {fileID: 2100000, guid: d2f4b6a8c0e135792468ace0bdf13579, type: 2}
   Width: 0.008
   MinSegments: 8
-  MaxSegments: 32
-  SegmentLength: 0.08
+  MaxSegments: 96
+  SegmentLength: 0.03
   SlackFraction: 0.04
   MinSlack: 0.01
   MaxSlack: 0.08
   SagScaling: 1
+  CollisionMask:
+    serializedVersion: 2
+    m_Bits: -5
+  CollisionRadius: 0.012
+  CollisionIterations: 2
