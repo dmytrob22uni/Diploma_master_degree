@@ -9333,7 +9333,6 @@ Transform:
   - {fileID: 1670154664}
   - {fileID: 1021267821}
   - {fileID: 486160858}
-  - {fileID: 1160394912}
   m_Father: {fileID: 1062944030}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &639401773
@@ -9718,7 +9717,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &665661221
 RectTransform:
   m_ObjectHideFlags: 0
@@ -16686,38 +16685,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1153539302}
   m_CullTransparentMesh: 1
---- !u!1 &1160394911
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1160394912}
-  - component: {fileID: 7074633211879857542}
-  m_Layer: 0
-  m_Name: device_interface
-  m_TagString: Untagged
-  m_Icon: {fileID: 4162164826716764455, guid: 0000000000000000d000000000000000, type: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1160394912
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1160394911}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 639401772}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1160825477
 GameObject:
   m_ObjectHideFlags: 0
@@ -19639,7 +19606,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 692795547352675776, guid: 519dd29b515dfbbbfa12b9c04ceeeca6, type: 3}
       propertyPath: m_Name
-      value: table_short_root (1)
+      value: battery_closet_plug
       objectReference: {fileID: 0}
     - target: {fileID: 2949337323892677065, guid: 519dd29b515dfbbbfa12b9c04ceeeca6, type: 3}
       propertyPath: m_LocalPosition.x
@@ -33423,25 +33390,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Controller.DeviceController
   PlayerController: {fileID: 1607558524}
   FocusController: {fileID: 7313060906307415377}
-  Console: {fileID: 7074633211879857542}
+  Console: {fileID: 0}
   BindTargeting: {fileID: 7660796744390116584}
---- !u!114 &7074633211879857542
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1160394911}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5f70b6d2f42847a7b423e27cb88ac27e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole.DeviceConsolePresenter
-  Font: {fileID: 11400000, guid: 5ad31ba9d12f1626cbb3f6cc07578143, type: 2}
-  BoxSprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
-  ScreenOffset: 0.0015
-  ObjectCatalog: {fileID: 11400000, guid: 0b8fe0935ea2054beaeb86a5f545c540, type: 2}
-  RefreshInterval: 0.2
 --- !u!114 &7119204949475596849 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3276573266080768120, guid: 8eb2292fea7b2de04a7b58d11c083413, type: 3}
