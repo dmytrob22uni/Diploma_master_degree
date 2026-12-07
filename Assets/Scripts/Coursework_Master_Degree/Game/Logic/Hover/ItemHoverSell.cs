@@ -6,7 +6,6 @@ using Coursework_Master_Degree.Items.Computing;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.ObjectsToPrint;
@@ -260,17 +259,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                     return target;
                 }
-            }
-
-            string powerBlock =
-                PowerSystem.GetTakeBlockReason(item.gameObject);
-
-            if (!string.IsNullOrEmpty(powerBlock))
-            {
-                target.State = SellingState.Wrong;
-                target.Reason = powerBlock;
-
-                return target;
             }
 
             EvaluateItem(item, ref target);

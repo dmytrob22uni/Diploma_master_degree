@@ -1,6 +1,5 @@
 using UnityEngine;
 using Coursework_Master_Degree.Items.FFF;
-using Coursework_Master_Degree.Items.Power;
 using NaughtyAttributes;
 using System.Collections.Generic;
 using Coursework_Master_Degree.ScriptableObjects.Items;
@@ -241,14 +240,6 @@ namespace Coursework_Master_Degree.Items.Part
                 return false;
             }
 
-            string powerBlock = PowerSystem.GetPartRemovalBlockReason(this);
-
-            if (!string.IsNullOrEmpty(powerBlock))
-            {
-                Debug.Log(powerBlock);
-                return false;
-            }
-
             if (HasOccupiedRemovalBlockers())
             {
                 Debug.Log("This part has removal blockers installed. Can't remove it");
@@ -283,7 +274,6 @@ namespace Coursework_Master_Degree.Items.Part
             part.GetComponent<Printer>()?.DockToEnclosure();
 
             Printer.FindFor(gameObject)?.NotifyPartChanged(this);
-            RefreshPowerForCoreItem();
         }
 
         public GameObject Remove()
@@ -295,10 +285,6 @@ namespace Coursework_Master_Degree.Items.Part
 
             GameObject part = InstalledPart;
 
-            // Release electrical connections while the part still knows its
-            // owner (for example the battery closet owns its output plug).
-            PowerSystem.ReleaseItemConnections(part);
-
             part.GetComponent<Printer>()?.UndockFromEnclosure();
 
             DetachPart();
@@ -309,8 +295,6 @@ namespace Coursework_Master_Degree.Items.Part
             // it was used as a free part. Return it to the authored home so
             // the assembly socket stays where the core item expects it.
             ResetToFreePartLocation(part);
-
-            RefreshPowerForCoreItem();
 
             return part;
         }
@@ -335,20 +319,8 @@ namespace Coursework_Master_Degree.Items.Part
 
             DetachPart();
             target.AttachPart(part);
-            RefreshPowerForCoreItem();
 
             return true;
-        }
-
-        private void RefreshPowerForCoreItem()
-        {
-            ItemDataHolder coreItem =
-                GetComponentInParent<ItemDataHolder>(true);
-
-            if (coreItem != null)
-            {
-                PowerSystem.PrepareItem(coreItem.gameObject);
-            }
         }
 
         private void AttachPart(GameObject part)

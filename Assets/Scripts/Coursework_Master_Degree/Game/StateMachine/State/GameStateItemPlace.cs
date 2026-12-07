@@ -5,7 +5,6 @@ using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.ObjectsToPrint;
 using Coursework_Master_Degree.ObjectsToPrint.Ghost;
@@ -100,15 +99,6 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
 
             ItemDataHolder itemDataHolder = itemGameObject.GetComponent<ItemDataHolder>();
 
-            PowerSystem.PrepareItem(itemGameObject);
-
-            ItemPowerDataHolder powerData =
-                itemGameObject.GetComponent<ItemPowerDataHolder>();
-            PowerPlug powerPlug = itemGameObject.GetComponent<PowerPlug>();
-            bool allowAnySurface =
-                (powerData != null && powerData.IsMountablePowerItem()) ||
-                powerPlug != null;
-
             // A core item owns its free parts (PC monitor, mouse, keyboard,
             // etc.). Reset them to the authored slots before the ghost is
             // extracted, so moving the core keeps its parts together.
@@ -136,14 +126,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
                 GhostMeshRenderers = ghostMeshRenderers,
                 GhostCorners = ghostCorners,
                 RequiredSurface = requiredSurface,
-                IsSurfaceRestricted = isSurfaceRestricted,
-                AllowAnySurface = allowAnySurface,
-                SurfaceMount = allowAnySurface
-                    ? (powerData != null
-                        ? powerData.SurfaceMount
-                        : PowerSurfaceMount.Any)
-                    : PowerSurfaceMount.HorizontalOnly,
-                UseSurfaceNormalOrientation = allowAnySurface
+                IsSurfaceRestricted = isSurfaceRestricted
             };
             influence = CreateInfluenceFrom(itemGameObject);
 

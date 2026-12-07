@@ -176,7 +176,6 @@ namespace Coursework_Master_Degree.Input
         {
             DisableAllInput();
             gameInputActions.Movement.Enable();
-            gameInputActions.QuitCancel.Enable();
             gameInputActions.PlugConnect.Enable();
         }
 

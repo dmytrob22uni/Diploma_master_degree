@@ -1586,11 +1586,6 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                     .Append(printer.CalibrationWarningText)
                     .Append('|');
 
-                signature.Append("POWER:")
-                    .Append(printer.HasPower ? '1' : '0')
-                    .Append(printer.PowerStatusText)
-                    .Append('|');
-
                 signature.Append("ENCL:")
                     .Append(printer.HasEnclosure ? '1' : '0')
                     .Append(statusJob != null && statusJob.StartedWithEnclosure
@@ -1646,15 +1641,6 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 CreateValidationRow(
                     "Starting print...",
                     DeviceConsoleStyle.TextMuted);
-
-                if (!printer.HasPower &&
-                    !string.IsNullOrEmpty(printer.PowerBlockReason))
-                {
-                    CreateValidationRow(
-                        $"- {printer.PowerBlockReason}",
-                        DeviceConsoleStyle.Text);
-                }
-
                 CreateCalibrationWarningRow(printer);
             }
             else if (printer != null && printer.OperationalState ==
@@ -1669,14 +1655,6 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 CreateValidationRow(
                     "Print in progress.",
                     DeviceConsoleStyle.TextMuted);
-
-                if (!printer.HasPower)
-                {
-                    CreateValidationRow(
-                        "- Power lost; the printer is paused until power returns.",
-                        DeviceConsoleStyle.Text);
-                }
-
                 CreateCalibrationWarningRow(printer);
             }
             else if (printer != null && printer.HasPartialPrint)

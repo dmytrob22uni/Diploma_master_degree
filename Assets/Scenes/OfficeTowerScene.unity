@@ -9367,8 +9367,6 @@ MonoBehaviour:
   ObjectQualityCanvas: {fileID: 2010484469}
   PostProcessCanvas: {fileID: 665661220}
   ItemApplyCanvas: {fileID: 648485930}
-  SwitchConnectCanvas: {fileID: 832050742}
-  PlugConnectCanvas: {fileID: 1907968176}
 --- !u!1 &648485930
 GameObject:
   m_ObjectHideFlags: 0

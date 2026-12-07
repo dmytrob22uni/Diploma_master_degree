@@ -7,7 +7,6 @@ using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.ScriptableObjects.Items;
 using Coursework_Master_Degree.ScriptableObjects.Items.Types;
@@ -252,9 +251,6 @@ namespace Coursework_Master_Degree.Items.FFF
         private float coolingStartNozzle;
         private float coolingStartBed;
         private bool warnedPendingJobDoors;
-        private bool warnedPendingJobPower;
-        private bool powerLossPaused;
-        private ItemPowerDataHolder powerData;
 
         private PrinterEnclosure dockedEnclosure;
         private readonly Dictionary<string, PartLocation> dockedSpoolLocations =
@@ -305,169 +301,6 @@ namespace Coursework_Master_Degree.Items.FFF
         public Device BoundDevice { get; private set; }
 
         public bool IsBound => BoundDevice != null;
-
-        public ItemPowerDataHolder Power
-        {
-            get
-            {
-                if (powerData == null)
-                {
-                    powerData = GetComponent<ItemPowerDataHolder>();
-                }
-
-                return powerData;
-            }
-        }
-
-        public bool HasPower => Power == null || Power.HasPower;
-
-        public bool IsRunningOnBattery
-        {
-            get
-            {
-                ItemPowerDataHolder battery =
-                    PowerSystem.FindBatteryCloset(this);
-
-                return battery != null &&
-                    battery.IsOn &&
-                    PowerSystem.IsBatteryPoweringPrinter(battery);
-            }
-        }
-
-        public string PowerStatusText
-        {
-            get
-            {
-                if (Power == null)
-                {
-                    return string.Empty;
-                }
-
-                if (Power.HasPower)
-                {
-                    return IsRunningOnBattery ? "battery power" : string.Empty;
-                }
-
-                ItemPowerDataHolder batteryCloset =
-                    PowerSystem.FindBatteryCloset(this);
-
-                if (batteryCloset != null && batteryCloset.IsOn)
-                {
-                    PowerSocket adapterSocket = FindAdapterSocket();
-
-                    if (adapterSocket == null)
-                    {
-                        return "battery on, adapter missing";
-                    }
-
-                    PowerPlug batteryPlug = FindBatteryPlug();
-
-                    if (batteryPlug == null || !batteryPlug.IsConnected)
-                    {
-                        return "battery on, plug not connected";
-                    }
-                }
-
-                return "no power";
-            }
-        }
-
-        public string PowerBlockReason =>
-            HasPower
-                ? null
-                : "Printer has no power. Connect the wall plug or switch on a connected battery closet.";
-
-        public string PowerWarningText
-        {
-            get
-            {
-                if (Power == null)
-                {
-                    return null;
-                }
-
-                ItemPowerDataHolder battery =
-                    PowerSystem.FindBatteryCloset(this);
-
-                if (battery != null &&
-                    battery.IsOn &&
-                    !PowerSystem.IsBatteryPoweringPrinter(battery))
-                {
-                    return "Battery closet is on, but it is not delivering power to the printer. Check its plug and adapter.";
-                }
-
-                return null;
-            }
-        }
-
-        private PowerSocket FindAdapterSocket()
-        {
-            PowerSocket socket = FindAdapterSocketIn(transform);
-
-            if (socket != null)
-            {
-                return socket;
-            }
-
-            PrinterEnclosure enclosure = DockedEnclosure;
-
-            return enclosure != null
-                ? FindAdapterSocketIn(enclosure.transform)
-                : null;
-        }
-
-        private static PowerSocket FindAdapterSocketIn(Transform root)
-        {
-            PowerSocket[] sockets = root.GetComponentsInChildren<PowerSocket>(true);
-
-            for (int index = 0; index < sockets.Length; index++)
-            {
-                PowerSocket socket = sockets[index];
-
-                if (socket != null &&
-                    socket.Kind == PowerSocketKind.BatteryAdapter &&
-                    socket.IsAvailable)
-                {
-                    return socket;
-                }
-            }
-
-            return null;
-        }
-
-        private PowerPlug FindBatteryPlug()
-        {
-            PowerPlug plug = FindBatteryPlugIn(transform);
-
-            if (plug != null)
-            {
-                return plug;
-            }
-
-            PrinterEnclosure enclosure = DockedEnclosure;
-
-            return enclosure != null
-                ? FindBatteryPlugIn(enclosure.transform)
-                : null;
-        }
-
-        private static PowerPlug FindBatteryPlugIn(Transform root)
-        {
-            PowerPlug[] plugs = root.GetComponentsInChildren<PowerPlug>(true);
-
-            for (int index = 0; index < plugs.Length; index++)
-            {
-                PowerPlug plug = plugs[index];
-
-                if (plug != null &&
-                    plug.Kind == PowerPlugKind.BatteryPlug)
-                {
-                    return plug;
-                }
-            }
-
-            return null;
-        }
 
         public PrinterTemperatureState Temperature => temperatureModel.State;
 
@@ -1446,16 +1279,6 @@ namespace Coursework_Master_Degree.Items.FFF
                     summary += $" · {PausePenaltyText}";
                 }
 
-                if (!HasPower)
-                {
-                    string powerStatus = PowerStatusText;
-
-                    if (!string.IsNullOrEmpty(powerStatus))
-                    {
-                        summary += $" · {powerStatus}";
-                    }
-                }
-
                 if (!HasPendingJob &&
                     DockedEnclosure != null &&
                     !DockedEnclosure.AreDoorsClosed)
@@ -1566,34 +1389,6 @@ namespace Coursework_Master_Degree.Items.FFF
             // editor pauses and large hitches.
             float simulatedDelta = Mathf.Min(realDelta, 1.0f) *
                 Mathf.Max(1.0f, SimulationSpeedMultiplier);
-
-            bool hasPower = HasPower;
-
-            if (!hasPower &&
-                activeJob != null &&
-                (OperationalState == PrinterOperationalState.Preheating ||
-                 OperationalState == PrinterOperationalState.Printing))
-            {
-                if (!powerLossPaused)
-                {
-                    powerLossPaused = true;
-
-                    Debug.LogWarning(
-                        $"[Printer] {DisplayName} paused because it lost power.",
-                        this);
-
-                    SetState(PrinterOperationalState.Paused);
-                    pauseVisualSettled = false;
-                }
-            }
-            else if (hasPower && powerLossPaused)
-            {
-                powerLossPaused = false;
-
-                Debug.Log(
-                    $"[Printer] {DisplayName} has power again. Resume the job from the console.",
-                    this);
-            }
 
             PrinterEnclosure enclosure = DockedEnclosure;
 
@@ -1738,12 +1533,6 @@ namespace Coursework_Master_Degree.Items.FFF
             if (OperationalState != PrinterOperationalState.Paused)
             {
                 reason = "The printer is not paused.";
-                return false;
-            }
-
-            if (!HasPower)
-            {
-                reason = "Connect printer power before resuming.";
                 return false;
             }
 
@@ -2146,22 +1935,6 @@ namespace Coursework_Master_Degree.Items.FFF
             {
                 return;
             }
-
-            if (!HasPower)
-            {
-                if (!warnedPendingJobPower)
-                {
-                    warnedPendingJobPower = true;
-
-                    Debug.LogWarning(
-                        $"[Printer] {DisplayName} is waiting for power.",
-                        this);
-                }
-
-                return;
-            }
-
-            warnedPendingJobPower = false;
 
             PrinterEnclosure enclosure = DockedEnclosure;
 

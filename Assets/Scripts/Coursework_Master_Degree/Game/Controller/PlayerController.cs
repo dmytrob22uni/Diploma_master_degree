@@ -97,16 +97,6 @@ namespace Coursework_Master_Degree.Game.Controller
 
         public void SetDeviceBindState(bool enable)
         {
-            SetWorldTargetingState(enable);
-        }
-
-        public void SetPowerConnectState(bool enable)
-        {
-            SetWorldTargetingState(enable);
-        }
-
-        private void SetWorldTargetingState(bool enable)
-        {
             if (enable)
             {
                 // Movement Inputs
@@ -123,7 +113,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 Jump.enabled = true;
                 Look.enabled = true;
 
-                // Bind/power targeting does its own raycast; free-walk hover stays off.
+                // Bind targeting does its own raycast; free-walk hover stays off.
                 ItemHoverInfo.enabled = false;
                 ItemHoverInteract.enabled = false;
             }

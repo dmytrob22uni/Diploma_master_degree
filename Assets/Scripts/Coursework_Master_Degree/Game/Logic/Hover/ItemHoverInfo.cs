@@ -5,7 +5,6 @@ using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.Items.FFF;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.ObjectsToPrint;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts.Types;
 using Coursework_Master_Degree.Game.StateMachine.State;
@@ -423,17 +422,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         {
             if (cachedItemGameObject == default)
             {
-                return;
-            }
-
-            string powerBlockReason =
-                PowerSystem.PrepareItemForMove(cachedItemGameObject);
-
-            if (!string.IsNullOrEmpty(powerBlockReason))
-            {
-                ItemHoverInfoText.text = powerBlockReason;
-                ItemHoverInfoText.gameObject.SetActive(true);
-                TakeRoot.SetActive(false);
                 return;
             }
 

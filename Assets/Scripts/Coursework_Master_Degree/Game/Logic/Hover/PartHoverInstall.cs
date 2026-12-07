@@ -3,7 +3,6 @@ using UnityEngine;
 using System.Collections.Generic;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.Part;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.ScriptableObjects.Items;
@@ -882,7 +881,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             targetItem.gameObject.SetActive(true);
             targetItem.IsInstalled = true;
             targetItem.ParentItemDataHolder = partsAssemblyItem;
-            PowerSystem.NotifyChanged();
 
             if (installationGhost != null)
             {

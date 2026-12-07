@@ -34,32 +34,15 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
         {
             PrintJobValidationResult result = new PrintJobValidationResult();
 
-            if (printer == null)
-            {
-                result.Errors.Add("No printer selected.");
-                return result;
-            }
-
-            if (!printer.HasPower &&
-                !string.IsNullOrEmpty(printer.PowerBlockReason))
-            {
-                result.Errors.Add(printer.PowerBlockReason);
-            }
-
-            if (!string.IsNullOrEmpty(printer.PowerWarningText))
-            {
-                result.Warnings.Add(printer.PowerWarningText);
-            }
-            else if (printer.IsRunningOnBattery)
-            {
-                result.Warnings.Add(
-                    "The printer is running from the battery closet. " +
-                    "Keep its switch on until the print is finished.");
-            }
-
             if (objectToPrint == null)
             {
                 result.Errors.Add("Select an object to print.");
+                return result;
+            }
+
+            if (printer == null)
+            {
+                result.Errors.Add("No printer selected.");
                 return result;
             }
 

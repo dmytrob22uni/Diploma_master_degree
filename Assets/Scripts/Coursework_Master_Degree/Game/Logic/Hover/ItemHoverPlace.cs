@@ -9,9 +9,7 @@ using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.PostProcess;
-using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
-using Coursework_Master_Degree.ObjectsToPrint;
 
 namespace Coursework_Master_Degree.Game.Logic.Hover
 {
@@ -86,8 +84,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                 ghostPosition = movableTransform.position;
                 ghostRotation = movableTransform.rotation;
-                placementNormal = Vector3.up;
-                placementYaw = 0.0f;
                 itemName = value.ItemName;
 
                 rightPlacementInfo = "Place " + itemName;
@@ -96,11 +92,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ghostGameObject = value.GhostGameObject;
                 ghostGameObject.transform.position = ghostPosition;
                 ghostGameObject.transform.rotation = ghostRotation;
-
-                if (value.UseSurfaceNormalOrientation)
-                {
-                    UpdateGhostOrientation();
-                }
 
                 ghostCorners = value.GhostCorners;
                 ghostMeshRenderers = value.GhostMeshRenderers;
@@ -157,9 +148,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private Vector3 ghostPosition;
         private Quaternion ghostRotation;
-        private Vector3 placementNormal = Vector3.up;
-        private float placementYaw;
-        private readonly RaycastHit[] mountHits = new RaycastHit[16];
 
         private string installBlockReason;
         private string blockedInfo;
@@ -222,11 +210,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 SetPostProcessTarget(hit.collider);
                 SetApplyTarget(hit.collider, hit.point);
 
-                placementNormal = itemPlaceData != null &&
-                    itemPlaceData.UseSurfaceNormalOrientation
-                        ? hit.normal
-                        : Vector3.up;
-
                 SetGhostPosition(hit.point);
 
                 bool isRight = IsSurfaceAllowed() && IsAllCornersOverSurface();
@@ -240,7 +223,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 SetPostProcessTarget(default);
                 SetApplyTarget(default, default);
 
-                placementNormal = Vector3.up;
                 SetGhostPosition(ray.GetPoint(HoverDistance));
 
                 TrySetPlacementState(false);
@@ -390,31 +372,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             ghostPosition = position;
 
             ghostGameObject.transform.position = ghostPosition;
-
-            if (itemPlaceData != null &&
-                itemPlaceData.UseSurfaceNormalOrientation)
-            {
-                UpdateGhostOrientation();
-            }
-        }
-
-        private void UpdateGhostOrientation()
-        {
-            if (ghostGameObject == null)
-            {
-                return;
-            }
-
-            Vector3 normal = placementNormal.sqrMagnitude > 0.0001f
-                ? placementNormal.normalized
-                : Vector3.up;
-
-            Quaternion alignment =
-                Quaternion.FromToRotation(Vector3.up, normal);
-            Quaternion yaw = Quaternion.AngleAxis(placementYaw, normal);
-
-            ghostRotation = yaw * alignment;
-            ghostGameObject.transform.rotation = ghostRotation;
         }
 
         private bool IsCornerDownRaycastHit(Transform corner, out RaycastHit hit)
@@ -433,12 +390,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private bool IsSurfaceAllowed()
         {
-            if (itemPlaceData != null && itemPlaceData.AllowAnySurface)
-            {
-                return IsPowerMountCollider(cachedCollider) &&
-                    IsSurfaceOrientationAllowed();
-            }
-
             if (itemPlaceData == null || !itemPlaceData.IsSurfaceRestricted)
             {
                 return true;
@@ -455,50 +406,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             return surface == itemPlaceData.RequiredSurface;
         }
 
-        private bool IsSurfaceOrientationAllowed()
-        {
-            if (itemPlaceData == null ||
-                itemPlaceData.SurfaceMount == PowerSurfaceMount.Any)
-            {
-                return true;
-            }
-
-            float vertical = Mathf.Abs(placementNormal.normalized.y);
-
-            return itemPlaceData.SurfaceMount ==
-                PowerSurfaceMount.HorizontalOnly
-                    ? vertical >= 0.65f
-                    : vertical <= 0.35f;
-        }
-
-        private static bool IsPowerMountCollider(Collider collider)
-        {
-            if (collider == null)
-            {
-                return false;
-            }
-
-            if (collider.GetComponentInParent<PartLocation>() != null ||
-                collider.GetComponentInParent<ObjectToPrintDataHolder>() != null)
-            {
-                return false;
-            }
-
-            ItemDataHolder item = collider.GetComponentInParent<ItemDataHolder>();
-
-            // A table/rack is a valid mount even though it is an item. Other
-            // item bodies (printer frame, extension cord, lamp) are not.
-            return item == null || item.IsSurface;
-        }
-
         private bool IsAllCornersOverSurface()
         {
-            if (itemPlaceData != null &&
-                itemPlaceData.UseSurfaceNormalOrientation)
-            {
-                return IsAllCornersOverMountSurface();
-            }
-
             foreach (Transform corner in ghostCorners)
             {
                 if (IsCornerDownRaycastHit(corner, out var hit))
@@ -510,72 +419,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     }
                 }
                 else
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private bool IsAllCornersOverMountSurface()
-        {
-            if (ghostCorners == null ||
-                ghostCorners.Count == 0 ||
-                cachedCollider == null)
-            {
-                return cachedCollider != null;
-            }
-
-            Vector3 normal = placementNormal.sqrMagnitude > 0.0001f
-                ? placementNormal.normalized
-                : Vector3.up;
-            float offset = Mathf.Max(UpOffset, 0.02f);
-            float distance = Mathf.Max(DownCheck, offset + 0.02f);
-
-            foreach (Transform corner in ghostCorners)
-            {
-                Vector3 origin = corner.position + normal * offset;
-                int hitCount = Physics.RaycastNonAlloc(
-                    origin,
-                    -normal,
-                    mountHits,
-                    distance,
-                    Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore);
-
-                Collider closest = null;
-                float closestDistance = float.PositiveInfinity;
-
-                for (int index = 0; index < hitCount; index++)
-                {
-                    Collider hitCollider = mountHits[index].collider;
-
-                    if (hitCollider == null ||
-                        mountHits[index].distance >= closestDistance)
-                    {
-                        continue;
-                    }
-
-                    if (ghostGameObject != null &&
-                        hitCollider.transform.IsChildOf(
-                            ghostGameObject.transform))
-                    {
-                        continue;
-                    }
-
-                    if (itemGameObject != null &&
-                        hitCollider.transform.IsChildOf(
-                            itemGameObject.transform))
-                    {
-                        continue;
-                    }
-
-                    closest = hitCollider;
-                    closestDistance = mountHits[index].distance;
-                }
-
-                if (closest != cachedCollider)
                 {
                     return false;
                 }
@@ -677,8 +520,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             isPlacementStateApplied = default;
             ghostPosition = default;
             ghostRotation = default;
-            placementNormal = Vector3.up;
-            placementYaw = default;
             installBlockReason = default;
             blockedInfo = default;
             blockedInfoUntil = default;
@@ -723,9 +564,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             }
 
             var surface = cachedCollider.GetComponentInParent<ItemSurfaceDataHolder>();
-
-            if (surface == null &&
-                (itemPlaceData == null || !itemPlaceData.AllowAnySurface))
+            if (surface == null)
             {
                 return;
             }
@@ -733,14 +572,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             // Items which are both a regular item and a free part (e.g. a
             // wearable printer adapter) must update every root-placeable
             // component, not only the first one found.
-            if (surface != null)
-            {
-                ItemPlacementUtility.PlaceOnSurface(itemGameObject, surface);
-            }
-            else
-            {
-                ItemPlacementUtility.RemoveFromSurface(itemGameObject);
-            }
+            ItemPlacementUtility.PlaceOnSurface(itemGameObject, surface);
 
             ghostGameObject.SetActive(false);
 
@@ -759,21 +591,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
             movableTransform.SetPositionAndRotation(ghostPosition, ghostRotation);
 
-            PowerSystem.NotifyChanged();
-
             GameStateManager.Instance.ChangeState(itemPlaceData.ReturnGameState);
         }
 
         public void ApplyRotateItem(float direction)
         {
-            if (itemPlaceData != null &&
-                itemPlaceData.UseSurfaceNormalOrientation)
-            {
-                placementYaw += direction * RotationPerInput;
-                UpdateGhostOrientation();
-                return;
-            }
-
             Quaternion delta = Quaternion.Euler(0f, direction * RotationPerInput, 0f);
             ghostRotation = delta * ghostRotation;
 

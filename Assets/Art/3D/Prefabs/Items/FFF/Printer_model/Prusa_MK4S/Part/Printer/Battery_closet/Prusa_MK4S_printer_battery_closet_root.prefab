@@ -186,7 +186,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d0e76aae031acf66beb8865f63bb118, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.ItemPowerDataHolder
-  ItemType: 23
+  ItemType: 49
   IsPowered: 0
   PlugLocationsList: []
   EmitterMeshRenderer: {fileID: 0}
