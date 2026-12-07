@@ -1,6 +1,7 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &186594033580625113
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -18,6 +19,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8852322444347239340
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -33,6 +35,7 @@ Transform:
   m_Father: {fileID: 6121877536037363076}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8512654427505344410
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -54,6 +57,7 @@ BoxCollider:
   m_Size: {x: 0.24405082, y: 0.20435986, z: 0.011234225}
   m_Center: {x: 0, y: 4.2654965e-17, z: 0.01262342}
 --- !u!1 &261490785710147784
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -71,6 +75,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7264811817831535418
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -86,6 +91,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1892070001287572716
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -107,6 +113,7 @@ BoxCollider:
   m_Size: {x: 0.035617303, y: 0.04389267, z: 0.16691004}
   m_Center: {x: -0.13763975, y: 0.021887343, z: -0.09056173}
 --- !u!1 &347795315700043786
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -123,6 +130,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7369091129397582707
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -139,6 +147,7 @@ Transform:
   m_Father: {fileID: 293957018887468464}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &407947911881859186
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -156,6 +165,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5698069533047563336
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -171,6 +181,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5208386701011606429
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -192,6 +203,7 @@ BoxCollider:
   m_Size: {x: 0.0770429, y: 0.04483014, z: 0.049590837}
   m_Center: {x: -0.18654767, y: 0.050262354, z: 0.03229986}
 --- !u!1 &551273047754731665
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -209,6 +221,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4838532908146543681
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -224,6 +237,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: -32.7, y: 0, z: 0}
 --- !u!65 &7716545756242831088
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -245,6 +259,7 @@ BoxCollider:
   m_Size: {x: 0.06492464, y: 0.019271946, z: 0.054729953}
   m_Center: {x: 0.000016184524, y: 0.07629988, z: 0.037705943}
 --- !u!1 &569777463985627820
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -261,6 +276,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3135754407699429269
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -276,6 +292,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &593005405205523240
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -293,6 +310,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3096400899565627204
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -308,6 +326,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &6444627382831857459
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -329,6 +348,7 @@ BoxCollider:
   m_Size: {x: 0.04735557, y: 0.016200598, z: 0.045845192}
   m_Center: {x: -0.20130888, y: 0.382636, z: 0.029966535}
 --- !u!1 &720009494588900293
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -347,6 +367,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8314386652494945221
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -363,6 +384,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &6055555664303421997
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -384,6 +406,7 @@ BoxCollider:
   m_Size: {x: 0.017897015, y: 0.042223442, z: 0.009627014}
   m_Center: {x: 0.00014658835, y: 0.01900291, z: -0.000113759554}
 --- !u!114 &4177194986401116277
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -410,7 +433,42 @@ MonoBehaviour:
   PartPurposeDescription: Part purpose description TO REPLACE
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
+--- !u!1 &727656039667705232
+
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4384078512463768699}
+  m_Layer: 13
+  m_Name: cable_points
+  m_TagString: Untagged
+  m_Icon: {fileID: 1206586993520771344, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4384078512463768699
+
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 727656039667705232}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5201412995684908101}
+  m_Father: {fileID: 4563190648364450308}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &832400490158773595
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -430,6 +488,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5927439726581225669
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -445,6 +504,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2574894271031355667
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -453,6 +513,7 @@ MeshFilter:
   m_GameObject: {fileID: 832400490158773595}
   m_Mesh: {fileID: -8858541768266463497, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &3961147571679382288
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -504,6 +565,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!65 &8067158993447640012
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -525,6 +587,7 @@ BoxCollider:
   m_Size: {x: 0.05563031, y: 0.13283363, z: 0.1864797}
   m_Center: {x: -0.000000007450581, y: -0.000000018626451, z: 0.000000029802322}
 --- !u!1 &954825017311247303
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -541,6 +604,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6439012161445864146
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -556,6 +620,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &988860639263163870
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -573,6 +638,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5090356278503385011
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -588,6 +654,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8749540043766610611
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -609,6 +676,7 @@ BoxCollider:
   m_Size: {x: 0.03459336, y: 0.30135635, z: 0.018570375}
   m_Center: {x: 0.20443383, y: 0.22380888, z: 0.038208827}
 --- !u!1 &1355368995921146160
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -626,6 +694,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1181724161417866556
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -641,6 +710,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8362518525716066634
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -662,6 +732,7 @@ BoxCollider:
   m_Size: {x: 0.03508167, y: 0.04421166, z: 0.16691004}
   m_Center: {x: 0.13761577, y: 0.022046838, z: -0.09056173}
 --- !u!1 &1386705426433742305
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -680,6 +751,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1284791109167004017
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -695,6 +767,7 @@ Transform:
   m_Father: {fileID: 8635214775516097689}
   m_LocalEulerAnglesHint: {x: -90, y: 90, z: 0}
 --- !u!65 &5300940392003185585
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -716,6 +789,7 @@ BoxCollider:
   m_Size: {x: 0.19951037, y: 0.06713552, z: 0.20026152}
   m_Center: {x: 0.000033627948, y: 0.033626173, z: 0.000296581}
 --- !u!114 &2198933648768292544
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -761,6 +835,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &1406760392645047536
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -779,6 +854,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5546991851484081709
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -795,6 +871,7 @@ Transform:
   m_Father: {fileID: 3199704048245221051}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &2074029591780622765
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -816,6 +893,7 @@ BoxCollider:
   m_Size: {x: 0.031747237, y: 0.019128602, z: 0.01819028}
   m_Center: {x: -0.000029880553, y: 0.006111756, z: 0.00017568655}
 --- !u!114 &5851453670568498479
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -842,6 +920,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &1471950795218296133
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -859,6 +938,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1683591258217940748
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -874,6 +954,7 @@ Transform:
   m_Father: {fileID: 4870912813613256137}
   m_LocalEulerAnglesHint: {x: 30.059, y: 0, z: 0}
 --- !u!65 &2660645412733520367
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -895,6 +976,7 @@ BoxCollider:
   m_Size: {x: 0.23515469, y: 0.059639785, z: 0.19495708}
   m_Center: {x: 0, y: -0.0011121329, z: 0.013265554}
 --- !u!1 &1639665858507706183
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -913,6 +995,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6079483809560413234
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -929,6 +1012,7 @@ Transform:
   m_Father: {fileID: 6795495862800488449}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!65 &8021316644115023785
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -950,6 +1034,7 @@ BoxCollider:
   m_Size: {x: 0.23452522, y: 0.0048403074, z: 0.19152234}
   m_Center: {x: -0, y: 0.0008139765, z: -0.010992154}
 --- !u!114 &8193525627608041013
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -977,6 +1062,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &1651920184776562342
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -995,6 +1081,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8017120269990468035
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1011,6 +1098,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &8879888762736628582
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1032,6 +1120,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &8431144061097559093
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1057,6 +1146,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &1690145362343187474
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1074,6 +1164,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2231130550288279228
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1089,6 +1180,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
 --- !u!65 &3053820191688562130
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1110,6 +1202,7 @@ BoxCollider:
   m_Size: {x: 0.053624205, y: 0.01229985, z: 0.039748956}
   m_Center: {x: -0.00005520043, y: 0.033722434, z: 0.054362986}
 --- !u!1 &1828240426663502087
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1127,6 +1220,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3892711324929859068
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1142,6 +1236,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3971489992489602982
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1163,6 +1258,7 @@ BoxCollider:
   m_Size: {x: 0.06993267, y: 0.33856767, z: 0.0142148435}
   m_Center: {x: 0.1735082, y: 0.16882399, z: 0.000075465956}
 --- !u!1 &1851344140239850432
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1179,6 +1275,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1800181809880566430
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1194,6 +1291,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1874214179806592027
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1210,6 +1308,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6526179670080289129
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1228,6 +1327,7 @@ Transform:
   m_Father: {fileID: 7689618605535600892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1912795548367087203
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1245,6 +1345,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1565319073742636423
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1260,6 +1361,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3473514406323577833
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1281,6 +1383,7 @@ BoxCollider:
   m_Size: {x: 0.007805815, y: 0.05626727, z: 0.04575126}
   m_Center: {x: 0.030701894, y: 0.053837027, z: -0.00028708763}
 --- !u!1 &1927391960322276225
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1297,6 +1400,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2999146793190874587
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1313,6 +1417,7 @@ Transform:
   m_Father: {fileID: 6526179670080289129}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &1943516697614249920
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1331,6 +1436,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6850209795416751546
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1346,6 +1452,7 @@ Transform:
   m_Father: {fileID: 2038345832107882915}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5635780204267657346
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1360,6 +1467,7 @@ MonoBehaviour:
   SurfaceOffset: 0.0016
   PlateSize: {x: 0.256, y: 0.223}
 --- !u!114 &8292513857083763464
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1376,6 +1484,7 @@ MonoBehaviour:
   CubeMaterial: {fileID: 2100000, guid: 902f3fb7aa025f37d8c4de93f163529e, type: 2}
   SpawnOnStart: 0
 --- !u!1 &2089443987815745632
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1393,6 +1502,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &237010002742672086
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1408,6 +1518,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1782098952813319345
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1429,6 +1540,7 @@ BoxCollider:
   m_Size: {x: 0.011758456, y: 0.010061246, z: 0.43565318}
   m_Center: {x: 0.0958376, y: 0.054081585, z: 0.044100713}
 --- !u!1 &2128464787424544148
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1447,6 +1559,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &293957018887468464
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1464,6 +1577,7 @@ Transform:
   m_Father: {fileID: 3472289091026778723}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &1152187310299119437
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1485,6 +1599,7 @@ BoxCollider:
   m_Size: {x: 0.031747237, y: 0.019128602, z: 0.01819028}
   m_Center: {x: -0.000029880553, y: 0.006111756, z: 0.00017568655}
 --- !u!114 &5206867590390325306
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1512,6 +1627,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2144110200108422259
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1530,6 +1646,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8678388408092693553
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1546,6 +1663,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &2842679196764982848
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1567,6 +1685,7 @@ BoxCollider:
   m_Size: {x: 0.032534204, y: 0.0258322, z: 0.024570214}
   m_Center: {x: 0.0001434025, y: 0.009991644, z: -0.000002361871}
 --- !u!114 &3554641083262955466
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1592,6 +1711,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2318988355129340200
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1610,6 +1730,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6473998824207018510
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1626,6 +1747,7 @@ Transform:
   m_Father: {fileID: 5830189396173491434}
   m_LocalEulerAnglesHint: {x: 180, y: -90, z: -90}
 --- !u!65 &5659382661557212485
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1647,6 +1769,7 @@ BoxCollider:
   m_Size: {x: 0.41896403, y: 0.021649076, z: 0.013651981}
   m_Center: {x: -0.0038286364, y: 0.00848146, z: -0.000000001369227}
 --- !u!114 &3047565319230773674
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1674,6 +1797,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2321595096870056498
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1694,6 +1818,8 @@ GameObject:
   - component: {fileID: 2224377703605105773}
   - component: {fileID: 1788309066380613}
   - component: {fileID: 7788990011223344556}
+  - component: {fileID: 7655089724722778733}
+  - component: {fileID: 5204393532785929337}
   m_Layer: 15
   m_Name: Prusa_MK4S_printer_root
   m_TagString: Untagged
@@ -1702,6 +1828,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7689618605535600892
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1721,6 +1848,7 @@ Transform:
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &9094138599493437641
+
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1748,6 +1876,7 @@ Rigidbody:
   m_Constraints: 0
   m_CollisionDetection: 1
 --- !u!114 &4845091765864811612
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1776,6 +1905,7 @@ MonoBehaviour:
   IsPlaced: 0
   ParentSurfaceDataHolder: {fileID: 0}
 --- !u!114 &1361530194986605478
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1805,6 +1935,7 @@ MonoBehaviour:
   - {fileID: 4955724354923195610}
   - {fileID: 1158949717442527240}
 --- !u!114 &858199061406961229
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1878,6 +2009,7 @@ MonoBehaviour:
   - {fileID: 3101614061098862216}
   - {fileID: 4177194986401116277}
 --- !u!114 &4347076074494014245
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1890,6 +2022,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.FFFInteractions
 --- !u!114 &4454626548426163925
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1909,6 +2042,7 @@ MonoBehaviour:
   DraftFactor: 0.5
   ParticulateFactor: 0
 --- !u!114 &1571749936679602612
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1950,6 +2084,7 @@ MonoBehaviour:
     Speed: 0.1
   bedAnchor: {fileID: 5635780204267657346}
 --- !u!114 &3248404705524490586
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2069,6 +2204,7 @@ MonoBehaviour:
       BedTarget: 21
       ChamberTarget: 21
 --- !u!114 &459495362381015763
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2092,6 +2228,7 @@ MonoBehaviour:
   SelectedForUnbindColor: {r: 1, g: 0.65, b: 0.1, a: 1}
   DebugState: 0
 --- !u!114 &2224377703605105773
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2108,6 +2245,7 @@ MonoBehaviour:
   DebugTravel: 0.3
   TestCalibratedRange: 0
 --- !u!114 &1788309066380613
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2125,6 +2263,7 @@ MonoBehaviour:
   SupportContactGapMeters: 0.0001
   MinimumSupportHeightMeters: 0.0008
 --- !u!114 &7788990011223344556
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2138,6 +2277,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.PrinterPrintProfileHolder
   Profile: {fileID: -47616946368892114, guid: fe0ae3bd02ae4f2d4b120f39e34bf337, type: 3}
 --- !u!1 &2345573220605376966
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2156,6 +2296,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2541472855416944423
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2172,6 +2313,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &5775399609479009724
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2193,6 +2335,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.07396959, z: 0.030999694}
   m_Center: {x: 0, y: 0.032187127, z: -0.000000007674008}
 --- !u!114 &3271659229772412411
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2218,6 +2361,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2360857996822816657
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2235,6 +2379,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3746874057018312496
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2250,6 +2395,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &6472399938822688503
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2270,7 +2416,41 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.31602708, y: 0.061861318, z: 0.01059365}
   m_Center: {x: 0.00008244064, y: 0.031020083, z: -0.17876624}
+--- !u!1 &2392525028357764677
+
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5201412995684908101}
+  m_Layer: 13
+  m_Name: end_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5201412995684908101
+
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2392525028357764677}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 0.0186, z: -0.0323}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4384078512463768699}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &2397241787805928316
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2288,6 +2468,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5521089824650613250
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2303,6 +2484,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1091881886101500089
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2324,6 +2506,7 @@ BoxCollider:
   m_Size: {x: 0.020011256, y: 0.0399465, z: 0.02185862}
   m_Center: {x: 0.00000680238, y: -0.033884447, z: -0.02016706}
 --- !u!1 &2414572593810961167
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2342,6 +2525,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7087097061685466230
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2358,6 +2542,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &689427557264168760
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2379,6 +2564,7 @@ BoxCollider:
   m_Size: {x: 0.031747237, y: 0.019128602, z: 0.01819028}
   m_Center: {x: -0.000029880553, y: 0.006111756, z: 0.00017568655}
 --- !u!114 &8058943898992592167
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2405,6 +2591,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2420827772329659107
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2421,6 +2608,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4511498722822885448
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2442,6 +2630,7 @@ Transform:
   m_Father: {fileID: 3190614672177522936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2590682182027904064
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2459,6 +2648,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6176347585773395093
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2474,6 +2664,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8038752721031003575
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2495,6 +2686,7 @@ BoxCollider:
   m_Size: {x: 0.048854545, y: 0.026145408, z: 0.0488906}
   m_Center: {x: 0.0068310387, y: 0.025217932, z: 0.051226143}
 --- !u!1 &2656267671898815855
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2513,6 +2705,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8472601708478079570
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2529,6 +2722,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &586786984543745919
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2550,6 +2744,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &6340972192249286074
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2575,6 +2770,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &2697699863111465743
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2591,6 +2787,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2140710187805651603
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2606,6 +2803,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2765012395741968235
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2624,6 +2822,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4168254653941166680
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2641,6 +2840,7 @@ Transform:
   m_Father: {fileID: 7689618605535600892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2408201232148395563
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2649,6 +2849,7 @@ MeshFilter:
   m_GameObject: {fileID: 2765012395741968235}
   m_Mesh: {fileID: -4227208944894492175, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &1158949717442527240
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2698,6 +2899,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &2827459463855217401
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2715,6 +2917,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5399474771271403746
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2730,6 +2933,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3249582399569804657
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2751,6 +2955,7 @@ BoxCollider:
   m_Size: {x: 0.06991187, y: 0.02594507, z: 0.12401874}
   m_Center: {x: 0.00000680238, y: -0.001089802, z: 0.025642775}
 --- !u!1 &3185294828611800995
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2769,6 +2974,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2232193180597585225
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2785,6 +2991,7 @@ Transform:
   m_Father: {fileID: 3199704048245221051}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &4463128892862501154
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2806,6 +3013,7 @@ BoxCollider:
   m_Size: {x: 0.05370599, y: 0.05413948, z: 0.053372238}
   m_Center: {x: 0.00042368396, y: 0.021891408, z: -0.000014433321}
 --- !u!114 &7770536218660020963
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2831,6 +3039,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &3199119077774668314
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2847,6 +3056,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4870912813613256137
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2865,6 +3075,7 @@ Transform:
   m_Father: {fileID: 4168254653941166680}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3303382130828179900
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2883,6 +3094,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2501639799924126356
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2905,6 +3117,7 @@ Transform:
   m_Father: {fileID: 7689618605535600892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6698357265462519114
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2913,6 +3126,7 @@ MeshFilter:
   m_GameObject: {fileID: 3303382130828179900}
   m_Mesh: {fileID: 1046828361197149463, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &1496354528433127133
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2966,6 +3180,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &3371694898440027787
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2984,6 +3199,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1783273718570133866
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3000,6 +3216,7 @@ Transform:
   m_Father: {fileID: 6092225839718082494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &6987664498239781647
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3021,6 +3238,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &4627156345535188069
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3048,7 +3266,42 @@ MonoBehaviour:
   PartPurposeDescription: Part purpose description TO REPLACE
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
+--- !u!1 &3392411141031403141
+
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5003648757397946791}
+  m_Layer: 13
+  m_Name: cable_points
+  m_TagString: Untagged
+  m_Icon: {fileID: 1206586993520771344, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5003648757397946791
+
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3392411141031403141}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -1.4210851e-14, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 597873043208351818}
+  m_Father: {fileID: 4805882310116382329}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3398662927919409965
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3065,6 +3318,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &118818177799172215
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3085,6 +3339,7 @@ Transform:
   m_Father: {fileID: 3190614672177522936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3438768857492037973
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3101,6 +3356,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5032315765030003394
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3116,6 +3372,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3595760216863451332
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3132,6 +3389,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5719750788455446514
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3155,6 +3413,7 @@ Transform:
   m_Father: {fileID: 7224255152097467366}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3699384673268232349
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3173,6 +3432,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4439246236487937772
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3189,6 +3449,7 @@ Transform:
   m_Father: {fileID: 2999146793190874587}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &2068942141893723715
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3210,6 +3471,7 @@ BoxCollider:
   m_Size: {x: 0.1757365, y: 0.041512787, z: 0.076869726}
   m_Center: {x: -9.529108e-21, y: 0.02039095, z: -0.000003144145}
 --- !u!114 &5101444217939252786
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3235,6 +3497,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &3793237652361286415
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3252,6 +3515,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4788086956205035263
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3267,6 +3531,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5767293387315036279
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3288,6 +3553,7 @@ BoxCollider:
   m_Size: {x: 0.03443964, y: 0.30154717, z: 0.018723112}
   m_Center: {x: -0.2044478, y: 0.22359224, z: 0.038255744}
 --- !u!1 &4034991085908710949
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3306,6 +3572,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7224255152097467366
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3323,6 +3590,7 @@ Transform:
   m_Father: {fileID: 3190614672177522936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3848203456643841488
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3331,6 +3599,7 @@ MeshFilter:
   m_GameObject: {fileID: 4034991085908710949}
   m_Mesh: {fileID: 8974640138304264999, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &5848400171841605648
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3383,6 +3652,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4128561858158852691
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3401,6 +3671,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &578922150764424197
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3418,6 +3689,7 @@ Transform:
   m_Father: {fileID: 6092225839718082494}
   m_LocalEulerAnglesHint: {x: -90, y: 180, z: 0}
 --- !u!65 &2279648649391299872
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3439,6 +3711,7 @@ BoxCollider:
   m_Size: {x: 0.26082218, y: 0.0076735495, z: 0.24078816}
   m_Center: {x: 0, y: 0.0021654358, z: 0.006222575}
 --- !u!114 &8560630339366317379
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3470,6 +3743,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &4211126676032299127
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3488,6 +3762,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1822543564527602820
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3503,6 +3778,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &788495889256764900
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3511,6 +3787,7 @@ MeshFilter:
   m_GameObject: {fileID: 4211126676032299127}
   m_Mesh: {fileID: 6933336212277669528, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &2614513659517343219
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3560,6 +3837,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4335157763942211417
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3578,6 +3856,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7674876980057122818
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3595,6 +3874,7 @@ Transform:
   m_Father: {fileID: 3199704048245221051}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
 --- !u!65 &8854474038110324998
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3616,6 +3896,7 @@ BoxCollider:
   m_Size: {x: 0.05370599, y: 0.05413948, z: 0.053372238}
   m_Center: {x: 0.00042368396, y: 0.021891408, z: -0.000014433321}
 --- !u!114 &4464787457696044930
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3642,6 +3923,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &4396084818326210593
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3660,6 +3942,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8226702273571401372
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3676,6 +3959,7 @@ Transform:
   m_Father: {fileID: 6092225839718082494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &727117103242724731
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3697,6 +3981,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &7240094474426307080
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3725,6 +4010,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &4477934545763561418
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3742,6 +4028,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6021111514526386310
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3757,6 +4044,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &7402263944750751224
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3778,6 +4066,7 @@ BoxCollider:
   m_Size: {x: 0.06986654, y: 0.3386658, z: 0.014367871}
   m_Center: {x: -0.17338009, y: 0.16887306, z: 0.00015198177}
 --- !u!1 &4560836578203603022
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3794,6 +4083,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3832584381950520721
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3808,7 +4098,41 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4612099476830417850
+
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 597873043208351818}
+  m_Layer: 13
+  m_Name: end_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &597873043208351818
+
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4612099476830417850}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: -0, y: 0.00932, z: -0.03667}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5003648757397946791}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &4714223073992513448
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3826,6 +4150,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &884775932898186996
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3841,6 +4166,7 @@ Transform:
   m_Father: {fileID: 118818177799172215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5890192997136502170
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3862,6 +4188,7 @@ BoxCollider:
   m_Size: {x: 0.357782, y: 0.008765456, z: 0.009009955}
   m_Center: {x: 0.000079244375, y: -0.000079367775, z: -0.023158703}
 --- !u!1 &4776215999347978450
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3880,6 +4207,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &254302769029386155
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3896,6 +4224,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &7418643060830356588
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3917,6 +4246,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &2283975769733952445
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3942,6 +4272,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &4890517982991790022
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3958,6 +4289,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8125727846602208589
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3973,6 +4305,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4959544470955394412
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3989,6 +4322,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8171173381207736940
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4004,6 +4338,7 @@ Transform:
   m_Father: {fileID: 6526179670080289129}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5042570287340530920
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4022,6 +4357,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6575913149364803352
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4039,6 +4375,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4479807559074687612
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4047,6 +4384,7 @@ MeshFilter:
   m_GameObject: {fileID: 5042570287340530920}
   m_Mesh: {fileID: 7292271558482645941, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &2700852189281584161
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4097,6 +4435,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5085234059938813126
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4113,6 +4452,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3199704048245221051
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4133,6 +4473,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5205040216689253710
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4151,6 +4492,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8930893754356664673
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4167,6 +4509,7 @@ Transform:
   m_Father: {fileID: 7369091129397582707}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
 --- !u!65 &931954811868465472
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4188,6 +4531,7 @@ BoxCollider:
   m_Size: {x: 0.41896403, y: 0.021649076, z: 0.013651981}
   m_Center: {x: -0.0038286364, y: 0.00848146, z: -0.000000001369227}
 --- !u!114 &5305997462981515754
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4215,6 +4559,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &5244473480722888962
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4231,6 +4576,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3513655947718562397
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4254,6 +4600,7 @@ Transform:
   m_Father: {fileID: 7224255152097467366}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5284963703025210324
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4270,6 +4617,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4805882310116382329
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4283,9 +4631,11 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3529178276614209865}
+  - {fileID: 5003648757397946791}
   m_Father: {fileID: 4156192216125731367}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5366995616868049489
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4304,6 +4654,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2719604366726921497
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4320,6 +4671,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 180, y: -90, z: -90}
 --- !u!65 &91207714368535130
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4341,6 +4693,7 @@ BoxCollider:
   m_Size: {x: 0.03034005, y: 0.013037344, z: 0.016063465}
   m_Center: {x: -3.8070994e-10, y: 0.0046188715, z: -0.0000000027939675}
 --- !u!114 &454191578216812911
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4368,6 +4721,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &5448617493244736351
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4384,6 +4738,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8635214775516097689
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4401,6 +4756,7 @@ Transform:
   m_Father: {fileID: 4168254653941166680}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5456335461368778255
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4418,6 +4774,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1283668168855315963
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4433,6 +4790,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8344157792227884941
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4454,6 +4812,7 @@ BoxCollider:
   m_Size: {x: 0.0352572, y: 0.04443682, z: 0.25505865}
   m_Center: {x: -0.09584454, y: 0.02215947, z: 0.13449231}
 --- !u!1 &5497068377351192291
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4472,6 +4831,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3574121269434212698
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4488,6 +4848,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!65 &2975675821536613720
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4509,6 +4870,7 @@ BoxCollider:
   m_Size: {x: 0.073356055, y: 0.012405124, z: 0.011844743}
   m_Center: {x: 5.166694e-10, y: 0.004334136, z: -0.0000000027939673}
 --- !u!114 &3101614061098862216
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4536,6 +4898,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &5500787182580752282
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4552,6 +4915,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2601909721525829992
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4567,6 +4931,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5553244512220665906
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4586,6 +4951,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4828102115858323918
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4594,13 +4960,14 @@ Transform:
   m_GameObject: {fileID: 5553244512220665906}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
-  m_LocalPosition: {x: 0, y: 0.0177, z: 0.0247}
+  m_LocalPosition: {x: 0, y: 0.0186, z: 0.0247}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4563190648364450308}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!33 &498515820128063704
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4609,6 +4976,7 @@ MeshFilter:
   m_GameObject: {fileID: 5553244512220665906}
   m_Mesh: {fileID: -6902600829495496043, guid: 653fdbeed20fa3fbe8fa166b68e035ae, type: 3}
 --- !u!23 &2875919293979652
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4659,6 +5027,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!65 &4604370934760369349
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4680,6 +5049,7 @@ BoxCollider:
   m_Size: {x: 0.03836688, y: 0.03364318, z: 0.06905561}
   m_Center: {x: 0, y: 0, z: 0.024771094}
 --- !u!1 &5675317693203975364
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4698,6 +5068,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8518708682228161677
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4714,6 +5085,7 @@ Transform:
   m_Father: {fileID: 3199704048245221051}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &710838662205227908
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4735,6 +5107,7 @@ BoxCollider:
   m_Size: {x: 0.05370599, y: 0.05413948, z: 0.053372238}
   m_Center: {x: 0.00042368396, y: 0.021891408, z: -0.000014433321}
 --- !u!114 &1923395181610000019
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4760,6 +5133,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &5794787265719191411
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4776,6 +5150,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7073473219861738277
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4791,6 +5166,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5855263031116239041
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4807,6 +5183,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6795495862800488449
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4824,6 +5201,7 @@ Transform:
   m_Father: {fileID: 578922150764424197}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5869546060591343942
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4841,6 +5219,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3519931513685098570
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4856,6 +5235,7 @@ Transform:
   m_Father: {fileID: 118818177799172215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &390735182379237222
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4877,6 +5257,7 @@ BoxCollider:
   m_Size: {x: 0.04945662, y: 0.04201153, z: 0.06954037}
   m_Center: {x: 0.20362565, y: 0.009124538, z: 0.00068463385}
 --- !u!1 &6000425827020942448
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4893,6 +5274,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4156192216125731367
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4909,6 +5291,7 @@ Transform:
   m_Father: {fileID: 49475023369950521}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6083679187393478094
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4927,6 +5310,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7979141429814549167
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4943,6 +5327,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &7716045584410159430
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4964,6 +5349,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &8044754165527740736
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4989,6 +5375,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &6106967465749256349
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5006,6 +5393,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &253600752945412188
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5021,6 +5409,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5503669940428295065
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5042,6 +5431,7 @@ BoxCollider:
   m_Size: {x: 0.035611253, y: 0.044273842, z: 0.25505865}
   m_Center: {x: 0.09587358, y: 0.022077981, z: 0.13449231}
 --- !u!1 &6429640253786357061
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5058,6 +5448,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3472289091026778723
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5074,6 +5465,7 @@ Transform:
   m_Father: {fileID: 467186985894659453}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6480357403884674196
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5092,6 +5484,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4563190648364450308
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5105,9 +5498,11 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4828102115858323918}
+  - {fileID: 4384078512463768699}
   m_Father: {fileID: 7864299587916021393}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &7085984856059558902
+
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5135,6 +5530,7 @@ Rigidbody:
   m_Constraints: 0
   m_CollisionDetection: 1
 --- !u!114 &1473766023292708551
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5152,6 +5548,7 @@ MonoBehaviour:
   IsPlaced: 0
   ParentSurfaceDataHolder: {fileID: 0}
 --- !u!1 &6487032654766875484
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5168,6 +5565,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &49475023369950521
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5184,6 +5582,7 @@ Transform:
   m_Father: {fileID: 7430054720962034476}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6490251818033085393
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5201,6 +5600,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6427929745861950116
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5216,6 +5616,7 @@ Transform:
   m_Father: {fileID: 4870912813613256137}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1097159675134380532
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5237,6 +5638,7 @@ BoxCollider:
   m_Size: {x: 0.23057562, y: 0.030250702, z: 0.030676175}
   m_Center: {x: -0, y: 0, z: 0}
 --- !u!1 &6746471266709187429
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5254,6 +5656,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7116682329048268774
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5269,6 +5672,7 @@ Transform:
   m_Father: {fileID: 4870912813613256137}
   m_LocalEulerAnglesHint: {x: 30, y: 0, z: 0}
 --- !u!65 &8142424069286259562
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5290,6 +5694,7 @@ BoxCollider:
   m_Size: {x: 0.019722208, y: 0.024677716, z: 0.13202704}
   m_Center: {x: 0.00020129234, y: 0.0011646983, z: 0.0065958644}
 --- !u!1 &6810197956452965458
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5308,6 +5713,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &8999328025556223834
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5325,6 +5731,7 @@ Transform:
   m_Father: {fileID: 3545152550276567461}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &2040208269700443221
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5346,6 +5753,7 @@ BoxCollider:
   m_Size: {x: 0.031747237, y: 0.019128602, z: 0.01819028}
   m_Center: {x: -0.000029880553, y: 0.006111756, z: 0.00017568655}
 --- !u!114 &1343756595571857698
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5373,6 +5781,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &6953198401338481333
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5390,6 +5799,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4312930910844431289
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5405,6 +5815,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1444807717875941744
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5426,6 +5837,7 @@ BoxCollider:
   m_Size: {x: 0.4169826, y: 0.053026438, z: 0.01418717}
   m_Center: {x: 0.0000102594495, y: 0.36466765, z: 0.000061639585}
 --- !u!1 &6966684392784176944
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5444,6 +5856,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &900151528061306641
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5460,6 +5873,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 180}
 --- !u!65 &2013971593769796749
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5481,6 +5895,7 @@ BoxCollider:
   m_Size: {x: 0.053629797, y: 0.054315258, z: 0.023718003}
   m_Center: {x: 0, y: 0.024339372, z: 2.150237e-10}
 --- !u!114 &8006427015743997764
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5508,6 +5923,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &6971843570569703734
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5527,6 +5943,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3529178276614209865
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5542,6 +5959,7 @@ Transform:
   m_Father: {fileID: 4805882310116382329}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 180}
 --- !u!33 &5876177085385599147
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5550,6 +5968,7 @@ MeshFilter:
   m_GameObject: {fileID: 6971843570569703734}
   m_Mesh: {fileID: -1323634613050252209, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &7092876445749585729
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5600,6 +6019,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!65 &4925571669478815280
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5621,6 +6041,7 @@ BoxCollider:
   m_Size: {x: 0.026764287, y: 0.056887735, z: 0.018764263}
   m_Center: {x: 0, y: -0.008473517, z: 0.000000007608181}
 --- !u!1 &6977359469436501488
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5638,6 +6059,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3244867298869354418
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5653,6 +6075,7 @@ Transform:
   m_Father: {fileID: 118818177799172215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &7960719532117879029
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5674,6 +6097,7 @@ BoxCollider:
   m_Size: {x: 0.357782, y: 0.008765456, z: 0.008541433}
   m_Center: {x: 0.000079244375, y: -0.000079367775, z: 0.0232291}
 --- !u!1 &7075148130607568616
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5692,6 +6116,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5221181662447127131
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5707,6 +6132,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &292235661438220790
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5715,6 +6141,7 @@ MeshFilter:
   m_GameObject: {fileID: 7075148130607568616}
   m_Mesh: {fileID: 2470066067556594004, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &4955724354923195610
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5764,6 +6191,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &7168921104616055069
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5781,6 +6209,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7140297845310002410
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5796,6 +6225,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &4555415934697762907
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5817,6 +6247,7 @@ BoxCollider:
   m_Size: {x: 0.011654878, y: 0, z: 0.43565318}
   m_Center: {x: -0.09581773, y: 0.05911221, z: 0.044100706}
 --- !u!1 &7220831399777540686
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5833,6 +6264,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3721715168898638266
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5848,6 +6280,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7286130032447829952
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5864,6 +6297,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3545152550276567461
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5880,6 +6314,7 @@ Transform:
   m_Father: {fileID: 7674876980057122818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7302359465999791702
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5898,6 +6333,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6929631011261821144
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5913,6 +6349,7 @@ Transform:
   m_Father: {fileID: 8635214775516097689}
   m_LocalEulerAnglesHint: {x: -90, y: 90, z: 0}
 --- !u!65 &6577835338360348881
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5934,6 +6371,7 @@ BoxCollider:
   m_Size: {x: 0.19951037, y: 0.06713552, z: 0.20026152}
   m_Center: {x: 0.000033627948, y: 0.033626173, z: 0.000296581}
 --- !u!114 &8626608670176291238
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5979,6 +6417,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &7304074570319443763
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5997,6 +6436,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2038345832107882915
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6014,6 +6454,7 @@ Transform:
   m_Father: {fileID: 6795495862800488449}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &811039353918247169
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6035,6 +6476,7 @@ BoxCollider:
   m_Size: {x: 0.25923806, y: 0.004358354, z: 0.22665823}
   m_Center: {x: 0, y: 0.0008139739, z: -0.0000000053938676}
 --- !u!114 &3042372913035685079
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6062,6 +6504,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &7326480081558228633
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6078,6 +6521,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5830189396173491434
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6094,6 +6538,7 @@ Transform:
   m_Father: {fileID: 8999328025556223834}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7401218974592137305
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6111,6 +6556,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &326587472420294102
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6126,6 +6572,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3702140805935285617
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6147,6 +6594,7 @@ BoxCollider:
   m_Size: {x: 0.07738861, y: 0.044573497, z: 0.049880113}
   m_Center: {x: 0.18663296, y: 0.050302573, z: 0.03222024}
 --- !u!1 &7429370349702188692
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6164,6 +6612,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1872929814180506254
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6179,6 +6628,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1422714395387094777
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6200,6 +6650,7 @@ BoxCollider:
   m_Size: {x: 0.06784944, y: 0.013571759, z: 0.057336517}
   m_Center: {x: 0.0007427614, y: 0.018931106, z: -0.0026442893}
 --- !u!1 &7491254553791549044
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6216,6 +6667,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7219090458026270010
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6243,6 +6695,7 @@ Transform:
   m_Father: {fileID: 7689618605535600892}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7652541639356181498
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6261,6 +6714,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7864450050374934966
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6277,6 +6731,7 @@ Transform:
   m_Father: {fileID: 6092225839718082494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &128771967541218986
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6298,6 +6753,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &1528126658582584594
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6326,6 +6782,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &7846224478323978130
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6343,6 +6800,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3052128845074193938
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6358,6 +6816,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1649396036761680444
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6379,6 +6838,7 @@ BoxCollider:
   m_Size: {x: 0.27620438, y: 0.058869638, z: 0.015206576}
   m_Center: {x: 0, y: 0.029488321, z: 0.000000007030563}
 --- !u!1 &7958663888887754214
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6395,6 +6855,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &2009727777727536348
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6410,6 +6871,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8054179824584882264
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6428,6 +6890,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1371387843653176062
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6444,6 +6907,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!65 &6817149802144519786
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6465,6 +6929,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.07396959, z: 0.030999694}
   m_Center: {x: 0, y: 0.032187127, z: -0.000000007674008}
 --- !u!114 &488195137700186575
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6490,6 +6955,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &8149213099804905405
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6508,6 +6974,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6052718259249680580
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6524,6 +6991,7 @@ Transform:
   m_Father: {fileID: 3513655947718562397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!65 &6621057871607079893
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6545,6 +7013,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &8512504064723847243
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6570,6 +7039,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &8249996419711777385
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6588,6 +7058,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &467186985894659453
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6605,6 +7076,7 @@ Transform:
   m_Father: {fileID: 4511498722822885448}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &2319764768086207454
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6626,6 +7098,7 @@ BoxCollider:
   m_Size: {x: 0.05370599, y: 0.05413948, z: 0.053372238}
   m_Center: {x: 0.00042368396, y: 0.021891408, z: -0.000014433321}
 --- !u!114 &8575026248251683232
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6652,6 +7125,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &8296336033107864996
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6670,6 +7144,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &1890341975885921553
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6686,6 +7161,7 @@ Transform:
   m_Father: {fileID: 6092225839718082494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &869021423698784363
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6707,6 +7183,7 @@ BoxCollider:
   m_Size: {x: 0.03062258, y: 0.032271586, z: 0.030999694}
   m_Center: {x: 0, y: 0.011338127, z: -0.0000000027032199}
 --- !u!114 &3033740999998310539
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6735,6 +7212,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &8312364438122405726
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6752,6 +7230,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5761026479946106391
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6767,6 +7246,7 @@ Transform:
   m_Father: {fileID: 118818177799172215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5090871360768804322
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6788,6 +7268,7 @@ BoxCollider:
   m_Size: {x: 0.04406915, y: 0.023677, z: 0.032409564}
   m_Center: {x: -0.25045043, y: -0.000042730942, z: 0.019250039}
 --- !u!1 &8325356093724631858
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6804,6 +7285,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7864299587916021393
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6820,6 +7302,7 @@ Transform:
   m_Father: {fileID: 6526179670080289129}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8534383316285236829
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6836,6 +7319,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4337644031439768229
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6851,6 +7335,7 @@ Transform:
   m_Father: {fileID: 7219090458026270010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8544696839396402650
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6867,6 +7352,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6121877536037363076
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6883,6 +7369,7 @@ Transform:
   m_Father: {fileID: 6575913149364803352}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8649997428467057734
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6900,6 +7387,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7631851291063030019
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6915,6 +7403,7 @@ Transform:
   m_Father: {fileID: 5719750788455446514}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8212578130729466433
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6936,6 +7425,7 @@ BoxCollider:
   m_Size: {x: 0.0065537845, y: 0.05626727, z: 0.04575126}
   m_Center: {x: -0.029905079, y: 0.053837027, z: -0.00028708763}
 --- !u!1 &8744804894083275019
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6954,6 +7444,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &3190614672177522936
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6972,6 +7463,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7024330641746580645
+
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6980,6 +7472,7 @@ MeshFilter:
   m_GameObject: {fileID: 8744804894083275019}
   m_Mesh: {fileID: -7025288927377610741, guid: 52a5eb3366586c303883cf6af308167c, type: 3}
 --- !u!23 &1754983352454238804
+
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7031,6 +7524,7 @@ MeshRenderer:
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &8822793287085082988
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7048,6 +7542,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6066084174841978187
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7063,6 +7558,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1521207406297242723
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7084,6 +7580,7 @@ BoxCollider:
   m_Size: {x: 0.23359069, y: 0.061861318, z: 0.0102134915}
   m_Center: {x: -0.000040493887, y: 0.031020189, z: 0.2671703}
 --- !u!1 &8916629099509864237
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7101,6 +7598,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5154290627935556582
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7116,6 +7614,7 @@ Transform:
   m_Father: {fileID: 118818177799172215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8203991953586898206
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7137,6 +7636,7 @@ BoxCollider:
   m_Size: {x: 0.04976336, y: 0.04201153, z: 0.06954037}
   m_Center: {x: -0.20360589, y: 0.009124538, z: 0.00068463385}
 --- !u!1 &9025631561656116762
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7154,6 +7654,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &5698378909961574032
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7169,6 +7670,7 @@ Transform:
   m_Father: {fileID: 4555457483580385345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &9051862633932946991
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7190,6 +7692,7 @@ BoxCollider:
   m_Size: {x: 0.04737132, y: 0.016375538, z: 0.04501955}
   m_Center: {x: 0.20137542, y: 0.38270214, z: 0.03002639}
 --- !u!1 &9032128555740267465
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7206,6 +7709,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &6092225839718082494
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7226,6 +7730,7 @@ Transform:
   m_Father: {fileID: 6575913149364803352}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9099729198292168871
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7244,6 +7749,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &7430054720962034476
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7261,6 +7767,7 @@ Transform:
   m_Father: {fileID: 3199704048245221051}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3978546180609167571
+
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7282,6 +7789,7 @@ BoxCollider:
   m_Size: {x: 0.13552675, y: 0.25525078, z: 0.04799792}
   m_Center: {x: 0.0000000156319, y: 0.12756513, z: -0.003564754}
 --- !u!114 &8259628848575778981
+
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7307,6 +7815,7 @@ MonoBehaviour:
   IsOverrideMissingPartDescription: 0
   MissingPartDescription: Missing part description TO REPLACE
 --- !u!1 &9216581109669571603
+
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7323,6 +7832,7 @@ GameObject:
   m_StaticEditorFlags: 0
   m_IsActive: 1
 --- !u!4 &4555457483580385345
+
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7356,6 +7866,7 @@ Transform:
   m_Father: {fileID: 2501639799924126356}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1066346316508292346
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7417,16 +7928,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &24051305157898561 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 1066346316508292346}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &2684831578917067256 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 1066346316508292346}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1444626776670677703
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7488,16 +8002,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
 --- !u!1 &3573250584218429419 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2709728948512804140, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
   m_PrefabInstance: {fileID: 1444626776670677703}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6699469138974809769 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 5257129896252028014, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
   m_PrefabInstance: {fileID: 1444626776670677703}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1502296464094581752
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7559,16 +8076,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
 --- !u!4 &5603643435141934220 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 6421322382786133876, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 1502296464094581752}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7397631414752372859 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8246249520090528643, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 1502296464094581752}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1589457659888094609
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7630,16 +8150,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &1772163747078510634 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 1589457659888094609}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &4431822518977360019 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 1589457659888094609}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1749380199790254438
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7701,16 +8224,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
 --- !u!4 &4709096884267050514 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 6421322382786133876, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 1749380199790254438}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7653757867205501669 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8246249520090528643, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 1749380199790254438}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2241003913231760879
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7772,16 +8298,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8c3af6893c8f7550b9f2e84404ca9f78, type: 3}
 --- !u!4 &2822590688164881261 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 4049438005437718146, guid: 8c3af6893c8f7550b9f2e84404ca9f78, type: 3}
   m_PrefabInstance: {fileID: 2241003913231760879}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7143562480650182682 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8951657518640537077, guid: 8c3af6893c8f7550b9f2e84404ca9f78, type: 3}
   m_PrefabInstance: {fileID: 2241003913231760879}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2365129892738070281
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7843,16 +8372,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!1 &818737387400120843 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 2365129892738070281}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &3335970783156019890 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 2365129892738070281}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2426267529636639976
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7914,16 +8446,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
 --- !u!1 &302076980000242116 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2709728948512804140, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
   m_PrefabInstance: {fileID: 2426267529636639976}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7592724545941684358 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 5257129896252028014, guid: 3634e61f278b56983adc0b84899edf06, type: 3}
   m_PrefabInstance: {fileID: 2426267529636639976}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2911681357478659071
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -7985,16 +8520,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
 --- !u!1 &1885479415244379821 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3621684981242746194, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 2911681357478659071}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &2755424273615390811 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1032842756230286244, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 2911681357478659071}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3701311423573160139
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8056,16 +8594,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 714cd5edc2c45d543be0970c6718d8a7, type: 3}
 --- !u!1 &6836547006258286308 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7907749641115237935, guid: 714cd5edc2c45d543be0970c6718d8a7, type: 3}
   m_PrefabInstance: {fileID: 3701311423573160139}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7699488249590922162 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 6451301900532140921, guid: 714cd5edc2c45d543be0970c6718d8a7, type: 3}
   m_PrefabInstance: {fileID: 3701311423573160139}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3725782229214182160
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8127,16 +8668,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
 --- !u!1 &4738968842938417299 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8246249520090528643, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 3725782229214182160}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7685882725202216036 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 6421322382786133876, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 3725782229214182160}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4328622503962320388
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8198,16 +8742,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 31b42235223621067aaaae8ac3d453d1, type: 3}
 --- !u!1 &3842965378660271583 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 668414684030049243, guid: 31b42235223621067aaaae8ac3d453d1, type: 3}
   m_PrefabInstance: {fileID: 4328622503962320388}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6249075292630550980 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 7686369015081834432, guid: 31b42235223621067aaaae8ac3d453d1, type: 3}
   m_PrefabInstance: {fileID: 4328622503962320388}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4476960280579128761
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8269,16 +8816,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 71cb72765373f5726b1b13ee399b5f89, type: 3}
 --- !u!4 &4125329708174255678 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 531783353593240455, guid: 71cb72765373f5726b1b13ee399b5f89, type: 3}
   m_PrefabInstance: {fileID: 4476960280579128761}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &6986552660545832090 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6833195417905576227, guid: 71cb72765373f5726b1b13ee399b5f89, type: 3}
   m_PrefabInstance: {fileID: 4476960280579128761}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4561296016992648674
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8340,16 +8890,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
 --- !u!1 &1707741614134045101 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2954334403542422607, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
   m_PrefabInstance: {fileID: 4561296016992648674}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &2607063229571024951 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1973382296447776213, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
   m_PrefabInstance: {fileID: 4561296016992648674}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4618886110659166281
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8411,16 +8964,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0c091b76e1000934c96f4438efdf7049, type: 3}
 --- !u!4 &101219069700383753 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 4719225158679651392, guid: 0c091b76e1000934c96f4438efdf7049, type: 3}
   m_PrefabInstance: {fileID: 4618886110659166281}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &4825362978353999089 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 211306764670282936, guid: 0c091b76e1000934c96f4438efdf7049, type: 3}
   m_PrefabInstance: {fileID: 4618886110659166281}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4645846583396483611
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8482,16 +9038,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &5683615304808699808 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 4645846583396483611}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &7779757876852096793 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 4645846583396483611}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4934404267612705754
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8553,16 +9112,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &5396324257723434593 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 4934404267612705754}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8067242990695198424 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 4934404267612705754}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4940951086464284510
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8624,16 +9186,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1b852a6e5ebeead4a880f8d00c11d476, type: 3}
 --- !u!1 &1821170213301989781 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6762102602121053899, guid: 1b852a6e5ebeead4a880f8d00c11d476, type: 3}
   m_PrefabInstance: {fileID: 4940951086464284510}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8215667785515555897 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 3932243388753963879, guid: 1b852a6e5ebeead4a880f8d00c11d476, type: 3}
   m_PrefabInstance: {fileID: 4940951086464284510}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5154766186170997105
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8695,16 +9260,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
 --- !u!4 &5322143749140894421 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1032842756230286244, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 5154766186170997105}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8488062384202419235 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3621684981242746194, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 5154766186170997105}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5849864415939401511
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8766,16 +9334,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &6897256690317771420 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 5849864415939401511}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8836336225357638181 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 5849864415939401511}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6319048199935851316
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8837,16 +9408,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: aac0c65da7958a97a8431c0ff6233550, type: 3}
 --- !u!4 &481305260573787954 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 5844603926950214662, guid: aac0c65da7958a97a8431c0ff6233550, type: 3}
   m_PrefabInstance: {fileID: 6319048199935851316}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &946351275119809614 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6526799579797417850, guid: aac0c65da7958a97a8431c0ff6233550, type: 3}
   m_PrefabInstance: {fileID: 6319048199935851316}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6319742938957889286
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8908,16 +9482,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
 --- !u!4 &1056413071022833778 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 6421322382786133876, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 6319742938957889286}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &2721489771907318917 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8246249520090528643, guid: 6c9405fda16f1a278b74aded636c9eb6, type: 3}
   m_PrefabInstance: {fileID: 6319742938957889286}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6622358503271030347
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -8979,16 +9556,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!4 &6160441755861126128 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 6622358503271030347}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8100088638968062793 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 6622358503271030347}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6881309801845176642
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9050,16 +9630,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: be5221e054609233aa7c72e7ba28f31c, type: 3}
 --- !u!4 &4701774057740908131 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 2179562271081893665, guid: be5221e054609233aa7c72e7ba28f31c, type: 3}
   m_PrefabInstance: {fileID: 6881309801845176642}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &6020386947520747010 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 933341088213266240, guid: be5221e054609233aa7c72e7ba28f31c, type: 3}
   m_PrefabInstance: {fileID: 6881309801845176642}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7291367066085883398
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9121,16 +9704,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!1 &5674042935203087108 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 7291367066085883398}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7757799371387710397 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 7291367066085883398}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7782190637709806997
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9192,16 +9778,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
 --- !u!1 &6466371276813834439 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3621684981242746194, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 7782190637709806997}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7325808638375839281 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1032842756230286244, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 7782190637709806997}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8271312918772699224
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9263,16 +9852,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
 --- !u!1 &4650903450553189642 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3621684981242746194, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 8271312918772699224}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8979331329451285500 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1032842756230286244, guid: 6e0c4858269afccf6b5828aa18d12a43, type: 3}
   m_PrefabInstance: {fileID: 8271312918772699224}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8477201497492397454
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9334,16 +9926,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 99976572be37cef739a5f6e3fe418b4e, type: 3}
 --- !u!1 &1293194592543969806 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7230327408366948224, guid: 99976572be37cef739a5f6e3fe418b4e, type: 3}
   m_PrefabInstance: {fileID: 8477201497492397454}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &5530774341683083944 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 4135518511695718182, guid: 99976572be37cef739a5f6e3fe418b4e, type: 3}
   m_PrefabInstance: {fileID: 8477201497492397454}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8641606861784088722
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9405,16 +10000,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
 --- !u!1 &6850750031824458973 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2954334403542422607, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
   m_PrefabInstance: {fileID: 8641606861784088722}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &7822747165056857415 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1973382296447776213, guid: 826607416d697e7ea9941f5203aada6f, type: 3}
   m_PrefabInstance: {fileID: 8641606861784088722}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8737032901901612517
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9476,16 +10074,19 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dfc9d8b7aa9fbaa2fae4a7e22509aa92, type: 3}
 --- !u!4 &6388413771047773049 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 2443230663885379228, guid: dfc9d8b7aa9fbaa2fae4a7e22509aa92, type: 3}
   m_PrefabInstance: {fileID: 8737032901901612517}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &6817521738984559113 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2872345229960374252, guid: dfc9d8b7aa9fbaa2fae4a7e22509aa92, type: 3}
   m_PrefabInstance: {fileID: 8737032901901612517}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &9055347079492126233
+
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -9547,12 +10148,84 @@ PrefabInstance:
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
 --- !u!1 &6207387979328027419 stripped
+
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3138477101525482754, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 9055347079492126233}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8300715664191525794 stripped
+
 Transform:
   m_CorrespondingSourceObject: {fileID: 1051905917795685819, guid: 0f68ffe7c7b64cef0abf1c151fe10a0e, type: 3}
   m_PrefabInstance: {fileID: 9055347079492126233}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7655089724722778733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2321595096870056498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7b1a4e2d9f04b7c8a6e3f1d2c5b9a80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.CableLink
+  Start:
+    Point: {fileID: 5201412995684908101}
+    PartLocation: {fileID: 0}
+    PointPath: cable_points/end_1
+    EnclosureDockingRole: 
+  End:
+    Point: {fileID: 0}
+    PartLocation: {fileID: 5101444217939252786}
+    PointPath: cable_points/end_1
+    EnclosureDockingRole: battery_closet_adapter
+  Required: []
+  Guides: []
+  CableMaterial: {fileID: 2100000, guid: d2f4b6a8c0e135792468ace0bdf13579, type: 2}
+  Width: 0.008
+  MinSegments: 8
+  MaxSegments: 32
+  SegmentLength: 0.08
+  SlackFraction: 0.04
+  MinSlack: 0.01
+  MaxSlack: 0.08
+  SagScaling: 1
+--- !u!114 &5204393532785929337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2321595096870056498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7b1a4e2d9f04b7c8a6e3f1d2c5b9a80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.CableLink
+  Start:
+    Point: {fileID: 0}
+    PartLocation: {fileID: 5101444217939252786}
+    PointPath: cable_points/end_2
+    EnclosureDockingRole: battery_closet_adapter
+  End:
+    Point: {fileID: 597873043208351818}
+    PartLocation: {fileID: 0}
+    PointPath: cable_points/end_1
+    EnclosureDockingRole: 
+  Required:
+  - Point: {fileID: 0}
+    PartLocation: {fileID: 8259628848575778981}
+    PointPath: 
+    EnclosureDockingRole: battery_closet
+  Guides: []
+  CableMaterial: {fileID: 2100000, guid: d2f4b6a8c0e135792468ace0bdf13579, type: 2}
+  Width: 0.008
+  MinSegments: 8
+  MaxSegments: 32
+  SegmentLength: 0.08
+  SlackFraction: 0.04
+  MinSlack: 0.01
+  MaxSlack: 0.08
+  SagScaling: 1
