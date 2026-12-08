@@ -24,6 +24,7 @@ namespace Coursework_Master_Degree.Game.Controller
         [Header("Common Interfaces")]
         public GameObject PointInterface;
         public DeviceBindPanel DeviceBindPanel;
+        public DeviceBindPanel SwitchConnectPanel;
         [Header("Game State Interfaces")]
         public GameObject FreeWalkInterface;
         public GameObject ItemsMarketInterface;
@@ -49,6 +50,27 @@ namespace Coursework_Master_Degree.Game.Controller
             if (DeviceBindPanel != null)
             {
                 DeviceBindPanel.gameObject.SetActive(enable);
+            }
+        }
+
+        public void SetSwitchConnectState(bool enable)
+        {
+            // Switch connection uses its own authored canvas, while sharing
+            // the centre point with the other aimed interaction states.
+            PointInterface.SetActive(enable);
+
+            if (SwitchConnectPanel == null)
+            {
+                return;
+            }
+
+            if (enable)
+            {
+                SwitchConnectPanel.gameObject.SetActive(true);
+            }
+            else
+            {
+                SwitchConnectPanel.Hide();
             }
         }
 

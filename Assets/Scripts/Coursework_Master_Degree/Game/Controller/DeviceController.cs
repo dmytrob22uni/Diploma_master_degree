@@ -99,7 +99,7 @@ namespace Coursework_Master_Degree.Game.Controller
                     return;
                 }
 
-                DeviceBindPanel switchPanel = GetBindPanel();
+                DeviceBindPanel switchPanel = GetSwitchPanel();
 
                 if (switchPanel != null)
                 {
@@ -402,9 +402,9 @@ namespace Coursework_Master_Degree.Game.Controller
                 SwitchBindTargeting.Begin(wallSwitch, mode);
             }
 
-            SetInterfaceBind(true);
+            SetInterfaceSwitchConnect(true);
 
-            DeviceBindPanel panel = GetBindPanel();
+            DeviceBindPanel panel = GetSwitchPanel();
 
             if (panel != null)
             {
@@ -436,7 +436,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 SwitchBindTargeting.End();
             }
 
-            DeviceBindPanel panel = GetBindPanel();
+            DeviceBindPanel panel = GetSwitchPanel();
 
             if (panel != null)
             {
@@ -444,7 +444,7 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             switchSource = null;
-            SetInterfaceBind(false);
+            SetInterfaceSwitchConnect(false);
 
             if (PlayerController != null)
             {
@@ -710,7 +710,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private void ShowSwitchBindError(string message)
         {
-            DeviceBindPanel panel = GetBindPanel();
+            DeviceBindPanel panel = GetSwitchPanel();
 
             if (panel != null)
             {
@@ -727,6 +727,15 @@ namespace Coursework_Master_Degree.Game.Controller
                 : null;
         }
 
+        private DeviceBindPanel GetSwitchPanel()
+        {
+            GameStateManager manager = GameStateManager.Instance;
+
+            return manager != null && manager.InterfaceController != null
+                ? manager.InterfaceController.SwitchConnectPanel
+                : null;
+        }
+
         private void SetInterfaceBind(bool enable)
         {
             GameStateManager manager = GameStateManager.Instance;
@@ -734,6 +743,16 @@ namespace Coursework_Master_Degree.Game.Controller
             if (manager != null && manager.InterfaceController != null)
             {
                 manager.InterfaceController.SetDeviceBindState(enable);
+            }
+        }
+
+        private void SetInterfaceSwitchConnect(bool enable)
+        {
+            GameStateManager manager = GameStateManager.Instance;
+
+            if (manager != null && manager.InterfaceController != null)
+            {
+                manager.InterfaceController.SetSwitchConnectState(enable);
             }
         }
 
