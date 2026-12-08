@@ -155,6 +155,25 @@ namespace Coursework_Master_Degree.Items.Power
             CreateLine();
         }
 
+        /// <summary>
+        /// Forces every active cable to re-solve on the next LateUpdate.
+        /// Placement and removal of tables/shelves changes the environment
+        /// without necessarily moving any cable endpoint.
+        /// </summary>
+        public static void RefreshAll()
+        {
+            CableLink[] links = FindObjectsByType<CableLink>(
+                FindObjectsInactive.Exclude);
+
+            foreach (CableLink link in links)
+            {
+                if (link != null)
+                {
+                    link.hasBuiltLine = false;
+                }
+            }
+        }
+
         private void LateUpdate()
         {
             if (line == null)

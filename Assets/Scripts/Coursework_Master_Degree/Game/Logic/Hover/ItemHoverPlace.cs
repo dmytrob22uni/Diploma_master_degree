@@ -680,6 +680,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             }
 
             movableTransform.SetPositionAndRotation(ghostPosition, ghostRotation);
+            CableLink.RefreshAll();
 
             GameStateManager.Instance.ChangeState(itemPlaceData.ReturnGameState);
         }

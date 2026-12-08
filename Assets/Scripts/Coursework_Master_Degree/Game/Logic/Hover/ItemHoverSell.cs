@@ -744,6 +744,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 DetachLightingConnections(target.Item);
                 DestroyItemGhosts(target.Item);
                 target.Item.gameObject.SetActive(false);
+                CableLink.RefreshAll();
 
                 return;
             }
@@ -764,6 +765,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 {
                     target.ObjectToPrint.gameObject.SetActive(false);
                 }
+
+                CableLink.RefreshAll();
             }
         }
 
