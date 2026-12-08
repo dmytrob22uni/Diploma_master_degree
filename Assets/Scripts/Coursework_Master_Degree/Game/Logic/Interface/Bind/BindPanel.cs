@@ -29,11 +29,53 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.Bind
 
         protected virtual void Awake()
         {
-            if (BindText == null && BindRoot != null)
+            if (BindText == null)
             {
-                BindText = BindRoot.GetComponentInChildren<TextMeshProUGUI>(
-                    true);
+                BindText = FindActionText();
             }
+        }
+
+        private TextMeshProUGUI FindActionText()
+        {
+            if (BindRoot == null)
+            {
+                return null;
+            }
+
+            TextMeshProUGUI[] texts =
+                BindRoot.GetComponentsInChildren<TextMeshProUGUI>(true);
+
+            foreach (TextMeshProUGUI text in texts)
+            {
+                if (!IsKeyHint(text.transform))
+                {
+                    return text;
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsKeyHint(Transform textTransform)
+        {
+            Transform current = textTransform;
+
+            while (current != null && current != BindRoot.transform)
+            {
+                if (current.name.IndexOf(
+                        "icon",
+                        System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    current.name.IndexOf(
+                        "key",
+                        System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            return false;
         }
 
         public void Show(string title, string action)
