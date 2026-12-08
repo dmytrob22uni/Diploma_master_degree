@@ -12,8 +12,12 @@ namespace Coursework_Master_Degree.Items.Power
     [DisallowMultipleComponent]
     public class LightFixture : MonoBehaviour
     {
+        private const string EmissionTemplatePath = "Lighting/lamp_emission";
+
         private static readonly int EmissionColorId =
             Shader.PropertyToID("_EmissionColor");
+        private static Material emissionTemplate;
+        private static bool triedToLoadEmissionTemplate;
 
         [Header("References")]
         public ItemDataHolder ItemData;
@@ -54,12 +58,15 @@ namespace Coursework_Master_Degree.Items.Power
         }
 
         private readonly List<Material> emissionMaterials = new List<Material>();
+        private Material[] originalMaterials = System.Array.Empty<Material>();
+        private Material[] emissiveMaterials = System.Array.Empty<Material>();
         private bool ownsLightSource;
 
         private void Awake()
         {
             AutoAssign();
             EnsureLightSource();
+            CaptureOriginalMaterials();
             EnsureEmissionMaterials();
             RefreshPowerState();
         }
@@ -88,6 +95,8 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             emissionMaterials.Clear();
+            emissiveMaterials = System.Array.Empty<Material>();
+            originalMaterials = System.Array.Empty<Material>();
 
             if (ownsLightSource && LightSource != null)
             {
@@ -167,6 +176,21 @@ namespace Coursework_Master_Degree.Items.Power
                     material.SetColor(EmissionColorId, emission);
                 }
             }
+
+            if (EmitRenderer == null)
+            {
+                return;
+            }
+
+            Material[] targetMaterials = isOn &&
+                emissiveMaterials.Length > 0
+                    ? emissiveMaterials
+                    : originalMaterials;
+
+            if (targetMaterials.Length > 0)
+            {
+                EmitRenderer.sharedMaterials = targetMaterials;
+            }
         }
 
         private void EnsureLightSource()
@@ -200,46 +224,76 @@ namespace Coursework_Master_Degree.Items.Power
             ownsLightSource = true;
         }
 
+        private void CaptureOriginalMaterials()
+        {
+            originalMaterials = EmitRenderer != null
+                ? EmitRenderer.sharedMaterials
+                : System.Array.Empty<Material>();
+
+            if (originalMaterials == null)
+            {
+                originalMaterials = System.Array.Empty<Material>();
+            }
+        }
+
         private void EnsureEmissionMaterials()
         {
-            if (EmitRenderer == null)
+            if (EmitRenderer == null || originalMaterials.Length == 0)
             {
                 return;
             }
 
-            Material[] sourceMaterials = EmitRenderer.sharedMaterials;
+            Material baseMaterial = LoadEmissionTemplate();
 
-            if (sourceMaterials == null || sourceMaterials.Length == 0)
+            if (baseMaterial == null)
+            {
+                baseMaterial = originalMaterials[0];
+            }
+
+            if (baseMaterial == null ||
+                !baseMaterial.HasProperty(EmissionColorId))
             {
                 return;
             }
 
-            Material[] runtimeMaterials = new Material[sourceMaterials.Length];
-
-            for (int index = 0; index < sourceMaterials.Length; index++)
+            Material emissiveMaterial = new Material(baseMaterial)
             {
-                Material source = sourceMaterials[index];
+                name = baseMaterial.name + " (runtime lamp emission)"
+            };
 
-                if (source == null || !source.HasProperty(EmissionColorId))
-                {
-                    runtimeMaterials[index] = source;
-                    continue;
-                }
+            emissiveMaterial.EnableKeyword("_EMISSION");
+            emissiveMaterial.globalIlluminationFlags =
+                MaterialGlobalIlluminationFlags.RealtimeEmissive;
 
-                Material emissionMaterial = new Material(source)
-                {
-                    name = source.name + " (runtime emission)"
-                };
+            emissiveMaterials = new Material[originalMaterials.Length];
 
-                emissionMaterial.EnableKeyword("_EMISSION");
-                emissionMaterial.globalIlluminationFlags =
-                    MaterialGlobalIlluminationFlags.RealtimeEmissive;
-
-                runtimeMaterials[index] = emissionMaterial;
-                emissionMaterials.Add(emissionMaterial);
+            for (int index = 0; index < emissiveMaterials.Length; index++)
+            {
+                emissiveMaterials[index] = emissiveMaterial;
             }
 
-            EmitRenderer.sharedMaterials = runtimeMaterials;
+            emissionMaterials.Add(emissiveMaterial);
+        }
+
+        private static Material LoadEmissionTemplate()
+        {
+            if (triedToLoadEmissionTemplate)
+            {
+                return emissionTemplate;
+            }
+
+            triedToLoadEmissionTemplate = true;
+            emissionTemplate = Resources.Load<Material>(
+                EmissionTemplatePath);
+
+            if (emissionTemplate == null)
+            {
+                Debug.LogError(
+                    "[LightFixture] Missing Resources material at " +
+                    $"Resources/{EmissionTemplatePath}.");
+            }
+
+            return emissionTemplate;
         }
 
         private void AutoAssign()
