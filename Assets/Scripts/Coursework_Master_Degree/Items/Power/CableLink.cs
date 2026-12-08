@@ -73,6 +73,9 @@ namespace Coursework_Master_Degree.Items.Power
     /// and automatically gains or loses length, while the authored slack
     /// becomes a smooth sag. It is rebuilt from transforms, so it stays still
     /// with stationary parts and does not carry any physics simulation.
+    /// Before the line is drawn, the hanging span is projected against
+    /// environment colliders, with support tops (tabletops, shelves, floors)
+    /// draping the cable instead of letting it tunnel through them.
     /// </summary>
     public sealed class CableLink : MonoBehaviour
     {
@@ -115,9 +118,21 @@ namespace Coursework_Master_Degree.Items.Power
         public float CollisionRadius = 0.012f;
         [Min(0)]
         public int CollisionIterations = 2;
+        [Tooltip(
+            "Layers whose upward-facing tops can support the cable. " +
+            "Defaults to the floor and shelf/surface layers.")]
+        public LayerMask SupportMask = DefaultSupportLayers;
+        [Tooltip(
+            "Minimum upward component of a hit normal for a surface to " +
+            "count as a support top.")]
+        [Range(0.0f, 1.0f)]
+        public float SupportNormalThreshold = 0.35f;
 
+        private const int DefaultSupportLayers = (1 << 12) | (1 << 14);
         private const int OverlapCapacity = 24;
+        private const int SupportHitCapacity = 16;
         private const float MaxThinColliderAxis = 0.5f;
+        private const float SurfaceClearanceSkin = 0.001f;
 
         private static Material fallbackMaterial;
 
@@ -125,6 +140,8 @@ namespace Coursework_Master_Degree.Items.Power
         private Printer printer;
         private Vector3[] linePoints = Array.Empty<Vector3>();
         private readonly Collider[] overlapBuffer = new Collider[OverlapCapacity];
+        private readonly RaycastHit[] supportHitBuffer =
+            new RaycastHit[SupportHitCapacity];
         private readonly List<Vector3> controlPoints = new List<Vector3>();
         private readonly List<Vector3> sampledPoints = new List<Vector3>();
         private readonly List<float> segmentLengths = new List<float>();
@@ -328,7 +345,7 @@ namespace Coursework_Master_Degree.Items.Power
                 return;
             }
 
-            ResolveCollisions();
+            SolveCollisions();
 
             if (linePoints.Length != sampledPoints.Count)
             {
@@ -344,7 +361,7 @@ namespace Coursework_Master_Degree.Items.Power
             line.SetPositions(linePoints);
         }
 
-        private void ResolveCollisions()
+        private void SolveCollisions()
         {
             if (CollisionIterations <= 0 ||
                 CollisionRadius <= 0.0f ||
@@ -353,12 +370,32 @@ namespace Coursework_Master_Degree.Items.Power
                 return;
             }
 
+            // Physics queries do not see transform changes until the physics
+            // scene is synchronized in this project. A cable can rebuild in
+            // the same frame an obstacle (or an item carrying the cable) was
+            // moved, so refresh the broadphase before querying it.
+            Physics.SyncTransforms();
+
             Transform ownerRoot = transform.root;
             float radius = CollisionRadius;
 
             for (int iteration = 0; iteration < CollisionIterations; iteration++)
             {
                 bool isMoved = false;
+
+                // A sagging cable can cross a tabletop or shelf between two
+                // samples. Lift the whole supported stretch before generic
+                // point pushes are applied, so points below the top are not
+                // pushed further down and the curve does not tunnel through
+                // the slab.
+                isMoved |= ResolveSupportCrossings(
+                    radius,
+                    ownerRoot,
+                    true);
+                isMoved |= ResolveSupportCrossings(
+                    radius,
+                    ownerRoot,
+                    false);
 
                 // Keep the endpoints fixed; only the hanging middle can rest
                 // on or bend around environment colliders.
@@ -379,6 +416,160 @@ namespace Coursework_Master_Degree.Items.Power
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Finds segments which dive through the top of a support surface and
+        /// raises their lower end onto that surface. Repeating the sweep in
+        /// both directions lets the contact propagate along the whole span
+        /// resting on a table or shelf instead of only lifting one sample.
+        /// </summary>
+        private bool ResolveSupportCrossings(
+            float radius,
+            Transform ownerRoot,
+            bool isForward)
+        {
+            int count = sampledPoints.Count;
+            int start = isForward ? 0 : count - 2;
+            int end = isForward ? count - 1 : -1;
+            int step = isForward ? 1 : -1;
+            // Zero is the safe fallback for components serialized before the
+            // field existed; treat it as the authored default rather than
+            // accepting nearly-vertical faces as support tops.
+            float minNormalY = SupportNormalThreshold > 0.0f
+                ? Mathf.Clamp(SupportNormalThreshold, 0.01f, 1.0f)
+                : 0.35f;
+            int supportLayers = SupportMask.value != 0
+                ? SupportMask.value
+                : DefaultSupportLayers;
+            bool isMoved = false;
+
+            for (int index = start; index != end; index += step)
+            {
+                int nextIndex = index + 1;
+                Vector3 first = sampledPoints[index];
+                Vector3 second = sampledPoints[nextIndex];
+
+                if (Mathf.Abs(first.y - second.y) <= 0.00001f)
+                {
+                    continue;
+                }
+
+                int highIndex = first.y >= second.y ? index : nextIndex;
+                int lowIndex = highIndex == index ? nextIndex : index;
+
+                // The endpoints stay attached to their cable points.
+                if (lowIndex == 0 || lowIndex == count - 1)
+                {
+                    continue;
+                }
+
+                Vector3 high = sampledPoints[highIndex];
+                Vector3 low = sampledPoints[lowIndex];
+                Vector3 direction = low - high;
+                float distance = direction.magnitude;
+
+                if (distance <= 0.0001f)
+                {
+                    continue;
+                }
+
+                direction /= distance;
+
+                if (!TryFindSupportTop(
+                        high,
+                        direction,
+                        distance,
+                        radius,
+                        supportLayers,
+                        minNormalY,
+                        ownerRoot,
+                        out float surfaceY))
+                {
+                    continue;
+                }
+
+                float targetY = surfaceY + radius + SurfaceClearanceSkin;
+                bool isHighEndpoint =
+                    highIndex == 0 || highIndex == count - 1;
+
+                if (!isHighEndpoint && high.y < targetY)
+                {
+                    // The higher sample can be inside the clearance band as
+                    // well. Raise it with the lower one so the segment does
+                    // not immediately bend back through the support.
+                    high.y = targetY;
+                    sampledPoints[highIndex] = high;
+                    isMoved = true;
+                }
+
+                if (low.y >= targetY)
+                {
+                    continue;
+                }
+
+                low.y = targetY;
+                sampledPoints[lowIndex] = low;
+                isMoved = true;
+            }
+
+            return isMoved;
+        }
+
+        private bool TryFindSupportTop(
+            Vector3 origin,
+            Vector3 direction,
+            float distance,
+            float radius,
+            int supportLayers,
+            float minNormalY,
+            Transform ownerRoot,
+            out float surfaceY)
+        {
+            surfaceY = 0.0f;
+
+            if (supportLayers == 0)
+            {
+                return false;
+            }
+
+            // Start just above the segment so a sample which already sits
+            // inside the surface clearance band still produces a top hit.
+            Vector3 castOrigin =
+                origin + Vector3.up * (radius + SurfaceClearanceSkin);
+            float castDistance =
+                distance + radius + SurfaceClearanceSkin;
+
+            int hitCount = Physics.SphereCastNonAlloc(
+                castOrigin,
+                radius,
+                direction,
+                supportHitBuffer,
+                castDistance,
+                supportLayers,
+                QueryTriggerInteraction.Ignore);
+
+            float nearestDistance = float.PositiveInfinity;
+
+            for (int index = 0; index < hitCount; index++)
+            {
+                RaycastHit hit = supportHitBuffer[index];
+
+                if (hit.collider == null ||
+                    hit.collider.transform.IsChildOf(ownerRoot) ||
+                    hit.normal.y < minNormalY)
+                {
+                    continue;
+                }
+
+                if (hit.distance < nearestDistance)
+                {
+                    nearestDistance = hit.distance;
+                    surfaceY = hit.point.y;
+                }
+            }
+
+            return nearestDistance < float.PositiveInfinity;
         }
 
         private Vector3 ResolvePoint(
