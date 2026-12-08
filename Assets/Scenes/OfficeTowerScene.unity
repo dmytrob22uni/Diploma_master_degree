@@ -36115,9 +36115,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 832050742}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 796ff44a25324e5bb040470dfe7fffcd, type: 3}
+  m_Script: {fileID: 11500000, guid: 9ccef99eb42a4da79e8af90ec87ac129, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Interface.Bind.BindPanel
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Interface.SwitchConnect.SwitchConnectPanel
   TitleText: {fileID: 822823241}
   HoverNameText: {fileID: 228144041}
   ReasonText: {fileID: 1494796504}
