@@ -242,6 +242,14 @@ namespace Coursework_Master_Degree.Items.Power
             Bounds emitterBounds = GetEmitterLocalBounds();
             float length = Mathf.Max(0.01f, emitterBounds.size.x);
             float intensity = LightIntensity / Mathf.Max(1, lightCount);
+            float frontOffset = Mathf.Max(
+                0.01f,
+                emitterBounds.size.y * 0.1f);
+            float lightY = emitterBounds.max.y + frontOffset;
+            float tubeRange = Mathf.Clamp(
+                Mathf.Max(4.0f, length * 1.5f),
+                4.0f,
+                Mathf.Max(4.0f, LightRange));
 
             for (int index = 0; index < lightCount; index++)
             {
@@ -260,7 +268,7 @@ namespace Coursework_Master_Degree.Items.Power
                     false);
                 lightObject.transform.localPosition = new Vector3(
                     x,
-                    emitterBounds.center.y + emitterBounds.extents.y * 0.5f,
+                    lightY,
                     emitterBounds.center.z);
 
                 Light runtimeLight = lightObject.AddComponent<Light>();
@@ -268,7 +276,7 @@ namespace Coursework_Master_Degree.Items.Power
                 runtimeLight.color = LightColor;
                 runtimeLight.intensity = intensity;
                 runtimeLight.range = isTube
-                    ? Mathf.Max(2.5f, length * 0.75f)
+                    ? tubeRange
                     : LightRange;
                 runtimeLight.shadows = LightShadows.None;
                 runtimeLight.enabled = IsOn;
