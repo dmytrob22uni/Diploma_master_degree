@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 
 namespace Coursework_Master_Degree.Items.Power
 {
@@ -29,15 +30,17 @@ namespace Coursework_Master_Degree.Items.Power
         [Min(0.0f)]
         public float EmissionIntensity = 3.0f;
 
-        [Header("Optional illumination light")]
-        [Tooltip("Optional authored light. Leave empty to use only the emissive emitter mesh.")]
+        [Header("Illumination")]
+        [Tooltip("Optional authored light. Leave empty to generate a light rig.")]
         public Light LightSource;
-        [Tooltip("Create a point light when no authored light is assigned.")]
-        public bool CreateLightIfMissing = false;
+        [Tooltip("Create dynamic point-light rigs when no authored light exists.")]
+        public bool CreateLightIfMissing = true;
         [Min(0.0f)]
         public float LightIntensity = 1.5f;
         [Min(0.01f)]
         public float LightRange = 6.0f;
+        [Min(1)]
+        public int TubeLightCount = 3;
 
         public WallSwitch BoundSwitch { get; private set; }
         public bool IsOn { get; private set; }
@@ -58,14 +61,15 @@ namespace Coursework_Master_Degree.Items.Power
         }
 
         private readonly List<Material> emissionMaterials = new List<Material>();
+        private readonly List<Light> illuminationLights = new List<Light>();
         private Material[] originalMaterials = System.Array.Empty<Material>();
         private Material[] emissiveMaterials = System.Array.Empty<Material>();
-        private bool ownsLightSource;
+        private GameObject runtimeLightRig;
 
         private void Awake()
         {
             AutoAssign();
-            EnsureLightSource();
+            EnsureIlluminationLights();
             CaptureOriginalMaterials();
             EnsureEmissionMaterials();
             RefreshPowerState();
@@ -95,13 +99,14 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             emissionMaterials.Clear();
+            illuminationLights.Clear();
             emissiveMaterials = System.Array.Empty<Material>();
             originalMaterials = System.Array.Empty<Material>();
 
-            if (ownsLightSource && LightSource != null)
+            if (runtimeLightRig != null)
             {
-                Destroy(LightSource.gameObject);
-                LightSource = null;
+                Destroy(runtimeLightRig);
+                runtimeLightRig = null;
             }
         }
 
@@ -154,9 +159,12 @@ namespace Coursework_Master_Degree.Items.Power
         {
             IsOn = isOn;
 
-            if (LightSource != null)
+            foreach (Light light in illuminationLights)
             {
-                LightSource.enabled = isOn;
+                if (light != null)
+                {
+                    light.enabled = isOn;
+                }
             }
 
             ApplyEmission(isOn);
@@ -193,35 +201,120 @@ namespace Coursework_Master_Degree.Items.Power
             }
         }
 
-        private void EnsureLightSource()
+        private void EnsureIlluminationLights()
         {
-            if (LightSource == null)
+            illuminationLights.Clear();
+
+            if (LightSource != null)
             {
-                LightSource = GetComponentInChildren<Light>(true);
+                illuminationLights.Add(LightSource);
             }
 
-            if (LightSource != null || !CreateLightIfMissing)
+            Light[] authoredLights = GetComponentsInChildren<Light>(true);
+
+            foreach (Light light in authoredLights)
+            {
+                if (light != null && !illuminationLights.Contains(light))
+                {
+                    illuminationLights.Add(light);
+                }
+            }
+
+            if (illuminationLights.Count > 0 || !CreateLightIfMissing)
             {
                 return;
             }
 
-            GameObject lightObject = new GameObject("runtime_light");
-            lightObject.transform.SetParent(transform, false);
+            CreateRuntimeLightRig();
+        }
 
-            if (EmitRenderer != null)
+        private void CreateRuntimeLightRig()
+        {
+            runtimeLightRig = new GameObject("runtime_lights");
+            runtimeLightRig.transform.SetParent(transform, false);
+
+            bool isTube = Power != null &&
+                Power.ItemType == ItemType.FluorescentLamp;
+            int lightCount = isTube
+                ? Mathf.Max(1, TubeLightCount)
+                : 1;
+
+            Bounds emitterBounds = GetEmitterLocalBounds();
+            float length = Mathf.Max(0.01f, emitterBounds.size.x);
+            float intensity = LightIntensity / Mathf.Max(1, lightCount);
+
+            for (int index = 0; index < lightCount; index++)
             {
-                lightObject.transform.position = EmitRenderer.bounds.center;
+                float t = lightCount == 1
+                    ? 0.5f
+                    : (index + 0.5f) / lightCount;
+                float x = Mathf.Lerp(
+                    emitterBounds.min.x,
+                    emitterBounds.max.x,
+                    t);
+
+                GameObject lightObject = new GameObject(
+                    $"runtime_light_{index}");
+                lightObject.transform.SetParent(
+                    runtimeLightRig.transform,
+                    false);
+                lightObject.transform.localPosition = new Vector3(
+                    x,
+                    emitterBounds.center.y + emitterBounds.extents.y * 0.5f,
+                    emitterBounds.center.z);
+
+                Light runtimeLight = lightObject.AddComponent<Light>();
+                runtimeLight.type = LightType.Point;
+                runtimeLight.color = LightColor;
+                runtimeLight.intensity = intensity;
+                runtimeLight.range = isTube
+                    ? Mathf.Max(2.5f, length * 0.75f)
+                    : LightRange;
+                runtimeLight.shadows = LightShadows.None;
+                runtimeLight.enabled = IsOn;
+
+                illuminationLights.Add(runtimeLight);
+            }
+        }
+
+        private Bounds GetEmitterLocalBounds()
+        {
+            if (EmitRenderer == null)
+            {
+                return new Bounds(Vector3.zero, Vector3.one * 0.1f);
             }
 
-            Light runtimeLight = lightObject.AddComponent<Light>();
-            runtimeLight.type = LightType.Point;
-            runtimeLight.color = LightColor;
-            runtimeLight.intensity = LightIntensity;
-            runtimeLight.range = LightRange;
-            runtimeLight.shadows = LightShadows.None;
+            Bounds rendererBounds = EmitRenderer.localBounds;
+            Vector3 min = rendererBounds.min;
+            Vector3 max = rendererBounds.max;
+            bool found = false;
+            Bounds localBounds = new Bounds(Vector3.zero, Vector3.zero);
 
-            LightSource = runtimeLight;
-            ownsLightSource = true;
+            for (int index = 0; index < 8; index++)
+            {
+                Vector3 corner = new Vector3(
+                    (index & 1) == 0 ? min.x : max.x,
+                    (index & 2) == 0 ? min.y : max.y,
+                    (index & 4) == 0 ? min.z : max.z);
+                Vector3 worldCorner =
+                    EmitRenderer.transform.TransformPoint(corner);
+                Vector3 localCorner =
+                    transform.InverseTransformPoint(worldCorner);
+
+                if (!found)
+                {
+                    localBounds = new Bounds(localCorner, Vector3.zero);
+                    found = true;
+                }
+                else
+                {
+                    localBounds.Encapsulate(localCorner);
+                }
+            }
+
+            return found
+                ? localBounds
+                : new Bounds(Vector3.zero, Vector3.one * 0.1f);
         }
 
         private void CaptureOriginalMaterials()

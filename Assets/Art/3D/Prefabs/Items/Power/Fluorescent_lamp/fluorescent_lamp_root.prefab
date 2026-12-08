@@ -409,9 +409,10 @@ MonoBehaviour:
   ItemData: {fileID: 8966057160769875482}
   Power: {fileID: 7682678747421512355}
   LightSource: {fileID: 0}
-  CreateLightIfMissing: 0
+  CreateLightIfMissing: 1
   EmitRenderer: {fileID: 431860236558681258}
   LightColor: {r: 0.85, g: 0.94, b: 1, a: 1}
   LightIntensity: 1.8
   LightRange: 7
+  TubeLightCount: 3
   EmissionIntensity: 3
