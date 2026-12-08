@@ -5,6 +5,7 @@ using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.ObjectsToPrint;
 using Coursework_Master_Degree.ObjectsToPrint.Ghost;
@@ -126,7 +127,9 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
                 GhostMeshRenderers = ghostMeshRenderers,
                 GhostCorners = ghostCorners,
                 RequiredSurface = requiredSurface,
-                IsSurfaceRestricted = isSurfaceRestricted
+                IsSurfaceRestricted = isSurfaceRestricted,
+                MountMode = LightingPlacementUtility.GetMountMode(
+                    itemDataHolder)
             };
             influence = CreateInfluenceFrom(itemGameObject);
 

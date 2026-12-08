@@ -9,6 +9,7 @@ using Coursework_Master_Degree.Items.Part;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.PostProcess;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 
 namespace Coursework_Master_Degree.Game.Logic.Hover
@@ -84,6 +85,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                 ghostPosition = movableTransform.position;
                 ghostRotation = movableTransform.rotation;
+                ghostNormal = Vector3.up;
+                hasGhostNormal = false;
+                surfaceYaw = 0.0f;
                 itemName = value.ItemName;
 
                 rightPlacementInfo = "Place " + itemName;
@@ -148,6 +152,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private Vector3 ghostPosition;
         private Quaternion ghostRotation;
+        private Vector3 ghostNormal = Vector3.up;
+        private bool hasGhostNormal;
+        private float surfaceYaw;
 
         private string installBlockReason;
         private string blockedInfo;
@@ -210,9 +217,30 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 SetPostProcessTarget(hit.collider);
                 SetApplyTarget(hit.collider, hit.point);
 
-                SetGhostPosition(hit.point);
+                if (UsesSurfaceNormalPlacement)
+                {
+                    SetGhostSurfacePosition(hit.point, hit.normal);
+                }
+                else
+                {
+                    SetGhostPosition(hit.point);
+                }
 
-                bool isRight = IsSurfaceAllowed() && IsAllCornersOverSurface();
+                bool isRight = IsSurfaceAllowed();
+
+                if (isRight && UsesSurfaceNormalPlacement)
+                {
+                    isRight = LightingPlacementUtility.IsNormalAllowed(
+                            itemPlaceData.MountMode,
+                            hit.collider,
+                            hit.normal) &&
+                        IsAllCornersOverSurfaceNormal(hit.normal);
+                }
+                else if (isRight)
+                {
+                    isRight = IsAllCornersOverSurface();
+                }
+
                 TrySetPlacementState(isRight);
             }
             else
@@ -367,11 +395,34 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             SetupInfo(blockedInfo);
         }
 
+        private bool UsesSurfaceNormalPlacement =>
+            itemPlaceData != null &&
+            itemPlaceData.MountMode != LightingMountMode.None;
+
         private void SetGhostPosition(Vector3 position)
         {
             ghostPosition = position;
 
             ghostGameObject.transform.position = ghostPosition;
+        }
+
+        private void SetGhostSurfacePosition(
+            Vector3 position,
+            Vector3 surfaceNormal)
+        {
+            ghostPosition = position;
+            ghostNormal = surfaceNormal.sqrMagnitude > 0.0001f
+                ? surfaceNormal.normalized
+                : Vector3.up;
+            hasGhostNormal = true;
+
+            ghostRotation = LightingPlacementUtility.BuildSurfaceRotation(
+                ghostNormal,
+                surfaceYaw);
+
+            ghostGameObject.transform.SetPositionAndRotation(
+                ghostPosition,
+                ghostRotation);
         }
 
         private bool IsCornerDownRaycastHit(Transform corner, out RaycastHit hit)
@@ -419,6 +470,37 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     }
                 }
                 else
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsAllCornersOverSurfaceNormal(Vector3 surfaceNormal)
+        {
+            Vector3 normal = surfaceNormal.sqrMagnitude > 0.0001f
+                ? surfaceNormal.normalized
+                : Vector3.up;
+            float distance = Mathf.Max(0.01f, DownCheck + UpOffset);
+
+            foreach (Transform corner in ghostCorners)
+            {
+                Vector3 origin = corner.position + normal * UpOffset;
+
+                if (!Physics.Raycast(
+                        origin,
+                        -normal,
+                        out RaycastHit hit,
+                        distance,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore))
+                {
+                    return false;
+                }
+
+                if (hit.collider != cachedCollider)
                 {
                     return false;
                 }
@@ -520,6 +602,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             isPlacementStateApplied = default;
             ghostPosition = default;
             ghostRotation = default;
+            ghostNormal = Vector3.up;
+            hasGhostNormal = default;
+            surfaceYaw = default;
             installBlockReason = default;
             blockedInfo = default;
             blockedInfoUntil = default;
@@ -564,7 +649,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             }
 
             var surface = cachedCollider.GetComponentInParent<ItemSurfaceDataHolder>();
-            if (surface == null)
+            if (surface == null &&
+                (itemPlaceData == null ||
+                 !itemPlaceData.AllowsPlacementWithoutSurface))
             {
                 return;
             }
@@ -572,7 +659,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             // Items which are both a regular item and a free part (e.g. a
             // wearable printer adapter) must update every root-placeable
             // component, not only the first one found.
-            ItemPlacementUtility.PlaceOnSurface(itemGameObject, surface);
+            if (surface != null)
+            {
+                ItemPlacementUtility.PlaceOnSurface(itemGameObject, surface);
+            }
 
             ghostGameObject.SetActive(false);
 
@@ -596,6 +686,24 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         public void ApplyRotateItem(float direction)
         {
+            if (UsesSurfaceNormalPlacement)
+            {
+                surfaceYaw = Mathf.Repeat(
+                    surfaceYaw + direction * RotationPerInput,
+                    360.0f);
+
+                if (hasGhostNormal)
+                {
+                    ghostRotation =
+                        LightingPlacementUtility.BuildSurfaceRotation(
+                            ghostNormal,
+                            surfaceYaw);
+                    ghostGameObject.transform.rotation = ghostRotation;
+                }
+
+                return;
+            }
+
             Quaternion delta = Quaternion.Euler(0f, direction * RotationPerInput, 0f);
             ghostRotation = delta * ghostRotation;
 
