@@ -416,4 +416,11 @@ MonoBehaviour:
   TubeLightCount: 3
   SpotOuterAngle: 140
   SpotInnerAngle: 70
+  CastShadows: 1
+  ShadowStrength: 0.85
+  ShadowBias: 0.03
+  ShadowNormalBias: 0.25
+  ShadowNearPlane: 0.2
+  ShadowResolutionTier: 1
+  ShadowCasterLightCount: 1
   EmissionIntensity: 1.35
