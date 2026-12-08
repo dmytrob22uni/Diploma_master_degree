@@ -80,7 +80,9 @@ namespace Coursework_Master_Degree.Items.Binding
         private MeshRenderer volumeRenderer;
         private Material instanceMaterial;
         private Bounds targetBounds;
+        private Bounds targetLocalBounds;
         private bool hasBounds;
+        private bool hasLocalBounds;
         private bool hasEnclosureContext;
         private bool isEnclosed;
 
@@ -204,6 +206,23 @@ namespace Coursework_Master_Degree.Items.Binding
                 return false;
             }
 
+            if (Shape == BindHighlightShape.Cube)
+            {
+                GetTargetLocalCenterAndSize(
+                    out Vector3 localCenter,
+                    out Vector3 localSize);
+
+                center = BoundsRoot.TransformPoint(localCenter);
+                Vector3 worldScale = BoundsRoot.lossyScale;
+                radius = Mathf.Max(
+                    localSize.x * Mathf.Abs(worldScale.x),
+                    Mathf.Max(
+                        localSize.y * Mathf.Abs(worldScale.y),
+                        localSize.z * Mathf.Abs(worldScale.z))) * 0.5f;
+
+                return radius > 0.0001f;
+            }
+
             GetTargetCenterAndSize(out center, out Vector3 size);
             radius = Mathf.Max(size.x, Mathf.Max(size.y, size.z)) * 0.5f;
 
@@ -223,6 +242,31 @@ namespace Coursework_Master_Degree.Items.Binding
             }
 
             RefreshBounds();
+
+            if (Shape == BindHighlightShape.Cube)
+            {
+                GetTargetLocalCenterAndSize(
+                    out Vector3 localCenter,
+                    out Vector3 localSize);
+
+                Vector3 worldCenter = BoundsRoot.TransformPoint(localCenter);
+                Vector3 worldScale = BoundsRoot.lossyScale;
+                Vector3 worldSize = new Vector3(
+                    localSize.x * Mathf.Abs(worldScale.x),
+                    localSize.y * Mathf.Abs(worldScale.y),
+                    localSize.z * Mathf.Abs(worldScale.z));
+
+                if (worldSize.x <= 0.0001f ||
+                    worldSize.y <= 0.0001f ||
+                    worldSize.z <= 0.0001f)
+                {
+                    return false;
+                }
+
+                bounds = new Bounds(worldCenter, worldSize);
+                return true;
+            }
+
             GetTargetCenterAndSize(out Vector3 center, out Vector3 size);
 
             if (size.x <= 0.0001f ||
@@ -246,16 +290,7 @@ namespace Coursework_Master_Degree.Items.Binding
 
             if (Shape == BindHighlightShape.Cube)
             {
-                if (!TryGetTargetBounds(out Bounds bounds))
-                {
-                    entry = 0.0f;
-                    return false;
-                }
-
-                return BindTargetingUtility.TryGetBoundsEntry(
-                    ray,
-                    bounds,
-                    out entry);
+                return TryGetLocalCubeEntry(ray, out entry);
             }
 
             if (!TryGetTargetSphere(out Vector3 center, out float radius))
@@ -353,6 +388,68 @@ namespace Coursework_Master_Degree.Items.Binding
 
             targetBounds = bounds;
             hasBounds = true;
+
+            RefreshLocalBounds();
+        }
+
+        private void RefreshLocalBounds()
+        {
+            if (BoundsRoot == null)
+            {
+                BoundsRoot = transform;
+            }
+
+            Renderer[] renderers =
+                BoundsRoot.GetComponentsInChildren<Renderer>(true);
+            bool found = false;
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+
+            for (int index = 0; index < renderers.Length; index++)
+            {
+                Renderer renderer = renderers[index];
+
+                if (renderer == null ||
+                    renderer == volumeRenderer ||
+                    !renderer.enabled ||
+                    !renderer.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Bounds rendererBounds = renderer.localBounds;
+                Vector3 min = rendererBounds.min;
+                Vector3 max = rendererBounds.max;
+
+                for (int cornerIndex = 0; cornerIndex < 8; cornerIndex++)
+                {
+                    Vector3 corner = new Vector3(
+                        (cornerIndex & 1) == 0 ? min.x : max.x,
+                        (cornerIndex & 2) == 0 ? min.y : max.y,
+                        (cornerIndex & 4) == 0 ? min.z : max.z);
+                    Vector3 worldCorner =
+                        renderer.transform.TransformPoint(corner);
+                    Vector3 localCorner =
+                        BoundsRoot.InverseTransformPoint(worldCorner);
+
+                    if (!found)
+                    {
+                        bounds = new Bounds(localCorner, Vector3.zero);
+                        found = true;
+                    }
+                    else
+                    {
+                        bounds.Encapsulate(localCorner);
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                bounds = new Bounds(Vector3.zero, Vector3.one * 0.5f);
+            }
+
+            targetLocalBounds = bounds;
+            hasLocalBounds = true;
         }
 
         private void EnsureVolume()
@@ -425,40 +522,121 @@ namespace Coursework_Master_Degree.Items.Binding
             Vector3 boundsSize = targetBounds.size;
             float scale = Mathf.Max(0.1f, SizeMultiplier) *
                 CurrentSizeMultiplier;
+            float diameter = Mathf.Max(
+                MinimumSize,
+                Mathf.Max(
+                    boundsSize.x,
+                    Mathf.Max(boundsSize.y, boundsSize.z)) *
+                (1.0f + Padding) *
+                scale);
 
-            if (Shape == BindHighlightShape.Cube)
-            {
-                size = new Vector3(
-                    Mathf.Max(
-                        MinimumSize,
-                        boundsSize.x * (1.0f + Padding) * scale),
-                    Mathf.Max(
-                        MinimumSize,
-                        boundsSize.y * (1.0f + Padding) * scale),
-                    Mathf.Max(
-                        MinimumSize,
-                        boundsSize.z * (1.0f + Padding) * scale));
-            }
-            else
-            {
-                float diameter = Mathf.Max(
-                    MinimumSize,
-                    Mathf.Max(
-                        boundsSize.x,
-                        Mathf.Max(boundsSize.y, boundsSize.z)) *
-                    (1.0f + Padding) *
-                    scale);
-
-                size = Vector3.one * diameter;
-            }
-
+            size = Vector3.one * diameter;
             center = targetBounds.center;
+        }
+
+        private void GetTargetLocalCenterAndSize(
+            out Vector3 center,
+            out Vector3 size)
+        {
+            if (!hasLocalBounds)
+            {
+                RefreshLocalBounds();
+            }
+
+            Vector3 boundsSize = targetLocalBounds.size;
+            float scale = Mathf.Max(0.1f, SizeMultiplier) *
+                CurrentSizeMultiplier;
+
+            size = new Vector3(
+                Mathf.Max(
+                    MinimumSize,
+                    boundsSize.x * (1.0f + Padding) * scale),
+                Mathf.Max(
+                    MinimumSize,
+                    boundsSize.y * (1.0f + Padding) * scale),
+                Mathf.Max(
+                    MinimumSize,
+                    boundsSize.z * (1.0f + Padding) * scale));
+
+            // Keep the wall-side face fixed: expand only along local +Y.
+            center = new Vector3(
+                targetLocalBounds.center.x,
+                targetLocalBounds.min.y + size.y * 0.5f,
+                targetLocalBounds.center.z);
+        }
+
+        private bool TryGetLocalCubeEntry(Ray worldRay, out float entry)
+        {
+            entry = 0.0f;
+
+            if (!hasLocalBounds)
+            {
+                RefreshLocalBounds();
+            }
+
+            GetTargetLocalCenterAndSize(
+                out Vector3 localCenter,
+                out Vector3 localSize);
+
+            if (localSize.x <= 0.0001f ||
+                localSize.y <= 0.0001f ||
+                localSize.z <= 0.0001f)
+            {
+                return false;
+            }
+
+            Vector3 localOrigin =
+                BoundsRoot.InverseTransformPoint(worldRay.origin);
+            Vector3 localDirection =
+                BoundsRoot.InverseTransformVector(worldRay.direction);
+
+            if (localDirection.sqrMagnitude <= 0.000001f)
+            {
+                return false;
+            }
+
+            Ray localRay = new Ray(
+                localOrigin,
+                localDirection.normalized);
+            Bounds localBounds = new Bounds(localCenter, localSize);
+
+            if (!localBounds.IntersectRay(localRay, out float localEntry))
+            {
+                return false;
+            }
+
+            Vector3 localPoint =
+                localRay.origin + localRay.direction * localEntry;
+            Vector3 worldPoint =
+                BoundsRoot.TransformPoint(localPoint);
+            entry = Vector3.Dot(
+                worldPoint - worldRay.origin,
+                worldRay.direction.normalized);
+
+            return entry >= 0.0f;
         }
 
         private void FollowTarget()
         {
             if (volumeObject == null)
             {
+                return;
+            }
+
+            if (Shape == BindHighlightShape.Cube)
+            {
+                GetTargetLocalCenterAndSize(
+                    out Vector3 localCenter,
+                    out Vector3 localSize);
+
+                volumeObject.transform.position =
+                    BoundsRoot.TransformPoint(localCenter);
+                volumeObject.transform.rotation = BoundsRoot.rotation;
+                Vector3 worldScale = BoundsRoot.lossyScale;
+                volumeObject.transform.localScale = new Vector3(
+                    Mathf.Max(0.01f, localSize.x * Mathf.Abs(worldScale.x)),
+                    Mathf.Max(0.01f, localSize.y * Mathf.Abs(worldScale.y)),
+                    Mathf.Max(0.01f, localSize.z * Mathf.Abs(worldScale.z)));
                 return;
             }
 
