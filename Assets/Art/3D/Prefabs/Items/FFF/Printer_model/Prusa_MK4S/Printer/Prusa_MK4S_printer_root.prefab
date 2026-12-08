@@ -2219,6 +2219,7 @@ MonoBehaviour:
   BoundsRoot: {fileID: 7689618605535600892}
   Padding: 0.08
   MinimumSize: 0
+  SizeMultiplier: 1
   Shape: 0
   EnclosureRadiusMultiplier: 1.5
   HighlightMaterial: {fileID: 0}

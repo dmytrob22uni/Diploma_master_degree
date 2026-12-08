@@ -12,6 +12,8 @@ namespace Coursework_Master_Degree.Items.Power
     /// </summary>
     public class SwitchBindTargeting : MonoBehaviour
     {
+        private const float LampVolumeScale = 2.25f;
+
         [Header("Targeting")]
         public Camera PlayerCamera;
 
@@ -209,9 +211,14 @@ namespace Coursework_Master_Degree.Items.Power
 
             if (lamp.TryGetComponent(out BindHighlight highlight))
             {
-                if (create && highlight.Shape != BindHighlightShape.Cube)
+                if (create)
                 {
-                    highlight.SetShape(BindHighlightShape.Cube);
+                    if (highlight.Shape != BindHighlightShape.Cube)
+                    {
+                        highlight.SetShape(BindHighlightShape.Cube);
+                    }
+
+                    ConfigureLampHighlight(highlight);
                 }
 
                 return highlight;
@@ -224,11 +231,17 @@ namespace Coursework_Master_Degree.Items.Power
 
             highlight = lamp.gameObject.AddComponent<BindHighlight>();
             highlight.SetShape(BindHighlightShape.Cube);
-            highlight.MinimumSize = 0.24f;
-            highlight.Padding = 0.12f;
-            highlight.HoverOpacity = 0.22f;
+            ConfigureLampHighlight(highlight);
 
             return highlight;
+        }
+
+        private static void ConfigureLampHighlight(BindHighlight highlight)
+        {
+            highlight.Padding = 0.0f;
+            highlight.MinimumSize = 0.0f;
+            highlight.SizeMultiplier = LampVolumeScale;
+            highlight.HoverOpacity = 0.22f;
         }
 
         private void CacheLamps()

@@ -38,6 +38,10 @@ namespace Coursework_Master_Degree.Items.Binding
         [Min(0.0f)]
         public float MinimumSize = 0.0f;
 
+        [Tooltip("Overall size multiplier applied after padding.")]
+        [Min(0.1f)]
+        public float SizeMultiplier = 1.0f;
+
         [Tooltip("Shape used for the visible bind volume.")]
         public BindHighlightShape Shape = BindHighlightShape.Sphere;
 
@@ -186,9 +190,9 @@ namespace Coursework_Master_Degree.Items.Binding
         }
 
         /// <summary>
-        /// Returns the center and world radius of the targeting volume.
-        /// Cubes use half their largest side so the same shape switch can feed
-        /// both the sphere and box targeting helpers.
+        /// Returns the center and world size of the targeting volume. Both
+        /// flow types ultimately use this data, regardless of whether they
+        /// intersect against a sphere or a box.
         /// </summary>
         public bool TryGetTargetSphere(out Vector3 center, out float radius)
         {
@@ -200,8 +204,8 @@ namespace Coursework_Master_Degree.Items.Binding
                 return false;
             }
 
-            GetTargetCenterAndSize(out center, out float size);
-            radius = size * 0.5f;
+            GetTargetCenterAndSize(out center, out Vector3 size);
+            radius = Mathf.Max(size.x, Mathf.Max(size.y, size.z)) * 0.5f;
 
             return radius > 0.0001f;
         }
@@ -219,14 +223,16 @@ namespace Coursework_Master_Degree.Items.Binding
             }
 
             RefreshBounds();
-            GetTargetCenterAndSize(out Vector3 center, out float size);
+            GetTargetCenterAndSize(out Vector3 center, out Vector3 size);
 
-            if (size <= 0.0001f)
+            if (size.x <= 0.0001f ||
+                size.y <= 0.0001f ||
+                size.z <= 0.0001f)
             {
                 return false;
             }
 
-            bounds = new Bounds(center, Vector3.one * size);
+            bounds = new Bounds(center, size);
             return true;
         }
 
@@ -409,7 +415,7 @@ namespace Coursework_Master_Degree.Items.Binding
 
         private void GetTargetCenterAndSize(
             out Vector3 center,
-            out float size)
+            out Vector3 size)
         {
             if (!hasBounds)
             {
@@ -417,11 +423,35 @@ namespace Coursework_Master_Degree.Items.Binding
             }
 
             Vector3 boundsSize = targetBounds.size;
-            size = Mathf.Max(
-                Mathf.Max(boundsSize.x, Mathf.Max(boundsSize.y, boundsSize.z)) *
-                (1.0f + Padding) *
-                CurrentSizeMultiplier,
-                MinimumSize);
+            float scale = Mathf.Max(0.1f, SizeMultiplier) *
+                CurrentSizeMultiplier;
+
+            if (Shape == BindHighlightShape.Cube)
+            {
+                size = new Vector3(
+                    Mathf.Max(
+                        MinimumSize,
+                        boundsSize.x * (1.0f + Padding) * scale),
+                    Mathf.Max(
+                        MinimumSize,
+                        boundsSize.y * (1.0f + Padding) * scale),
+                    Mathf.Max(
+                        MinimumSize,
+                        boundsSize.z * (1.0f + Padding) * scale));
+            }
+            else
+            {
+                float diameter = Mathf.Max(
+                    MinimumSize,
+                    Mathf.Max(
+                        boundsSize.x,
+                        Mathf.Max(boundsSize.y, boundsSize.z)) *
+                    (1.0f + Padding) *
+                    scale);
+
+                size = Vector3.one * diameter;
+            }
+
             center = targetBounds.center;
         }
 
@@ -432,12 +462,14 @@ namespace Coursework_Master_Degree.Items.Binding
                 return;
             }
 
-            GetTargetCenterAndSize(out Vector3 center, out float size);
-            float scale = Mathf.Max(0.01f, size);
+            GetTargetCenterAndSize(out Vector3 center, out Vector3 size);
 
             volumeObject.transform.position = center;
             volumeObject.transform.rotation = Quaternion.identity;
-            volumeObject.transform.localScale = Vector3.one * scale;
+            volumeObject.transform.localScale = new Vector3(
+                Mathf.Max(0.01f, size.x),
+                Mathf.Max(0.01f, size.y),
+                Mathf.Max(0.01f, size.z));
         }
 
         private bool IsEnclosed()
