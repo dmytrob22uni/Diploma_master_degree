@@ -411,7 +411,7 @@ MonoBehaviour:
   CreateLightIfMissing: 1
   EmitRenderer: {fileID: 8326626860210358183}
   LightColor: {r: 1, g: 0.94, b: 0.82, a: 1}
-  LightIntensity: 1.5
-  LightRange: 6
+  LightIntensity: 3
+  LightRange: 8
   TubeLightCount: 3
-  EmissionIntensity: 3
+  EmissionIntensity: 1.35
