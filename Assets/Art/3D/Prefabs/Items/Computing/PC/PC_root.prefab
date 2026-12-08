@@ -1020,6 +1020,10 @@ MonoBehaviour:
     m_Bits: 4294967291
   CollisionRadius: 0.012
   CollisionIterations: 2
+  SupportMask:
+    serializedVersion: 2
+    m_Bits: 20480
+  SupportNormalThreshold: 0.35
 --- !u!1 &5307755433979395170
 GameObject:
   m_ObjectHideFlags: 0
