@@ -9172,6 +9172,7 @@ MonoBehaviour:
   HoverNameText: {fileID: 1914703182}
   ReasonText: {fileID: 2104118716}
   BindRoot: {fileID: 200609449}
+  BindText: {fileID: 579648906}
   ReasonDuration: 2
 --- !u!1 &924220760
 GameObject:
@@ -9564,6 +9565,7 @@ GameObject:
   - component: {fileID: 7070010569337105015}
   - component: {fileID: 986441401}
   - component: {fileID: 986441403}
+  - component: {fileID: 986441404}
   m_Layer: 0
   m_Name: states
   m_TagString: Untagged
@@ -23153,4 +23155,22 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Controller.SwitchConnectController
   PlayerController: {fileID: 1607558524}
-  BindTargeting: {fileID: 0}
+  BindTargeting: {fileID: 986441404}
+--- !u!114 &986441404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 986441399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 246c2463a6274cb8ab49465ffbad59d7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.SwitchBindTargeting
+  PlayerCamera: {fileID: 5731990419938952007}
+  MaxDistance: 4
+  RaycastMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  hoveredLamp: {fileID: 0}
