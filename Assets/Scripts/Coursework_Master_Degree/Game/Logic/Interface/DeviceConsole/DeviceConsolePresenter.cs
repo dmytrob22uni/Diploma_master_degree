@@ -14,7 +14,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
     /// bind layout. The consoles live on the device screens, so they stay
     /// readable while the player walks away; only the focused device accepts
     /// pointer input. The bind prompt itself is the authored
-    /// device_bind_canvas, driven by DeviceBindPanel.
+    /// device_bind_canvas, driven by BindPanel.
     /// </summary>
     public class DeviceConsolePresenter : MonoBehaviour
     {

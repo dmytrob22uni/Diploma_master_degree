@@ -9165,9 +9165,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 917495249}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b7f9f68c06d4c72bf6b9153d79dfefe, type: 3}
+  m_Script: {fileID: 11500000, guid: 796ff44a25324e5bb040470dfe7fffcd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Interface.DeviceBind.DeviceBindPanel
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Logic.Interface.Bind.BindPanel
   TitleText: {fileID: 1960462767}
   HoverNameText: {fileID: 1914703182}
   ReasonText: {fileID: 2104118716}
@@ -9563,6 +9563,7 @@ GameObject:
   - component: {fileID: 986441400}
   - component: {fileID: 7070010569337105015}
   - component: {fileID: 986441401}
+  - component: {fileID: 986441403}
   m_Layer: 0
   m_Name: states
   m_TagString: Untagged
@@ -9618,6 +9619,7 @@ MonoBehaviour:
   ItemController: {fileID: 1440078785}
   InterfaceController: {fileID: 639401773}
   DeviceController: {fileID: 7070010569337105015}
+  SwitchConnectController: {fileID: 986441403}
   ItemInstancer: {fileID: 431100735}
   PartsIntegrityStateSetup: {fileID: 2070795385}
   PartsInstallStateSetup: {fileID: 2070795388}
@@ -23138,3 +23140,17 @@ SceneRoots:
   - {fileID: 1062944030}
   - {fileID: 986441400}
   - {fileID: 902000002}
+--- !u!114 &986441403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 986441399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178f231dbb8a4228ad9fb75723c643b6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Controller.SwitchConnectController
+  PlayerController: {fileID: 1607558524}
+  BindTargeting: {fileID: 0}
