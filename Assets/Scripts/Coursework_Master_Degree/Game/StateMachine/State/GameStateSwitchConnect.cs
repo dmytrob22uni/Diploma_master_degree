@@ -38,18 +38,23 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             manager.InputReader.EnableSwitchConnectStateInput();
             manager.InputReader.OnQuitEvent += HandleCancel;
 
+            if (manager.InterfaceController != null)
+            {
+                manager.InterfaceController.SetSwitchConnectState(true);
+            }
+
             if (manager.DeviceController == null)
             {
                 Debug.LogError(
                     "[GameStateSwitchConnect] DeviceController is not wired " +
                     "in the scene.");
-                ReturnToSource();
+                ReturnToFreeWalk();
                 return;
             }
 
             if (WallSwitch == null)
             {
-                ReturnToSource();
+                ReturnToFreeWalk();
                 return;
             }
 
@@ -72,18 +77,35 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
                 manager.DeviceController.ExitSwitchConnectMode();
             }
 
+            if (manager.InterfaceController != null)
+            {
+                manager.InterfaceController.SetSwitchConnectState(false);
+            }
+
             manager.InputReader.DisableAllInput();
             HideCursor();
         }
 
         private void HandleCancel()
         {
-            ReturnToSource();
+            ReturnToFreeWalk();
         }
 
         private void HandleSwitchConnectCompleted()
         {
             ReturnToSource();
+        }
+
+        private void ReturnToFreeWalk()
+        {
+            if (isTransitioning)
+            {
+                return;
+            }
+
+            isTransitioning = true;
+
+            GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
         }
 
         private void ReturnToSource()
