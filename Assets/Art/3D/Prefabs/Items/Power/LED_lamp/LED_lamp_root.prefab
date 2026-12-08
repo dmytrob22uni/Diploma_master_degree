@@ -411,8 +411,8 @@ MonoBehaviour:
   CreateLightIfMissing: 1
   EmitRenderer: {fileID: 8326626860210358183}
   LightColor: {r: 1, g: 0.94, b: 0.82, a: 1}
-  LightIntensity: 3
-  LightRange: 8
+  LightIntensity: 9
+  LightRange: 16
   TubeLightCount: 3
   SpotOuterAngle: 140
   SpotInnerAngle: 70
