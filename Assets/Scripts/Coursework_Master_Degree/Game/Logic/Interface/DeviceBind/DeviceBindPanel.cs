@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.Power;
 
 namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
 {
@@ -19,6 +20,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
 
         [Header("Action hint")]
         public GameObject BindRoot;
+        public TextMeshProUGUI BindText;
 
         [Header("Behaviour")]
         [Tooltip("How long a failed connection reason stays on screen")]
@@ -27,11 +29,22 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
 
         private Printer target;
         private DeviceBindMode mode;
+        private string switchTargetName;
         private float reasonHideTime;
+
+        private void Awake()
+        {
+            if (BindText == null && BindRoot != null)
+            {
+                BindText = BindRoot.GetComponentInChildren<TextMeshProUGUI>(
+                    true);
+            }
+        }
 
         public void Show(DeviceBindMode bindMode)
         {
             mode = bindMode;
+            switchTargetName = null;
             gameObject.SetActive(true);
 
             if (TitleText != null)
@@ -41,6 +54,28 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
                     : "Printer unbinding";
             }
 
+            SetActionText(mode == DeviceBindMode.Bind ? "Bind" : "Unbind");
+            target = null;
+            ClearReason();
+            HideName();
+            HideAction();
+        }
+
+        public void ShowSwitch(SwitchConnectMode connectMode)
+        {
+            switchTargetName = null;
+            gameObject.SetActive(true);
+
+            if (TitleText != null)
+            {
+                TitleText.text = connectMode == SwitchConnectMode.Connect
+                    ? "Switch connection"
+                    : "Switch disconnection";
+            }
+
+            SetActionText(connectMode == SwitchConnectMode.Connect
+                ? "Connect"
+                : "Disconnect");
             target = null;
             ClearReason();
             HideName();
@@ -50,6 +85,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
         public void Hide()
         {
             target = null;
+            switchTargetName = null;
             ClearReason();
             HideName();
             HideAction();
@@ -82,6 +118,37 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
             if (BindRoot != null)
             {
                 // The key hint keeps its authored text in both modes.
+                BindRoot.SetActive(true);
+            }
+        }
+
+        public void SetSwitchTarget(LightFixture lamp)
+        {
+            string lampName = lamp != null ? lamp.DisplayName : null;
+
+            if (lampName == switchTargetName)
+            {
+                return;
+            }
+
+            switchTargetName = lampName;
+            ClearReason();
+
+            if (string.IsNullOrEmpty(lampName))
+            {
+                HideName();
+                HideAction();
+                return;
+            }
+
+            if (HoverNameText != null)
+            {
+                HoverNameText.text = lampName;
+                HoverNameText.gameObject.SetActive(true);
+            }
+
+            if (BindRoot != null)
+            {
                 BindRoot.SetActive(true);
             }
         }
@@ -122,6 +189,14 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceBind
             if (BindRoot != null)
             {
                 BindRoot.SetActive(false);
+            }
+        }
+
+        private void SetActionText(string value)
+        {
+            if (BindText != null)
+            {
+                BindText.text = value;
             }
         }
 

@@ -1,18 +1,105 @@
 using UnityEngine;
 using Coursework_Master_Degree.Game.StateMachine;
+using Coursework_Master_Degree.Items.Power;
 
 namespace Coursework_Master_Degree.Game.StateMachine.State
 {
+    public enum SwitchConnectMode
+    {
+        Connect,
+        Disconnect
+    }
+
     public class GameStateSwitchConnect : GameState
     {
+        public WallSwitch WallSwitch { get; }
+        public SwitchConnectMode Mode { get; }
+        public GameState ReturnState { get; }
+
+        private bool isTransitioning;
+
+        public GameStateSwitchConnect(
+            WallSwitch wallSwitch,
+            SwitchConnectMode mode,
+            GameState returnState)
+        {
+            WallSwitch = wallSwitch;
+            Mode = mode;
+            ReturnState = returnState;
+        }
+
         public override void OnEnter()
         {
-            GameStateManager.Instance.InputReader.EnableSwitchConnectStateInput();
+            // Lamp targeting is aimed with the center of the screen, so the
+            // cursor stays hidden exactly like free walk and device bind.
+            HideCursor();
+
+            GameStateManager manager = GameStateManager.Instance;
+            manager.InputReader.EnableSwitchConnectStateInput();
+            manager.InputReader.OnQuitEvent += HandleCancel;
+
+            if (manager.DeviceController == null)
+            {
+                Debug.LogError(
+                    "[GameStateSwitchConnect] DeviceController is not wired " +
+                    "in the scene.");
+                ReturnToSource();
+                return;
+            }
+
+            if (WallSwitch == null)
+            {
+                ReturnToSource();
+                return;
+            }
+
+            manager.DeviceController.SwitchConnectCompleted +=
+                HandleSwitchConnectCompleted;
+            manager.DeviceController.EnterSwitchConnectMode(WallSwitch, Mode);
         }
 
         public override void OnExit()
         {
-            GameStateManager.Instance.InputReader.DisableAllInput();
+            isTransitioning = true;
+
+            GameStateManager manager = GameStateManager.Instance;
+            manager.InputReader.OnQuitEvent -= HandleCancel;
+
+            if (manager.DeviceController != null)
+            {
+                manager.DeviceController.SwitchConnectCompleted -=
+                    HandleSwitchConnectCompleted;
+                manager.DeviceController.ExitSwitchConnectMode();
+            }
+
+            manager.InputReader.DisableAllInput();
+            HideCursor();
+        }
+
+        private void HandleCancel()
+        {
+            ReturnToSource();
+        }
+
+        private void HandleSwitchConnectCompleted()
+        {
+            ReturnToSource();
+        }
+
+        private void ReturnToSource()
+        {
+            if (isTransitioning)
+            {
+                return;
+            }
+
+            isTransitioning = true;
+
+            GameState target = WallSwitch != null && ReturnState != null
+                ? ReturnState
+                : new GameStateFreeWalk();
+
+            GameStateManager.Instance.ChangeState(target);
         }
     }
 }

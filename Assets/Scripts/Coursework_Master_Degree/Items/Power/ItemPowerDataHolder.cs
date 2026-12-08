@@ -83,6 +83,8 @@ namespace Coursework_Master_Degree.Items.Power
             {
                 IsPowered = false;
             }
+
+            LightingItemFactory.Ensure(gameObject);
         }
 
         public bool IsAutoPowerDeliveringItem()

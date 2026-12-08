@@ -7,6 +7,7 @@ using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Items.Computing;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.FFF.Jobs;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint;
 
 namespace Coursework_Master_Degree.Game.Controller
@@ -25,11 +26,20 @@ namespace Coursework_Master_Degree.Game.Controller
         public DeviceConsolePresenter Console;
         public PrinterBindTargeting BindTargeting;
 
+        [Header("Switch Connections")]
+        public SwitchBindTargeting SwitchBindTargeting;
+
         /// <summary>
         /// Raised when a bind or unbind selection finishes so the active
         /// GameStateDeviceBind can return to the console.
         /// </summary>
         public event Action BindModeCompleted;
+
+        /// <summary>
+        /// Raised when a switch connect or disconnect finishes so the active
+        /// GameStateSwitchConnect can return to its previous state.
+        /// </summary>
+        public event Action SwitchConnectCompleted;
 
         private Device consoleDevice;
         private Device bindDevice;
@@ -39,11 +49,25 @@ namespace Coursework_Master_Degree.Game.Controller
         private bool bindModeActive;
         private bool quitSubscribed;
 
+        private WallSwitch switchSource;
+        private SwitchConnectMode switchConnectMode;
+        private bool switchModeActive;
+
         private void Awake()
         {
             if (PlayerController == null && GameStateManager.Instance != null)
             {
                 PlayerController = GameStateManager.Instance.PlayerController;
+            }
+
+            if (SwitchBindTargeting == null)
+            {
+                SwitchBindTargeting = GetComponent<SwitchBindTargeting>();
+            }
+
+            if (SwitchBindTargeting == null)
+            {
+                SwitchBindTargeting = gameObject.AddComponent<SwitchBindTargeting>();
             }
         }
 
@@ -54,6 +78,11 @@ namespace Coursework_Master_Degree.Game.Controller
                 ExitBindMode();
             }
 
+            if (switchModeActive)
+            {
+                ExitSwitchConnectMode();
+            }
+
             if (consoleOpen)
             {
                 CloseConsole();
@@ -62,6 +91,24 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private void Update()
         {
+            if (switchModeActive)
+            {
+                if (switchSource == null)
+                {
+                    CompleteSwitchConnectMode();
+                    return;
+                }
+
+                DeviceBindPanel switchPanel = GetBindPanel();
+
+                if (switchPanel != null)
+                {
+                    switchPanel.SetSwitchTarget(SwitchBindTargeting != null
+                        ? SwitchBindTargeting.HoveredLamp
+                        : null);
+                }
+            }
+
             if (bindModeActive)
             {
                 DeviceBindPanel panel = GetBindPanel();
@@ -207,6 +254,11 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
+            if (switchModeActive)
+            {
+                ExitSwitchConnectMode();
+            }
+
             if (bindModeActive)
             {
                 ExitBindMode();
@@ -290,6 +342,108 @@ namespace Coursework_Master_Degree.Game.Controller
             }
 
             bindDevice = null;
+            SetInterfaceBind(false);
+
+            if (PlayerController != null)
+            {
+                PlayerController.SetDeviceBindState(false);
+            }
+        }
+
+        // === Switch connect mode =====================================================================================
+
+        public void EnterSwitchConnectMode(
+            WallSwitch wallSwitch,
+            SwitchConnectMode mode)
+        {
+            if (wallSwitch == null)
+            {
+                SwitchConnectCompleted?.Invoke();
+                return;
+            }
+
+            if (bindModeActive)
+            {
+                ExitBindMode();
+            }
+
+            if (switchModeActive)
+            {
+                ExitSwitchConnectMode();
+            }
+
+            switchSource = wallSwitch;
+            switchConnectMode = mode;
+            switchModeActive = true;
+
+            if (PlayerController != null)
+            {
+                PlayerController.SetDeviceBindState(true);
+            }
+
+            GameStateManager manager = GameStateManager.Instance;
+
+            if (manager != null)
+            {
+                if (mode == SwitchConnectMode.Connect)
+                {
+                    manager.InputReader.OnConnectSwitchEvent +=
+                        HandleSwitchSelection;
+                }
+                else
+                {
+                    manager.InputReader.OnDisconnectSwitchEvent +=
+                        HandleSwitchSelection;
+                }
+            }
+
+            if (SwitchBindTargeting != null)
+            {
+                SwitchBindTargeting.Begin(wallSwitch, mode);
+            }
+
+            SetInterfaceBind(true);
+
+            DeviceBindPanel panel = GetBindPanel();
+
+            if (panel != null)
+            {
+                panel.ShowSwitch(mode);
+            }
+        }
+
+        public void ExitSwitchConnectMode()
+        {
+            if (!switchModeActive)
+            {
+                return;
+            }
+
+            switchModeActive = false;
+
+            GameStateManager manager = GameStateManager.Instance;
+
+            if (manager != null)
+            {
+                manager.InputReader.OnConnectSwitchEvent -=
+                    HandleSwitchSelection;
+                manager.InputReader.OnDisconnectSwitchEvent -=
+                    HandleSwitchSelection;
+            }
+
+            if (SwitchBindTargeting != null)
+            {
+                SwitchBindTargeting.End();
+            }
+
+            DeviceBindPanel panel = GetBindPanel();
+
+            if (panel != null)
+            {
+                panel.Hide();
+            }
+
+            switchSource = null;
             SetInterfaceBind(false);
 
             if (PlayerController != null)
@@ -423,6 +577,51 @@ namespace Coursework_Master_Degree.Game.Controller
             RequestBindMode(DeviceBindMode.Unbind);
         }
 
+        private void HandleSwitchSelection()
+        {
+            if (!switchModeActive || switchSource == null)
+            {
+                return;
+            }
+
+            LightFixture target = SwitchBindTargeting != null
+                ? SwitchBindTargeting.HoveredLamp
+                : null;
+
+            // Aiming at empty space is silent; only wrong targets explain
+            // themselves.
+            if (target == null)
+            {
+                return;
+            }
+
+            if (switchConnectMode == SwitchConnectMode.Connect)
+            {
+                if (!switchSource.TryConnectLamp(target, out string error))
+                {
+                    ShowSwitchBindError(error);
+                    return;
+                }
+            }
+            else
+            {
+                if (target.BoundSwitch != switchSource)
+                {
+                    ShowSwitchBindError("Not connected to this switch.");
+                    return;
+                }
+
+                if (!switchSource.TryDisconnectLamp(target))
+                {
+                    ShowSwitchBindError(
+                        "This lamp could not be disconnected.");
+                    return;
+                }
+            }
+
+            CompleteSwitchConnectMode();
+        }
+
         private void HandleBindSelection()
         {
             if (!bindModeActive || bindDevice == null)
@@ -493,7 +692,23 @@ namespace Coursework_Master_Degree.Game.Controller
             BindModeCompleted?.Invoke();
         }
 
+        private void CompleteSwitchConnectMode()
+        {
+            ExitSwitchConnectMode();
+            SwitchConnectCompleted?.Invoke();
+        }
+
         private void ShowBindError(string message)
+        {
+            DeviceBindPanel panel = GetBindPanel();
+
+            if (panel != null)
+            {
+                panel.ShowReason(message);
+            }
+        }
+
+        private void ShowSwitchBindError(string message)
         {
             DeviceBindPanel panel = GetBindPanel();
 
