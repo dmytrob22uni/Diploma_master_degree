@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 using Coursework_Master_Degree.Items.Computing;
+using Coursework_Master_Degree.Items.Binding;
 using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
@@ -69,7 +70,7 @@ namespace Coursework_Master_Degree.Items.FFF
         public PrinterEnvironment Environment;
 
         [Header("Binding visuals")]
-        public PrinterBindHighlight BindHighlight;
+        public BindHighlight BindHighlight;
 
         [Header("Print visuals")]
         public PrintedObjectPresenter PrintedObject;
@@ -3042,7 +3043,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
             if (BindHighlight == null)
             {
-                BindHighlight = GetComponent<PrinterBindHighlight>();
+                BindHighlight = GetComponent<BindHighlight>();
             }
 
             if (PrintedObject == null)

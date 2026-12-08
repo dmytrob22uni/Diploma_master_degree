@@ -1,12 +1,13 @@
 using UnityEngine;
 using Coursework_Master_Degree.Game.StateMachine.State;
+using Coursework_Master_Degree.Items.Binding;
 
 namespace Coursework_Master_Degree.Items.Power
 {
     /// <summary>
     /// Center-screen targeting used while the player connects or disconnects
     /// lamps on a wall switch. Hover is resolved against cubical highlight
-    /// bounds, and a short line-of-sight check keeps walls and other objects
+    /// volumes, and a short line-of-sight check keeps walls and other objects
     /// from blocking the selection.
     /// </summary>
     public class SwitchBindTargeting : MonoBehaviour
@@ -62,8 +63,7 @@ namespace Coursework_Master_Degree.Items.Power
 
             if (hoveredLamp != null)
             {
-                SwitchBindHighlight highlight =
-                    GetHighlight(hoveredLamp, false);
+                BindHighlight highlight = GetHighlight(hoveredLamp, false);
 
                 if (highlight != null)
                 {
@@ -82,7 +82,7 @@ namespace Coursework_Master_Degree.Items.Power
                     continue;
                 }
 
-                SwitchBindHighlight highlight = GetHighlight(lamp, false);
+                BindHighlight highlight = GetHighlight(lamp, false);
 
                 if (highlight != null)
                 {
@@ -110,9 +110,7 @@ namespace Coursework_Master_Degree.Items.Power
 
             if (hoveredLamp != null)
             {
-                SwitchBindHighlight previous = GetHighlight(
-                    hoveredLamp,
-                    false);
+                BindHighlight previous = GetHighlight(hoveredLamp, false);
 
                 if (previous != null)
                 {
@@ -124,9 +122,7 @@ namespace Coursework_Master_Degree.Items.Power
 
             if (hoveredLamp != null)
             {
-                SwitchBindHighlight current = GetHighlight(
-                    hoveredLamp,
-                    false);
+                BindHighlight current = GetHighlight(hoveredLamp, false);
 
                 if (current != null)
                 {
@@ -137,10 +133,7 @@ namespace Coursework_Master_Degree.Items.Power
 
         private LightFixture FindLampUnderCrosshair()
         {
-            Ray ray = PlayerCamera.ViewportPointToRay(
-                new Vector3(0.5f, 0.5f, 0.0f));
-
-            Vector3 direction = ray.direction.normalized;
+            Ray ray = BindTargetingUtility.GetCenterScreenRay(PlayerCamera);
             LightFixture best = null;
             float bestDistance = MaxDistance;
 
@@ -154,15 +147,10 @@ namespace Coursework_Master_Degree.Items.Power
                     continue;
                 }
 
-                SwitchBindHighlight highlight = GetHighlight(lamp, false);
+                BindHighlight highlight = GetHighlight(lamp, false);
 
                 if (highlight == null ||
-                    !highlight.TryGetTargetBounds(out Bounds bounds))
-                {
-                    continue;
-                }
-
-                if (!bounds.IntersectRay(ray, out float entry) ||
+                    !highlight.TryGetTargetEntry(ray, out float entry) ||
                     entry > bestDistance)
                 {
                     continue;
@@ -182,32 +170,12 @@ namespace Coursework_Master_Degree.Items.Power
 
         private bool IsOccluded(Ray ray, float distance, LightFixture target)
         {
-            if (distance <= 0.001f)
-            {
-                return false;
-            }
-
-            int hitCount = Physics.RaycastNonAlloc(
+            return BindTargetingUtility.IsOccluded(
                 ray,
-                occlusionHits,
                 distance,
                 RaycastMask,
-                QueryTriggerInteraction.Ignore);
-
-            for (int index = 0; index < hitCount; index++)
-            {
-                Collider hitCollider = occlusionHits[index].collider;
-
-                if (hitCollider == null ||
-                    IsOwnedCollider(hitCollider, target))
-                {
-                    continue;
-                }
-
-                return true;
-            }
-
-            return false;
+                occlusionHits,
+                collider => IsOwnedCollider(collider, target));
         }
 
         private bool IsOwnedCollider(Collider collider, LightFixture target)
@@ -224,13 +192,13 @@ namespace Coursework_Master_Degree.Items.Power
 
         private bool IsHighlighted(LightFixture lamp)
         {
-            SwitchBindHighlight highlight = GetHighlight(lamp, false);
+            BindHighlight highlight = GetHighlight(lamp, false);
 
             return highlight != null &&
-                highlight.State != LightFixtureBindHighlightState.Hidden;
+                highlight.State != BindHighlightState.Hidden;
         }
 
-        private static SwitchBindHighlight GetHighlight(
+        private static BindHighlight GetHighlight(
             LightFixture lamp,
             bool create)
         {
@@ -239,14 +207,28 @@ namespace Coursework_Master_Degree.Items.Power
                 return null;
             }
 
-            if (lamp.TryGetComponent(out SwitchBindHighlight highlight))
+            if (lamp.TryGetComponent(out BindHighlight highlight))
             {
+                if (create && highlight.Shape != BindHighlightShape.Cube)
+                {
+                    highlight.SetShape(BindHighlightShape.Cube);
+                }
+
                 return highlight;
             }
 
-            return create
-                ? lamp.gameObject.AddComponent<SwitchBindHighlight>()
-                : null;
+            if (!create)
+            {
+                return null;
+            }
+
+            highlight = lamp.gameObject.AddComponent<BindHighlight>();
+            highlight.SetShape(BindHighlightShape.Cube);
+            highlight.MinimumSize = 0.24f;
+            highlight.Padding = 0.12f;
+            highlight.HoverOpacity = 0.22f;
+
+            return highlight;
         }
 
         private void CacheLamps()
@@ -266,7 +248,7 @@ namespace Coursework_Master_Degree.Items.Power
                     continue;
                 }
 
-                SwitchBindHighlight highlight = GetHighlight(lamp, true);
+                BindHighlight highlight = GetHighlight(lamp, true);
 
                 if (highlight == null)
                 {
@@ -278,7 +260,7 @@ namespace Coursework_Master_Degree.Items.Power
                     if (lamp.BoundSwitch == sourceSwitch)
                     {
                         highlight.Show(
-                            LightFixtureBindHighlightState.SelectedForUnbind);
+                            BindHighlightState.SelectedForUnbind);
                     }
                     else
                     {
@@ -290,18 +272,15 @@ namespace Coursework_Master_Degree.Items.Power
 
                 if (lamp.BoundSwitch == null)
                 {
-                    highlight.Show(
-                        LightFixtureBindHighlightState.Bindable);
+                    highlight.Show(BindHighlightState.Bindable);
                 }
                 else if (lamp.BoundSwitch == sourceSwitch)
                 {
-                    highlight.Show(
-                        LightFixtureBindHighlightState.BoundToThisSwitch);
+                    highlight.Show(BindHighlightState.BoundToThisSource);
                 }
                 else
                 {
-                    highlight.Show(
-                        LightFixtureBindHighlightState.BoundToOtherSwitch);
+                    highlight.Show(BindHighlightState.BoundToOtherSource);
                 }
             }
         }

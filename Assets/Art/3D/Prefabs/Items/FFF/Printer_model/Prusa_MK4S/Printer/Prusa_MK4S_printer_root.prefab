@@ -2213,18 +2213,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 2321595096870056498}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd8c50113817bef02bc1c994795c7c18, type: 3}
+  m_Script: {fileID: 11500000, guid: eafe8b147de5447ea4c13e9eeba9792b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.FFF.PrinterBindHighlight
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Binding.BindHighlight
   BoundsRoot: {fileID: 7689618605535600892}
   Padding: 0.08
+  MinimumSize: 0
+  Shape: 0
   EnclosureRadiusMultiplier: 1.5
-  SphereMaterial: {fileID: 0}
+  HighlightMaterial: {fileID: 0}
   Opacity: 0.1
   HoverOpacity: 0.2
   BindableColor: {r: 0.1, g: 0.9, b: 1, a: 1}
-  BoundToThisDeviceColor: {r: 0.2, g: 1, b: 0.3, a: 1}
-  BoundToOtherDeviceColor: {r: 1, g: 0.2, b: 0.2, a: 1}
+  BoundToThisSourceColor: {r: 0.2, g: 1, b: 0.3, a: 1}
+  BoundToOtherSourceColor: {r: 1, g: 0.2, b: 0.2, a: 1}
   SelectedForUnbindColor: {r: 1, g: 0.65, b: 0.1, a: 1}
   DebugState: 0
 --- !u!114 &2224377703605105773

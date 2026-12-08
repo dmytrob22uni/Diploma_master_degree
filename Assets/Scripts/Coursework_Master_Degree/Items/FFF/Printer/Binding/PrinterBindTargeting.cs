@@ -1,5 +1,6 @@
 using UnityEngine;
 using Coursework_Master_Degree.Game.StateMachine.State;
+using Coursework_Master_Degree.Items.Binding;
 using Coursework_Master_Degree.Items.Computing;
 using Coursework_Master_Degree.Items.Part;
 
@@ -7,7 +8,7 @@ namespace Coursework_Master_Degree.Items.FFF
 {
     /// <summary>
     /// Center-screen targeting used while the player binds or unbinds printers.
-    /// Hover is resolved against the highlight spheres, so the player only
+    /// Hover is resolved against the highlight volumes, so the player only
     /// needs to aim at the visible bubble around a printer. A short
     /// line-of-sight check keeps walls and other printers blocking the ray,
     /// while the target printer's own colliders and its installed enclosure
@@ -114,10 +115,7 @@ namespace Coursework_Master_Degree.Items.FFF
 
         private Printer FindPrinterUnderCrosshair()
         {
-            Ray ray = PlayerCamera.ViewportPointToRay(
-                new Vector3(0.5f, 0.5f, 0.0f));
-
-            Vector3 direction = ray.direction.normalized;
+            Ray ray = BindTargetingUtility.GetCenterScreenRay(PlayerCamera);
             Printer best = null;
             float bestDistance = MaxDistance;
 
@@ -132,18 +130,8 @@ namespace Coursework_Master_Degree.Items.FFF
                     continue;
                 }
 
-                if (!printer.BindHighlight.TryGetTargetSphere(
-                        out Vector3 center,
-                        out float radius))
-                {
-                    continue;
-                }
-
-                if (!TryGetSphereEntry(
-                        ray.origin,
-                        direction,
-                        center,
-                        radius,
+                if (!printer.BindHighlight.TryGetTargetEntry(
+                        ray,
                         out float entry) ||
                     entry > bestDistance)
                 {
@@ -169,33 +157,18 @@ namespace Coursework_Master_Degree.Items.FFF
                 return false;
             }
 
-            int hitCount = Physics.RaycastNonAlloc(
-                ray,
-                occlusionHits,
-                distance,
-                RaycastMask,
-                QueryTriggerInteraction.Ignore);
-
             PartsAssembly targetEnclosure =
                 PartsAssembly.FindEnclosingPrinterEnclosure(target);
 
-            for (int i = 0; i < hitCount; i++)
-            {
-                Collider hitCollider = occlusionHits[i].collider;
-
-                if (hitCollider == null ||
-                    IsTargetOwnedCollider(
-                        hitCollider,
-                        target,
-                        targetEnclosure))
-                {
-                    continue;
-                }
-
-                return true;
-            }
-
-            return false;
+            return BindTargetingUtility.IsOccluded(
+                ray,
+                distance,
+                RaycastMask,
+                occlusionHits,
+                collider => IsTargetOwnedCollider(
+                    collider,
+                    target,
+                    targetEnclosure));
         }
 
         private static bool IsTargetOwnedCollider(
@@ -215,38 +188,6 @@ namespace Coursework_Master_Degree.Items.FFF
                 collider.transform.IsChildOf(targetEnclosure.transform);
         }
 
-        private static bool TryGetSphereEntry(
-            Vector3 origin,
-            Vector3 direction,
-            Vector3 center,
-            float radius,
-            out float entry)
-        {
-            Vector3 toCenter = center - origin;
-            float projected = Vector3.Dot(toCenter, direction);
-            float sqrDistance =
-                toCenter.sqrMagnitude - projected * projected;
-            float sqrRadius = radius * radius;
-
-            if (sqrDistance > sqrRadius)
-            {
-                entry = 0.0f;
-                return false;
-            }
-
-            float halfChord = Mathf.Sqrt(
-                Mathf.Max(0.0f, sqrRadius - sqrDistance));
-
-            entry = projected - halfChord;
-
-            if (entry < 0.0f)
-            {
-                entry = projected + halfChord;
-            }
-
-            return entry >= 0.0f;
-        }
-
         private bool IsHighlighted(Printer printer)
         {
             if (printer == null || printer.BindHighlight == null)
@@ -255,7 +196,7 @@ namespace Coursework_Master_Degree.Items.FFF
             }
 
             return printer.BindHighlight.State !=
-                PrinterBindHighlightState.Hidden;
+                BindHighlightState.Hidden;
         }
 
         private void CachePrinters()
@@ -280,7 +221,7 @@ namespace Coursework_Master_Degree.Items.FFF
                     if (printer.BoundDevice == device)
                     {
                         printer.BindHighlight.Show(
-                            PrinterBindHighlightState.SelectedForUnbind);
+                            BindHighlightState.SelectedForUnbind);
                     }
                     else
                     {
@@ -293,17 +234,17 @@ namespace Coursework_Master_Degree.Items.FFF
                 if (printer.BoundDevice == null)
                 {
                     printer.BindHighlight.Show(
-                        PrinterBindHighlightState.Bindable);
+                        BindHighlightState.Bindable);
                 }
                 else if (printer.BoundDevice == device)
                 {
                     printer.BindHighlight.Show(
-                        PrinterBindHighlightState.BoundToThisDevice);
+                        BindHighlightState.BoundToThisSource);
                 }
                 else
                 {
                     printer.BindHighlight.Show(
-                        PrinterBindHighlightState.BoundToOtherDevice);
+                        BindHighlightState.BoundToOtherSource);
                 }
             }
         }
