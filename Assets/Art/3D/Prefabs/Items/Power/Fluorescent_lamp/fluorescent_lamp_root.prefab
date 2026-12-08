@@ -415,4 +415,6 @@ MonoBehaviour:
   LightIntensity: 3.5
   LightRange: 8
   TubeLightCount: 4
+  SpotOuterAngle: 140
+  SpotInnerAngle: 70
   EmissionIntensity: 1.3
