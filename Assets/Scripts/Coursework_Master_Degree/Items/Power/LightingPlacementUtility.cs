@@ -5,14 +5,17 @@ using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 namespace Coursework_Master_Degree.Items.Power
 {
     /// <summary>
-    /// Surface rules for lighting items. Wall switches only mount to vertical
-    /// wall-like surfaces; lamps may also hang from ceilings and columns.
+    /// Surface rules for mounted power items. Wall switches and wall sockets
+    /// only mount to vertical wall-like surfaces; lamps may hang from ceilings
+    /// and columns; extension cords follow any surface normal.
     /// </summary>
     public enum LightingMountMode
     {
         None,
         WallSwitch,
-        Lamp
+        Lamp,
+        WallSocket,
+        ExtensionCord
     }
 
     public static class LightingPlacementUtility
@@ -38,6 +41,16 @@ namespace Coursework_Master_Degree.Items.Power
                 return LightingMountMode.Lamp;
             }
 
+            if (power.ItemType == ItemType.WallSocket)
+            {
+                return LightingMountMode.WallSocket;
+            }
+
+            if (power.ItemType == ItemType.ExtensionCord)
+            {
+                return LightingMountMode.ExtensionCord;
+            }
+
             return LightingMountMode.None;
         }
 
@@ -52,8 +65,7 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             if (surfaceCollider == null ||
-                surfaceNormal.sqrMagnitude < 0.0001f ||
-                IsFurnitureSurface(surfaceCollider))
+                surfaceNormal.sqrMagnitude < 0.0001f)
             {
                 return false;
             }
@@ -61,10 +73,23 @@ namespace Coursework_Master_Degree.Items.Power
             Vector3 normal = surfaceNormal.normalized;
             float upward = Vector3.Dot(normal, Vector3.up);
 
-            if (mode == LightingMountMode.WallSwitch)
+            // Extension cords may lie on shelves/tables as well as be
+            // attached to walls, so furniture surfaces remain valid.
+            if (mode == LightingMountMode.ExtensionCord)
             {
-                // A switch belongs to a vertical wall, not to a ceiling or
-                // floor. Columns are intentionally reserved for lamps.
+                return true;
+            }
+
+            if (IsFurnitureSurface(surfaceCollider))
+            {
+                return false;
+            }
+
+            if (mode == LightingMountMode.WallSwitch ||
+                mode == LightingMountMode.WallSocket)
+            {
+                // A switch or wall outlet belongs to a vertical wall, not to
+                // a ceiling or floor. Columns are reserved for lamps.
                 return Mathf.Abs(upward) <= WallNormalLimit &&
                     !IsColumnSurface(surfaceCollider);
             }

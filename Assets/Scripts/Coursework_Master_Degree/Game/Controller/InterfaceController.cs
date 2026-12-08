@@ -8,6 +8,7 @@ using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Game.Logic.Interface.Bind;
 using Coursework_Master_Degree.Game.Logic.Interface.SwitchConnect;
+using Coursework_Master_Degree.Game.Logic.Interface.PlugConnect;
 
 namespace Coursework_Master_Degree.Game.Controller
 {
@@ -26,6 +27,7 @@ namespace Coursework_Master_Degree.Game.Controller
         public GameObject PointInterface;
         public BindPanel DeviceBindPanel;
         public SwitchConnectPanel SwitchConnectPanel;
+        public PlugConnectPanel PlugConnectPanel;
         [Header("Game State Interfaces")]
         public GameObject FreeWalkInterface;
         public GameObject ItemsMarketInterface;
@@ -72,6 +74,27 @@ namespace Coursework_Master_Degree.Game.Controller
             else
             {
                 SwitchConnectPanel.Hide();
+            }
+        }
+
+        public void SetPlugConnectState(bool enable)
+        {
+            // Plug connection has its own authored canvas and shares the
+            // centre point with the other aimed interaction states.
+            PointInterface.SetActive(enable);
+
+            if (PlugConnectPanel == null)
+            {
+                return;
+            }
+
+            if (enable)
+            {
+                PlugConnectPanel.gameObject.SetActive(true);
+            }
+            else
+            {
+                PlugConnectPanel.Hide();
             }
         }
 

@@ -20,6 +20,7 @@ namespace Coursework_Master_Degree.Game.StateMachine
         public InterfaceController InterfaceController;
         public DeviceController DeviceController;
         public SwitchConnectController SwitchConnectController;
+        public PlugConnectController PlugConnectController;
 
         [Header("Common Logics")]
         public ItemInstancer ItemInstancer;

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using NaughtyAttributes;
 using System.Collections.Generic;
@@ -5,6 +6,12 @@ using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 
 namespace Coursework_Master_Degree.Items.Power
 {
+    /// <summary>
+    /// On/off power endpoint for an item. Wall sockets, extension cords, PCs
+    /// and printers use the same node; the power chain itself is resolved by
+    /// <see cref="PowerSystem"/> from the plugs currently inserted in this
+    /// item's outlets.
+    /// </summary>
     public class ItemPowerDataHolder : MonoBehaviour
     {
         // naughty attributes enableif / disableif states
@@ -32,13 +39,45 @@ namespace Coursework_Master_Degree.Items.Power
         [ShowIf("IsPowerControllingItem")]
         public ItemPartToRotations TumblerToRotations;
 
+        private ItemDataHolder itemData;
+        private readonly List<PowerSocket> sockets = new List<PowerSocket>();
+
+        public event Action<ItemPowerDataHolder> PowerStateChanged;
+
+        public ItemDataHolder ItemData
+        {
+            get
+            {
+                AutoAssign();
+                return itemData;
+            }
+        }
+
+        public bool HasPower => IsPowered;
+
+        public string DisplayName
+        {
+            get
+            {
+                if (ItemData != null &&
+                    ItemData.ItemMetaData != null &&
+                    !string.IsNullOrWhiteSpace(ItemData.ItemMetaData.Name))
+                {
+                    return ItemData.ItemMetaData.Name;
+                }
+
+                return gameObject.name;
+            }
+        }
+
         public bool IsPowerReceivingItem()
         {
             return
                 ItemType == ItemType.ExtensionCord ||
                 ItemType == ItemType.FluorescentLamp ||
                 ItemType == ItemType.LEDLamp ||
-                ItemType == ItemType.WallSocket;
+                ItemType == ItemType.WallSocket ||
+                IsDeviceItem();
         }
 
         public bool IsPowerDeliveringItem()
@@ -61,46 +100,130 @@ namespace Coursework_Master_Degree.Items.Power
                 ItemType == ItemType.WallSwitch;
         }
 
-        private void OnValidate()
+        public bool IsDeviceItem()
         {
-            if (IsAutoPowerDeliveringItem())
+            return
+                ItemType == ItemType.PC ||
+                ItemType == ItemType.Printer ||
+                ItemType == ItemType.Laptop ||
+                ItemType == ItemType.Smartphone ||
+                ItemType == ItemType.Tablet;
+        }
+
+        public bool IsAutoPowerDeliveringItem()
+        {
+            return ItemType == ItemType.WallSocket;
+        }
+
+        public void ConfigureRuntime()
+        {
+            AutoAssign();
+
+            if (IsPowerDeliveringItem())
             {
-                IsPowered = true;
+                EnsureOutletSockets();
             }
-            else
+        }
+
+        public void SetPowered(bool powered)
+        {
+            if (IsPowered == powered)
             {
-                IsPowered = false;
+                return;
+            }
+
+            IsPowered = powered;
+            PowerStateChanged?.Invoke(this);
+        }
+
+        public void ToggleOnState()
+        {
+            IsOn = !IsOn;
+        }
+
+        private void AutoAssign()
+        {
+            if (itemData == null)
+            {
+                itemData = GetComponent<ItemDataHolder>();
+
+                if (itemData == null)
+                {
+                    itemData = GetComponentInParent<ItemDataHolder>(true);
+                }
+            }
+        }
+
+        private void EnsureOutletSockets()
+        {
+            if (PlugLocationsList == null)
+            {
+                PlugLocationsList = new List<Transform>();
+            }
+
+            for (int index = 0; index < PlugLocationsList.Count; index++)
+            {
+                Transform location = PlugLocationsList[index];
+
+                if (location == null)
+                {
+                    continue;
+                }
+
+                PowerSocket socket = location.GetComponent<PowerSocket>();
+
+                if (socket == null)
+                {
+                    socket = location.gameObject.AddComponent<PowerSocket>();
+                }
+
+                socket.Configure(this, index);
+                RegisterSocket(socket);
+            }
+        }
+
+        public void RegisterSocket(PowerSocket socket)
+        {
+            if (socket != null && !sockets.Contains(socket))
+            {
+                sockets.Add(socket);
+            }
+        }
+
+        public void UnregisterSocket(PowerSocket socket)
+        {
+            if (socket != null)
+            {
+                sockets.Remove(socket);
             }
         }
 
         private void Awake()
         {
-            if (IsAutoPowerDeliveringItem())
-            {
-                IsPowered = true;
-            }
-            else
-            {
-                IsPowered = false;
-            }
-
+            AutoAssign();
+            PowerSystem.Register(this);
+            ConfigureRuntime();
             LightingItemFactory.Ensure(gameObject);
         }
 
-        public bool IsAutoPowerDeliveringItem()
+        private void OnEnable()
         {
-            return
-                ItemType == ItemType.WallSocket;
+            PowerSystem.Register(this);
+            ConfigureRuntime();
         }
 
-        public void TogglePoweredState()
+        private void OnDisable()
         {
-            IsPowered =! IsPowered;
+            PowerSystem.Unregister(this);
+            PowerSystem.HandleNodeDisabled(this);
         }
 
-        public void ToggleOnState()
+        private void OnValidate()
         {
-            IsOn =! IsOn;
+            if (!Application.isPlaying && IsAutoPowerDeliveringItem())
+            {
+                IsPowered = true;
+            }
         }
     }
 }

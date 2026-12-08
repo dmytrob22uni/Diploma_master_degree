@@ -739,6 +739,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                         .Console?.DisposeView(device);
                 }
 
+                PowerSystem.ReleaseItemConnections(target.Item.gameObject);
                 target.Item.RemoveFromSurface();
                 RemoveNestedFreePartPlacements(target.Item);
                 DetachLightingConnections(target.Item);

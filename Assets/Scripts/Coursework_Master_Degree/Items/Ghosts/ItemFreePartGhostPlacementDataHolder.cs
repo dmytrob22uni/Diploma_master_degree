@@ -17,5 +17,20 @@ namespace Coursework_Master_Degree.Items.Ghosts
         public List<MeshRenderer> MeshRenderersList;
 
         public List<GameObject> CornersList;
+
+        private void OnDestroy()
+        {
+            if (ItemFreePartInstance == null ||
+                !ItemFreePartInstance.TryGetComponent(
+                    out ItemFreePartDataHolder freePart))
+            {
+                return;
+            }
+
+            if (freePart.ItemFreePartGhostPlacementInstance == this)
+            {
+                freePart.ItemFreePartGhostPlacementInstance = null;
+            }
+        }
     }
 }

@@ -2,6 +2,7 @@ using UnityEngine;
 using Coursework_Master_Degree.Items.Contracts;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts.Types;
 
@@ -130,6 +131,11 @@ namespace Coursework_Master_Degree.Items
             movableTransform.SetPositionAndRotation(
                 location.position,
                 location.rotation);
+
+            if (itemPart.TryGetComponent(out PowerPlug powerPlug))
+            {
+                powerPlug.SetHomeLocation(location);
+            }
 
             RemoveFromSurface(itemPart);
             HidePlacementGhosts(itemPart);

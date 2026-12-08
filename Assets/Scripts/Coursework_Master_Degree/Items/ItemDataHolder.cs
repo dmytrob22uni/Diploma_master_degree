@@ -4,6 +4,7 @@ using NaughtyAttributes;
 using System.Collections.Generic;
 using Coursework_Master_Degree.Items.Contracts;
 using Coursework_Master_Degree.Items.Ghosts;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.ScriptableObjects.Items;
 using Coursework_Master_Degree.ScriptableObjects.Items.Ghosts;
@@ -129,6 +130,14 @@ namespace Coursework_Master_Degree.Items
                     {
                         continue;
                     }
+                }
+
+                // A plug leaving its item must not keep the item linked to
+                // an outlet while the core item is carried or reset.
+                if (mapping.ItemPart.TryGetComponent(out PowerPlug powerPlug) &&
+                    powerPlug.IsConnected)
+                {
+                    powerPlug.ForceDisconnect(true, true);
                 }
 
                 ItemPlacementUtility.ResetFreePart(

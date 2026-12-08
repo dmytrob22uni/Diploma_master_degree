@@ -161,5 +161,22 @@ namespace Coursework_Master_Degree.Items
 
             return ItemFreePartGhostPlacementInstance;
         }
+
+        private void OnDestroy()
+        {
+            if (ItemFreePartGhostPlacementInstance == null)
+            {
+                return;
+            }
+
+            ItemFreePartGhostPlacementInstance.ItemFreePartInstance = null;
+
+            if (ItemFreePartGhostPlacementInstance.gameObject != null)
+            {
+                Destroy(ItemFreePartGhostPlacementInstance.gameObject);
+            }
+
+            ItemFreePartGhostPlacementInstance = default;
+        }
     }
 }

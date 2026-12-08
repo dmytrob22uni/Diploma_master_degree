@@ -458,6 +458,23 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 return;
             }
 
+            // A wall plug is not placed like a shelf item: taking it enters
+            // the aimed outlet-connection state, even when it was connected.
+            if (cachedItemGameObject.TryGetComponent(out PowerPlug powerPlug))
+            {
+                if (powerPlug.IsConnected)
+                {
+                    powerPlug.ForceDisconnect(true, true);
+                }
+
+                GameStateManager.Instance.ChangeState(
+                    new GameStatePlugConnect(
+                        powerPlug,
+                        PlugConnectMode.Connect));
+
+                return;
+            }
+
             bool fromPrintBed = false;
             PrintedObjectDataHolder printedObject =
                 cachedItemGameObject.GetComponent<PrintedObjectDataHolder>();
@@ -489,6 +506,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     }
                 }
             }
+
+            // Carrying an outlet or a plugged device must not leave its plugs
+            // linked to sockets they no longer touch.
+            PowerSystem.ReleaseItemConnections(cachedItemGameObject);
 
             // A wearable free part is carried together with its PartLocation
             // carrier. Regular free parts are their own movable transform.

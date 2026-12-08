@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.Ghosts;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.ObjectsToPrint;
 using Coursework_Master_Degree.ObjectsToPrint.Ghost;
 using Coursework_Master_Degree.ScriptableObjects.Items;
@@ -34,11 +35,14 @@ namespace Coursework_Master_Degree.Game.Helper
 
         public GameObject InstantiateItem(ItemMetaSO itemMeta, Vector3 position = default, Quaternion rotation = default, Transform parent = default)
         {
-            return GameObject.Instantiate(
+            GameObject item = GameObject.Instantiate(
                 itemMeta.Prefab,
                 position,
                 rotation,
                 parent);
+
+            PowerSystem.PrepareItem(item);
+            return item;
         }
 
         public ItemGhostDataHolder InstantiateItemGhost(ItemDataHolder item, ItemGhostType type, Vector3 position = default, Quaternion rotation = default, Transform parent = default)
@@ -139,8 +143,25 @@ namespace Coursework_Master_Degree.Game.Helper
                 return;
             }
 
-            Transform ghostTransform = itemGhost.transform;
+            SnapGhostToAnchor(itemGhost.transform, anchor);
+        }
 
+        public void SnapItemFreePartGhostToAnchor(
+            ItemFreePartGhostPlacementDataHolder itemGhost,
+            Transform anchor)
+        {
+            if (itemGhost == null || anchor == null)
+            {
+                return;
+            }
+
+            SnapGhostToAnchor(itemGhost.transform, anchor);
+        }
+
+        private static void SnapGhostToAnchor(
+            Transform ghostTransform,
+            Transform anchor)
+        {
             ghostTransform.SetParent(anchor, false);
             ghostTransform.localPosition = Vector3.zero;
             ghostTransform.localRotation = Quaternion.identity;
