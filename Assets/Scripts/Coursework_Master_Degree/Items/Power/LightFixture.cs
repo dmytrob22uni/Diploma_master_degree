@@ -36,14 +36,19 @@ namespace Coursework_Master_Degree.Items.Power
         [Tooltip("Create dynamic point-light rigs when no authored light exists.")]
         public bool CreateLightIfMissing = true;
         [Min(0.0f)]
-        public float LightIntensity = 1.5f;
+        [Tooltip("Total generated light strength. Tube lights split this value evenly.")]
+        public float LightIntensity = 9.0f;
         [Min(0.01f)]
-        public float LightRange = 6.0f;
+        [Tooltip("World-space range of each generated light.")]
+        public float LightRange = 16.0f;
         [Min(1)]
-        public int TubeLightCount = 3;
+        [Tooltip("Number of spot lights distributed along a fluorescent tube.")]
+        public int TubeLightCount = 4;
         [Range(1.0f, 179.0f)]
+        [Tooltip("Full outer cone angle of generated spot lights.")]
         public float SpotOuterAngle = 140.0f;
         [Range(0.0f, 179.0f)]
+        [Tooltip("Full inner cone angle of generated spot lights.")]
         public float SpotInnerAngle = 70.0f;
 
         public WallSwitch BoundSwitch { get; private set; }
@@ -244,7 +249,6 @@ namespace Coursework_Master_Degree.Items.Power
                 : 1;
 
             Bounds emitterBounds = GetEmitterLocalBounds();
-            float length = Mathf.Max(0.01f, emitterBounds.size.x);
             float intensity = LightIntensity / Mathf.Max(1, lightCount);
             float frontOffset = Mathf.Max(
                 0.03f,
@@ -258,11 +262,6 @@ namespace Coursework_Master_Degree.Items.Power
                 SpotInnerAngle,
                 0.0f,
                 outerSpotAngle);
-            float tubeRange = Mathf.Clamp(
-                Mathf.Max(4.0f, length * 1.5f),
-                4.0f,
-                Mathf.Max(4.0f, LightRange));
-
             for (int index = 0; index < lightCount; index++)
             {
                 float t = lightCount == 1
@@ -290,9 +289,7 @@ namespace Coursework_Master_Degree.Items.Power
                 runtimeLight.type = LightType.Spot;
                 runtimeLight.color = LightColor;
                 runtimeLight.intensity = intensity;
-                runtimeLight.range = isTube
-                    ? tubeRange
-                    : LightRange;
+                runtimeLight.range = LightRange;
                 runtimeLight.spotAngle = outerSpotAngle;
                 runtimeLight.innerSpotAngle = innerSpotAngle;
                 runtimeLight.shadows = LightShadows.None;
