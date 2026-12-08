@@ -102,6 +102,7 @@ GameObject:
   - component: {fileID: 493352415167992604}
   - component: {fileID: 1641675451783015234}
   - component: {fileID: 8623392559998832067}
+  - component: {fileID: -5154829140000000002}
   m_Layer: 15
   m_Name: LED_lamp_root
   m_TagString: Untagged
@@ -392,3 +393,23 @@ Transform:
   - {fileID: 4879898431816136900}
   m_Father: {fileID: 775892610592655670}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &-5154829140000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4164185308051082363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22a67f028e714553b2d8793dd812494b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.LightFixture
+  ItemData: {fileID: 1641675451783015234}
+  Power: {fileID: 8623392559998832067}
+  LightSource: {fileID: 0}
+  EmitRenderer: {fileID: 8326626860210358183}
+  LightColor: {r: 1, g: 0.94, b: 0.82, a: 1}
+  LightIntensity: 1.5
+  LightRange: 6
+  EmissionIntensity: 2
