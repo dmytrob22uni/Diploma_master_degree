@@ -12,7 +12,7 @@ namespace Coursework_Master_Degree.Items.Power
     /// </summary>
     public class SwitchBindTargeting : MonoBehaviour
     {
-        private const float LampVolumeScale = 2.25f;
+        private const float LampVolumePadding = 0.08f;
 
         [Header("Targeting")]
         public Camera PlayerCamera;
@@ -240,7 +240,8 @@ namespace Coursework_Master_Degree.Items.Power
         {
             highlight.Padding = 0.0f;
             highlight.MinimumSize = 0.0f;
-            highlight.SizeMultiplier = LampVolumeScale;
+            highlight.SizeMultiplier = 1.0f;
+            highlight.PaddingDistance = LampVolumePadding;
             highlight.HoverOpacity = 0.22f;
         }
 

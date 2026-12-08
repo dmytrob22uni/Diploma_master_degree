@@ -42,6 +42,10 @@ namespace Coursework_Master_Degree.Items.Binding
         [Min(0.1f)]
         public float SizeMultiplier = 1.0f;
 
+        [Tooltip("World-space gap added to each cube face, except the wall side.")]
+        [Min(0.0f)]
+        public float PaddingDistance = 0.0f;
+
         [Tooltip("Shape used for the visible bind volume.")]
         public BindHighlightShape Shape = BindHighlightShape.Sphere;
 
@@ -544,19 +548,12 @@ namespace Coursework_Master_Degree.Items.Binding
             }
 
             Vector3 boundsSize = targetLocalBounds.size;
-            float scale = Mathf.Max(0.1f, SizeMultiplier) *
-                CurrentSizeMultiplier;
+            float padding = Mathf.Max(0.0f, PaddingDistance);
 
             size = new Vector3(
-                Mathf.Max(
-                    MinimumSize,
-                    boundsSize.x * (1.0f + Padding) * scale),
-                Mathf.Max(
-                    MinimumSize,
-                    boundsSize.y * (1.0f + Padding) * scale),
-                Mathf.Max(
-                    MinimumSize,
-                    boundsSize.z * (1.0f + Padding) * scale));
+                Mathf.Max(MinimumSize, boundsSize.x + padding * 2.0f),
+                Mathf.Max(MinimumSize, boundsSize.y + padding),
+                Mathf.Max(MinimumSize, boundsSize.z + padding * 2.0f));
 
             // Keep the wall-side face fixed: expand only along local +Y.
             center = new Vector3(
