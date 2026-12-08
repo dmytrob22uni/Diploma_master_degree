@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Coursework_Master_Degree.ScriptableObjects.Items.Types;
 
 namespace Coursework_Master_Degree.Items.Power
@@ -50,6 +51,24 @@ namespace Coursework_Master_Degree.Items.Power
         [Range(0.0f, 179.0f)]
         [Tooltip("Full inner cone angle of generated spot lights.")]
         public float SpotInnerAngle = 70.0f;
+
+        [Header("Shadows")]
+        [Tooltip("Cast shadows from generated lamp lights.")]
+        public bool CastShadows = true;
+        [Range(0.0f, 1.0f)]
+        public float ShadowStrength = 0.85f;
+        [Min(0.0f)]
+        public float ShadowBias = 0.03f;
+        [Min(0.0f)]
+        public float ShadowNormalBias = 0.25f;
+        [Min(0.0f)]
+        public float ShadowNearPlane = 0.2f;
+        [Range(0, 2)]
+        [Tooltip("0 = low, 1 = medium, 2 = high URP additional-light shadow tier.")]
+        public int ShadowResolutionTier = 1;
+        [Min(0)]
+        [Tooltip("How many generated tube lights may cast shadows. One central light is enough.")]
+        public int ShadowCasterLightCount = 1;
 
         public WallSwitch BoundSwitch { get; private set; }
         public bool IsOn { get; private set; }
@@ -262,6 +281,12 @@ namespace Coursework_Master_Degree.Items.Power
                 SpotInnerAngle,
                 0.0f,
                 outerSpotAngle);
+            int shadowCasterCount = CastShadows
+                ? Mathf.Clamp(ShadowCasterLightCount, 0, lightCount)
+                : 0;
+            int firstShadowCaster = Mathf.RoundToInt(
+                (lightCount - shadowCasterCount) * 0.5f);
+
             for (int index = 0; index < lightCount; index++)
             {
                 float t = lightCount == 1
@@ -292,7 +317,34 @@ namespace Coursework_Master_Degree.Items.Power
                 runtimeLight.range = LightRange;
                 runtimeLight.spotAngle = outerSpotAngle;
                 runtimeLight.innerSpotAngle = innerSpotAngle;
-                runtimeLight.shadows = LightShadows.None;
+
+                bool castsShadow = shadowCasterCount > 0 &&
+                    index >= firstShadowCaster &&
+                    index < firstShadowCaster + shadowCasterCount;
+
+                runtimeLight.shadows = castsShadow
+                    ? LightShadows.Soft
+                    : LightShadows.None;
+                runtimeLight.shadowStrength = ShadowStrength;
+                runtimeLight.shadowBias = ShadowBias;
+                runtimeLight.shadowNormalBias = ShadowNormalBias;
+                runtimeLight.shadowNearPlane = ShadowNearPlane;
+
+                if (castsShadow)
+                {
+                    UniversalAdditionalLightData lightData =
+                        lightObject.GetComponent<UniversalAdditionalLightData>();
+
+                    if (lightData == null)
+                    {
+                        lightData = lightObject.AddComponent<
+                            UniversalAdditionalLightData>();
+                    }
+
+                    lightData.additionalLightsShadowResolutionTier =
+                        Mathf.Clamp(ShadowResolutionTier, 0, 2);
+                }
+
                 runtimeLight.enabled = IsOn;
 
                 illuminationLights.Add(runtimeLight);
