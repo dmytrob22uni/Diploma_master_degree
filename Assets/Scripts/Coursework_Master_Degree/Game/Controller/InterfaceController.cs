@@ -7,6 +7,7 @@ using Coursework_Master_Degree.Game.Logic.Interface.InteractionsList;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Game.Logic.Interface.Bind;
+using Coursework_Master_Degree.Game.Logic.Interface.SwitchConnect;
 
 namespace Coursework_Master_Degree.Game.Controller
 {
@@ -24,7 +25,7 @@ namespace Coursework_Master_Degree.Game.Controller
         [Header("Common Interfaces")]
         public GameObject PointInterface;
         public BindPanel DeviceBindPanel;
-        public BindPanel SwitchConnectPanel;
+        public SwitchConnectPanel SwitchConnectPanel;
         [Header("Game State Interfaces")]
         public GameObject FreeWalkInterface;
         public GameObject ItemsMarketInterface;

@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-using Coursework_Master_Degree.Game.Logic.Interface.Bind;
+using Coursework_Master_Degree.Game.Logic.Interface.SwitchConnect;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 using Coursework_Master_Degree.Items.Power;
@@ -67,12 +67,12 @@ namespace Coursework_Master_Degree.Game.Controller
                 return;
             }
 
-            BindPanel panel = GetPanel();
+            SwitchConnectPanel panel = GetPanel();
 
             if (panel != null)
             {
-                panel.SetTargetName(BindTargeting != null
-                    ? BindTargeting.HoveredLamp?.DisplayName
+                panel.SetTarget(BindTargeting != null
+                    ? BindTargeting.HoveredLamp
                     : null);
             }
         }
@@ -124,17 +124,11 @@ namespace Coursework_Master_Degree.Game.Controller
 
             SetInterfaceState(true);
 
-            BindPanel panel = GetPanel();
+            SwitchConnectPanel panel = GetPanel();
 
             if (panel != null)
             {
-                panel.Show(
-                    mode == SwitchConnectMode.Connect
-                        ? "Switch connection"
-                        : "Switch disconnection",
-                    mode == SwitchConnectMode.Connect
-                        ? "Connect"
-                        : "Disconnect");
+                panel.Show(mode);
             }
         }
 
@@ -162,7 +156,7 @@ namespace Coursework_Master_Degree.Game.Controller
                 BindTargeting.End();
             }
 
-            BindPanel panel = GetPanel();
+            SwitchConnectPanel panel = GetPanel();
 
             if (panel != null)
             {
@@ -230,7 +224,7 @@ namespace Coursework_Master_Degree.Game.Controller
 
         private void ShowError(string message)
         {
-            BindPanel panel = GetPanel();
+            SwitchConnectPanel panel = GetPanel();
 
             if (panel != null)
             {
@@ -238,7 +232,7 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
-        private BindPanel GetPanel()
+        private SwitchConnectPanel GetPanel()
         {
             GameStateManager manager = GameStateManager.Instance;
 

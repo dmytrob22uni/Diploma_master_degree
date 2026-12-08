@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Coursework_Master_Degree.Game.Logic.Interface.Bind
 {
     /// <summary>
-    /// Authored bind prompt used by printer binding and switch connection.
-    /// The panel only knows about displayed text and visibility; each flow
-    /// supplies its own title, action label, and hovered target name.
+    /// Authored bind prompt shared by aimed connection flows. The panel only
+    /// knows about displayed text and visibility; each flow supplies its own
+    /// title, action label, and hovered target name.
     /// </summary>
     public class BindPanel : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.Bind
         private string targetName;
         private float reasonHideTime;
 
-        private void Awake()
+        protected virtual void Awake()
         {
             if (BindText == null && BindRoot != null)
             {
@@ -103,7 +103,7 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.Bind
                 Mathf.Max(0.5f, ReasonDuration);
         }
 
-        private void Update()
+        protected virtual void Update()
         {
             if (reasonHideTime > 0.0f && Time.unscaledTime >= reasonHideTime)
             {
