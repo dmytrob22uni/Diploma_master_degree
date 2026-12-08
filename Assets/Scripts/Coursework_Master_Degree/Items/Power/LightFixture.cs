@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Coursework_Master_Degree.Items.Power
@@ -5,7 +6,8 @@ namespace Coursework_Master_Degree.Items.Power
     /// <summary>
     /// A lamp that can be connected to a <see cref="WallSwitch"/>. While it
     /// has no switch it stays off. A switch controls all lamps connected to
-    /// it, including their runtime light and emissive material.
+    /// it through the emissive bulb/tube materials; an authored illumination
+    /// light is optional.
     /// </summary>
     [DisallowMultipleComponent]
     public class LightFixture : MonoBehaviour
@@ -16,17 +18,22 @@ namespace Coursework_Master_Degree.Items.Power
         [Header("References")]
         public ItemDataHolder ItemData;
         public ItemPowerDataHolder Power;
-        public Light LightSource;
         public MeshRenderer EmitRenderer;
 
-        [Header("Light")]
+        [Header("Emission")]
         public Color LightColor = new Color(1.0f, 0.94f, 0.82f);
+        [Min(0.0f)]
+        public float EmissionIntensity = 3.0f;
+
+        [Header("Optional illumination light")]
+        [Tooltip("Optional authored light. Leave empty to use only the emissive emitter mesh.")]
+        public Light LightSource;
+        [Tooltip("Create a point light when no authored light is assigned.")]
+        public bool CreateLightIfMissing = false;
         [Min(0.0f)]
         public float LightIntensity = 1.5f;
         [Min(0.01f)]
         public float LightRange = 6.0f;
-        [Min(0.0f)]
-        public float EmissionIntensity = 2.0f;
 
         public WallSwitch BoundSwitch { get; private set; }
         public bool IsOn { get; private set; }
@@ -46,15 +53,14 @@ namespace Coursework_Master_Degree.Items.Power
             }
         }
 
-        private Material emissionMaterial;
-        private bool ownsEmissionMaterial;
+        private readonly List<Material> emissionMaterials = new List<Material>();
         private bool ownsLightSource;
 
         private void Awake()
         {
             AutoAssign();
             EnsureLightSource();
-            EnsureEmissionMaterial();
+            EnsureEmissionMaterials();
             RefreshPowerState();
         }
 
@@ -73,11 +79,15 @@ namespace Coursework_Master_Degree.Items.Power
                 previousSwitch.ForgetLamp(this);
             }
 
-            if (ownsEmissionMaterial && emissionMaterial != null)
+            foreach (Material material in emissionMaterials)
             {
-                Destroy(emissionMaterial);
-                emissionMaterial = null;
+                if (material != null)
+                {
+                    Destroy(material);
+                }
             }
+
+            emissionMaterials.Clear();
 
             if (ownsLightSource && LightSource != null)
             {
@@ -145,17 +155,18 @@ namespace Coursework_Master_Degree.Items.Power
 
         private void ApplyEmission(bool isOn)
         {
-            if (emissionMaterial == null ||
-                !emissionMaterial.HasProperty(EmissionColorId))
-            {
-                return;
-            }
-
             Color emission = isOn
                 ? LightColor * Mathf.Max(0.0f, EmissionIntensity)
                 : Color.black;
 
-            emissionMaterial.SetColor(EmissionColorId, emission);
+            foreach (Material material in emissionMaterials)
+            {
+                if (material != null &&
+                    material.HasProperty(EmissionColorId))
+                {
+                    material.SetColor(EmissionColorId, emission);
+                }
+            }
         }
 
         private void EnsureLightSource()
@@ -165,7 +176,7 @@ namespace Coursework_Master_Degree.Items.Power
                 LightSource = GetComponentInChildren<Light>(true);
             }
 
-            if (LightSource != null)
+            if (LightSource != null || !CreateLightIfMissing)
             {
                 return;
             }
@@ -189,28 +200,46 @@ namespace Coursework_Master_Degree.Items.Power
             ownsLightSource = true;
         }
 
-        private void EnsureEmissionMaterial()
+        private void EnsureEmissionMaterials()
         {
             if (EmitRenderer == null)
             {
                 return;
             }
 
-            Material source = EmitRenderer.sharedMaterial;
+            Material[] sourceMaterials = EmitRenderer.sharedMaterials;
 
-            if (source == null || !source.HasProperty(EmissionColorId))
+            if (sourceMaterials == null || sourceMaterials.Length == 0)
             {
                 return;
             }
 
-            emissionMaterial = new Material(source)
-            {
-                name = source.name + " (runtime emission)"
-            };
+            Material[] runtimeMaterials = new Material[sourceMaterials.Length];
 
-            emissionMaterial.EnableKeyword("_EMISSION");
-            EmitRenderer.sharedMaterial = emissionMaterial;
-            ownsEmissionMaterial = true;
+            for (int index = 0; index < sourceMaterials.Length; index++)
+            {
+                Material source = sourceMaterials[index];
+
+                if (source == null || !source.HasProperty(EmissionColorId))
+                {
+                    runtimeMaterials[index] = source;
+                    continue;
+                }
+
+                Material emissionMaterial = new Material(source)
+                {
+                    name = source.name + " (runtime emission)"
+                };
+
+                emissionMaterial.EnableKeyword("_EMISSION");
+                emissionMaterial.globalIlluminationFlags =
+                    MaterialGlobalIlluminationFlags.RealtimeEmissive;
+
+                runtimeMaterials[index] = emissionMaterial;
+                emissionMaterials.Add(emissionMaterial);
+            }
+
+            EmitRenderer.sharedMaterials = runtimeMaterials;
         }
 
         private void AutoAssign()
