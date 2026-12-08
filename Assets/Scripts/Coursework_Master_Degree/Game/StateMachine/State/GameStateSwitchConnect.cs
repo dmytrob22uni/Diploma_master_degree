@@ -14,18 +14,15 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
     {
         public WallSwitch WallSwitch { get; }
         public SwitchConnectMode Mode { get; }
-        public GameState ReturnState { get; }
 
         private bool isTransitioning;
 
         public GameStateSwitchConnect(
             WallSwitch wallSwitch,
-            SwitchConnectMode mode,
-            GameState returnState)
+            SwitchConnectMode mode)
         {
             WallSwitch = wallSwitch;
             Mode = mode;
-            ReturnState = returnState;
         }
 
         public override void OnEnter()
@@ -95,7 +92,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
 
         private void HandleSwitchConnectCompleted()
         {
-            ReturnToSource();
+            ReturnToFreeWalk();
         }
 
         private void ReturnToFreeWalk()
@@ -108,22 +105,6 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             isTransitioning = true;
 
             GameStateManager.Instance.ChangeState(new GameStateFreeWalk());
-        }
-
-        private void ReturnToSource()
-        {
-            if (isTransitioning)
-            {
-                return;
-            }
-
-            isTransitioning = true;
-
-            GameState target = WallSwitch != null && ReturnState != null
-                ? ReturnState
-                : new GameStateFreeWalk();
-
-            GameStateManager.Instance.ChangeState(target);
         }
     }
 }

@@ -328,8 +328,7 @@ namespace Coursework_Master_Degree.Items.Power
             manager.ChangeState(
                 new GameStateSwitchConnect(
                     this,
-                    mode,
-                    manager.CurrentGameState));
+                    mode));
         }
 
         private void AutoAssign()
