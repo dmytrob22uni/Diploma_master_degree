@@ -41,6 +41,10 @@ namespace Coursework_Master_Degree.Items.Power
         public float LightRange = 6.0f;
         [Min(1)]
         public int TubeLightCount = 3;
+        [Range(1.0f, 179.0f)]
+        public float SpotOuterAngle = 140.0f;
+        [Range(0.0f, 179.0f)]
+        public float SpotInnerAngle = 70.0f;
 
         public WallSwitch BoundSwitch { get; private set; }
         public bool IsOn { get; private set; }
@@ -243,9 +247,17 @@ namespace Coursework_Master_Degree.Items.Power
             float length = Mathf.Max(0.01f, emitterBounds.size.x);
             float intensity = LightIntensity / Mathf.Max(1, lightCount);
             float frontOffset = Mathf.Max(
-                0.01f,
-                emitterBounds.size.y * 0.1f);
+                0.03f,
+                emitterBounds.size.y * 0.25f);
             float lightY = emitterBounds.max.y + frontOffset;
+            float outerSpotAngle = Mathf.Clamp(
+                SpotOuterAngle,
+                1.0f,
+                179.0f);
+            float innerSpotAngle = Mathf.Clamp(
+                SpotInnerAngle,
+                0.0f,
+                outerSpotAngle);
             float tubeRange = Mathf.Clamp(
                 Mathf.Max(4.0f, length * 1.5f),
                 4.0f,
@@ -270,14 +282,19 @@ namespace Coursework_Master_Degree.Items.Power
                     x,
                     lightY,
                     emitterBounds.center.z);
+                // The light's local +Z points along the lamp's outward +Y.
+                lightObject.transform.localRotation =
+                    Quaternion.LookRotation(Vector3.up, Vector3.forward);
 
                 Light runtimeLight = lightObject.AddComponent<Light>();
-                runtimeLight.type = LightType.Point;
+                runtimeLight.type = LightType.Spot;
                 runtimeLight.color = LightColor;
                 runtimeLight.intensity = intensity;
                 runtimeLight.range = isTube
                     ? tubeRange
                     : LightRange;
+                runtimeLight.spotAngle = outerSpotAngle;
+                runtimeLight.innerSpotAngle = innerSpotAngle;
                 runtimeLight.shadows = LightShadows.None;
                 runtimeLight.enabled = IsOn;
 
