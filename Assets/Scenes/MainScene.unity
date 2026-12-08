@@ -9566,6 +9566,8 @@ GameObject:
   - component: {fileID: 986441401}
   - component: {fileID: 986441403}
   - component: {fileID: 986441404}
+  - component: {fileID: 986441405}
+  - component: {fileID: 986441406}
   m_Layer: 0
   m_Name: states
   m_TagString: Untagged
@@ -9622,6 +9624,7 @@ MonoBehaviour:
   InterfaceController: {fileID: 639401773}
   DeviceController: {fileID: 7070010569337105015}
   SwitchConnectController: {fileID: 986441403}
+  PlugConnectController: {fileID: 986441405}
   ItemInstancer: {fileID: 431100735}
   PartsIntegrityStateSetup: {fileID: 2070795385}
   PartsInstallStateSetup: {fileID: 2070795388}
@@ -23174,3 +23177,35 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   hoveredLamp: {fileID: 0}
+--- !u!114 &986441405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 986441399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81710059aa79490abe385addd1fbacfb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Game.Controller.PlugConnectController
+  PlayerController: {fileID: 1607558524}
+  BindTargeting: {fileID: 986441406}
+--- !u!114 &986441406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 986441399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b11d83069b3c4f4db23dbf69facbbb61, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.Items.Power.PlugBindTargeting
+  PlayerCamera: {fileID: 5731990419938952007}
+  MaxDistance: 4
+  RaycastMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  hoveredSocket: {fileID: 0}
