@@ -8,6 +8,7 @@ using Coursework_Master_Degree.Items.FFF.Apply;
 using Coursework_Master_Degree.Items.FFF.Jobs;
 using Coursework_Master_Degree.Items.FFF.Spool;
 using Coursework_Master_Degree.Items.Part;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.ScriptableObjects.Items;
 using Coursework_Master_Degree.ScriptableObjects.Items.Types;
@@ -265,6 +266,8 @@ namespace Coursework_Master_Degree.Items.FFF
         private float coolingStartNozzle;
         private float coolingStartBed;
         private bool warnedPendingJobDoors;
+        private bool powerLossPaused;
+        private ItemPowerDataHolder powerData;
 
         private PrinterEnclosure dockedEnclosure;
         private readonly Dictionary<string, PartLocation> dockedSpoolLocations =
@@ -315,6 +318,24 @@ namespace Coursework_Master_Degree.Items.FFF
         public Device BoundDevice { get; private set; }
 
         public bool IsBound => BoundDevice != null;
+
+        public ItemPowerDataHolder Power
+        {
+            get
+            {
+                if (powerData == null)
+                {
+                    powerData = GetComponent<ItemPowerDataHolder>();
+                }
+
+                return powerData;
+            }
+        }
+
+        public bool HasPower => Power == null || Power.IsPowered;
+
+        public string PowerStatusText =>
+            HasPower ? string.Empty : "no power";
 
         public PrinterTemperatureState Temperature => temperatureModel.State;
 
@@ -1346,6 +1367,11 @@ namespace Coursework_Master_Degree.Items.FFF
                     summary += $" · {PausePenaltyText}";
                 }
 
+                if (!string.IsNullOrEmpty(PowerStatusText))
+                {
+                    summary += $" · {PowerStatusText}";
+                }
+
                 if (!HasPendingJob &&
                     DockedEnclosure != null &&
                     !DockedEnclosure.AreDoorsClosed)
@@ -1365,6 +1391,7 @@ namespace Coursework_Master_Degree.Items.FFF
         private void Awake()
         {
             AutoAssign();
+            PowerSystem.EnsurePowerForItem(ItemData);
             NormalizeSpoolSlots();
 
             if (PrintedObject == null)
@@ -1386,6 +1413,32 @@ namespace Coursework_Master_Degree.Items.FFF
 
             temperatureModel.Initialize(Environment);
             wearIntegrator.Refresh(this);
+        }
+
+        private void OnEnable()
+        {
+            SubscribePower();
+            SyncPowerState();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribePower();
+
+            if (BoundDevice != null)
+            {
+                BoundDevice.UnbindPrinter(this);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribePower();
+
+            if (BoundDevice != null)
+            {
+                BoundDevice.UnbindPrinter(this);
+            }
         }
 
         private void OnValidate()
@@ -1458,6 +1511,33 @@ namespace Coursework_Master_Degree.Items.FFF
             float simulatedDelta = Mathf.Min(realDelta, 1.0f) *
                 Mathf.Max(1.0f, SimulationSpeedMultiplier);
 
+            if (!HasPower &&
+                activeJob != null &&
+                (OperationalState == PrinterOperationalState.Preheating ||
+                 OperationalState == PrinterOperationalState.Printing))
+            {
+                if (!powerLossPaused)
+                {
+                    powerLossPaused = true;
+
+                    Debug.LogWarning(
+                        $"[Printer] {DisplayName} paused because it lost power.",
+                        this);
+
+                    SetState(PrinterOperationalState.Paused);
+                    pauseVisualSettled = false;
+                }
+            }
+            else if (HasPower && powerLossPaused)
+            {
+                powerLossPaused = false;
+
+                Debug.Log(
+                    $"[Printer] {DisplayName} has power again. Resume the job " +
+                    "from the console.",
+                    this);
+            }
+
             PrinterEnclosure enclosure = DockedEnclosure;
 
             if (enclosure != null &&
@@ -1523,6 +1603,66 @@ namespace Coursework_Master_Degree.Items.FFF
             if (isFinalizingPrint && !isMovingHome)
             {
                 FinalizePrintJob();
+            }
+        }
+
+        private void SubscribePower()
+        {
+            powerData = GetComponent<ItemPowerDataHolder>();
+
+            if (powerData == null)
+            {
+                return;
+            }
+
+            powerData.PowerStateChanged -= HandlePowerStateChanged;
+            powerData.PowerStateChanged += HandlePowerStateChanged;
+        }
+
+        private void UnsubscribePower()
+        {
+            if (powerData == null)
+            {
+                return;
+            }
+
+            powerData.PowerStateChanged -= HandlePowerStateChanged;
+        }
+
+        private void SyncPowerState()
+        {
+            if (Power == null)
+            {
+                return;
+            }
+
+            HandlePowerStateChanged(Power);
+        }
+
+        private void HandlePowerStateChanged(ItemPowerDataHolder power)
+        {
+            if (power == null || power != Power || power.IsPowered)
+            {
+                return;
+            }
+
+            if (BoundDevice != null)
+            {
+                BoundDevice.UnbindPrinter(this);
+            }
+
+            if (activeJob != null &&
+                (OperationalState == PrinterOperationalState.Preheating ||
+                 OperationalState == PrinterOperationalState.Printing))
+            {
+                powerLossPaused = true;
+
+                Debug.LogWarning(
+                    $"[Printer] {DisplayName} paused because it lost power.",
+                    this);
+
+                SetState(PrinterOperationalState.Paused);
+                pauseVisualSettled = false;
             }
         }
 
@@ -1601,6 +1741,12 @@ namespace Coursework_Master_Degree.Items.FFF
             if (OperationalState != PrinterOperationalState.Paused)
             {
                 reason = "The printer is not paused.";
+                return false;
+            }
+
+            if (!HasPower)
+            {
+                reason = "Connect printer power before resuming.";
                 return false;
             }
 
@@ -1708,6 +1854,12 @@ namespace Coursework_Master_Degree.Items.FFF
         public bool TryStartCalibration(out string reason)
         {
             reason = null;
+
+            if (!HasPower)
+            {
+                reason = "Connect printer power before calibration.";
+                return false;
+            }
 
             if (OperationalState != PrinterOperationalState.Idle ||
                 HasPendingJob ||
@@ -2002,6 +2154,11 @@ namespace Coursework_Master_Degree.Items.FFF
                 HasPartialPrint ||
                 HasCompletedPrint ||
                 isMovingHome)
+            {
+                return;
+            }
+
+            if (!HasPower)
             {
                 return;
             }

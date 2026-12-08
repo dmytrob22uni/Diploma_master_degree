@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Coursework_Master_Degree.Items.Contracts;
 using Coursework_Master_Degree.Items.FFF;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Game.StateMachine;
 using Coursework_Master_Degree.Game.StateMachine.State;
 
@@ -51,6 +52,22 @@ namespace Coursework_Master_Degree.Items.Computing
         public static IReadOnlyList<Device> ActiveDevices => activeDevices;
 
         private InteractionOption useDeviceOption;
+        private ItemPowerDataHolder powerData;
+
+        public ItemPowerDataHolder Power
+        {
+            get
+            {
+                if (powerData == null)
+                {
+                    powerData = GetComponent<ItemPowerDataHolder>();
+                }
+
+                return powerData;
+            }
+        }
+
+        public bool HasPower => Power == null || Power.IsPowered;
 
         public bool IsDisplayOn => Screen != null ? Screen.IsOn : isScreenOnFallback;
 
@@ -90,6 +107,7 @@ namespace Coursework_Master_Degree.Items.Computing
         private void Awake()
         {
             AutoAssign();
+            PowerSystem.EnsurePowerForItem(ItemData);
             EnsureInteractions();
         }
 
@@ -101,41 +119,49 @@ namespace Coursework_Master_Degree.Items.Computing
             {
                 activeDevices.Add(this);
             }
+
+            SubscribePower();
+            SyncPowerState();
         }
 
         private void OnDisable()
         {
+            DisconnectAllPrinters();
+            UnsubscribePower();
             activeDevices.Remove(this);
         }
 
         private void OnDestroy()
         {
             activeDevices.Remove(this);
-
-            for (int i = boundPrinters.Count - 1; i >= 0; i--)
-            {
-                Printer printer = boundPrinters[i];
-                if (printer != null)
-                {
-                    printer.UnbindFromDevice(this);
-                }
-            }
-
-            boundPrinters.Clear();
-            ActivePrinter = null;
+            UnsubscribePower();
+            DisconnectAllPrinters();
         }
 
         public IReadOnlyList<InteractionOption> GetInteractions()
         {
             EnsureInteractions();
+            RefreshUseOption();
             return interactions;
         }
 
         public bool TryBindPrinter(Printer printer, out string error)
         {
+            if (!HasPower)
+            {
+                error = "This device has no power.";
+                return false;
+            }
+
             if (printer == null)
             {
                 error = "No printer selected.";
+                return false;
+            }
+
+            if (!printer.HasPower)
+            {
+                error = "This printer has no power.";
                 return false;
             }
 
@@ -290,8 +316,43 @@ namespace Coursework_Master_Degree.Items.Computing
             interactions.Add(useDeviceOption);
         }
 
+        private void RefreshUseOption()
+        {
+            bool hasPower = HasPower;
+            useDeviceOption.Info = hasPower ? "Use device" : "No power";
+            useDeviceOption.OnExecute = hasPower ? RequestUse : null;
+        }
+
+        public void DisconnectAllPrinters()
+        {
+            PruneMissingPrinters();
+
+            if (boundPrinters.Count == 0)
+            {
+                ActivePrinter = null;
+                return;
+            }
+
+            List<Printer> printers = new List<Printer>(boundPrinters);
+
+            foreach (Printer printer in printers)
+            {
+                if (printer != null)
+                {
+                    UnbindPrinter(printer);
+                }
+            }
+
+            ActivePrinter = null;
+        }
+
         private void RequestUse()
         {
+            if (!HasPower)
+            {
+                return;
+            }
+
             UseRequested?.Invoke(this);
 
             if (GameStateManager.Instance == null)
@@ -304,6 +365,63 @@ namespace Coursework_Master_Degree.Items.Computing
 
             GameStateManager.Instance.ChangeState(
                 new GameStateDeviceInterface(this));
+        }
+
+        private void SubscribePower()
+        {
+            powerData = GetComponent<ItemPowerDataHolder>();
+
+            if (powerData == null)
+            {
+                return;
+            }
+
+            powerData.PowerStateChanged -= HandlePowerStateChanged;
+            powerData.PowerStateChanged += HandlePowerStateChanged;
+        }
+
+        private void UnsubscribePower()
+        {
+            if (powerData == null)
+            {
+                return;
+            }
+
+            powerData.PowerStateChanged -= HandlePowerStateChanged;
+        }
+
+        private void SyncPowerState()
+        {
+            if (Power == null)
+            {
+                return;
+            }
+
+            HandlePowerStateChanged(Power);
+        }
+
+        private void HandlePowerStateChanged(ItemPowerDataHolder power)
+        {
+            if (power == null || power != Power)
+            {
+                return;
+            }
+
+            if (power.IsPowered)
+            {
+                SetScreenOn(true);
+                return;
+            }
+
+            SetScreenOn(false);
+            DisconnectAllPrinters();
+
+            GameStateManager manager = GameStateManager.Instance;
+
+            if (manager != null && manager.DeviceController != null)
+            {
+                manager.DeviceController.NotifyDevicePowerLost(this);
+            }
         }
 
         private void AutoAssign()

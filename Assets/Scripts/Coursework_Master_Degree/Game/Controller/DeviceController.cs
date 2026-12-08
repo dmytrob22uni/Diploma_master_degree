@@ -184,6 +184,16 @@ namespace Coursework_Master_Degree.Game.Controller
             }
         }
 
+        public void NotifyDevicePowerLost(Device device)
+        {
+            if (device == null || !consoleOpen || consoleDevice != device)
+            {
+                return;
+            }
+
+            RequestCloseConsole();
+        }
+
         // === Bind mode ===============================================================================================
 
         public void RequestBindMode(DeviceBindMode mode)

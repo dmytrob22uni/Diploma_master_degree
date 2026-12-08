@@ -46,6 +46,12 @@ namespace Coursework_Master_Degree.Items.FFF.Jobs
                 return result;
             }
 
+            if (!printer.HasPower)
+            {
+                result.Errors.Add(
+                    "Printer has no power. Connect its wall plug.");
+            }
+
             float uniformScale = placement != null
                 ? placement.UniformScale
                 : 1.0f;
