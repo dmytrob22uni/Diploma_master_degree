@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using Coursework_Master_Degree.Items;
 using Coursework_Master_Degree.Items.Part;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.Items.FFF;
@@ -152,6 +153,12 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 {
                     if (item.gameObject == cachedItemGameObject)
                     {
+                        if (item.TryGetComponent(out WallSwitch wallSwitch))
+                        {
+                            ItemHoverInfoText.text =
+                                BuildItemDisplayName(item, wallSwitch);
+                        }
+
                         return;
                     }
 
@@ -183,7 +190,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                         ? item
                         : default;
 
-                    string info = item.ItemMetaData.Name;
+                    string info = BuildItemDisplayName(item);
 
                     if (ShowBusyPrinterStatus(item.gameObject))
                     {
@@ -245,6 +252,32 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ClearCached();
                 ClearHover();
             }
+        }
+
+        private static string BuildItemDisplayName(ItemDataHolder item)
+        {
+            if (item != null &&
+                item.TryGetComponent(out WallSwitch wallSwitch))
+            {
+                return BuildItemDisplayName(item, wallSwitch);
+            }
+
+            return item != null && item.ItemMetaData != null
+                ? item.ItemMetaData.Name
+                : string.Empty;
+        }
+
+        private static string BuildItemDisplayName(
+            ItemDataHolder item,
+            WallSwitch wallSwitch)
+        {
+            string name = item != null && item.ItemMetaData != null
+                ? item.ItemMetaData.Name
+                : string.Empty;
+
+            string state = wallSwitch.IsOn ? "On" : "Off";
+
+            return $"{name} ({state})";
         }
 
         private static bool IsWearInspectAvailable(ItemDataHolder item)

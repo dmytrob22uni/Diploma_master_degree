@@ -6,6 +6,7 @@ using Coursework_Master_Degree.Items.Computing;
 using Coursework_Master_Degree.Items.FFF;
 using Coursework_Master_Degree.Items.Ghosts;
 using Coursework_Master_Degree.Items.Part;
+using Coursework_Master_Degree.Items.Power;
 using Coursework_Master_Degree.Items.Surface;
 using Coursework_Master_Degree.Items.Wear;
 using Coursework_Master_Degree.ObjectsToPrint;
@@ -65,6 +66,12 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private const string PrinterBoundReason = "Connected to a device";
         private const string PrinterBoundDescription =
             "Disconnect this printer from its device before selling.";
+        private const string SwitchConnectedReason = "Connected to lamps";
+        private const string SwitchConnectedDescription =
+            "Disconnect this switch from its lamps before selling.";
+        private const string LampConnectedReason = "Connected to a switch";
+        private const string LampConnectedDescription =
+            "Disconnect this lamp from its switch before selling.";
 
         private static readonly int SellingStatePropertyID = Shader.PropertyToID("_selling_state");
 
@@ -224,6 +231,28 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             {
                 target.State = SellingState.Wrong;
                 target.Reason = ConnectedToPrinterReason;
+
+                return target;
+            }
+
+            WallSwitch wallSwitch = item.GetComponent<WallSwitch>();
+
+            if (wallSwitch != null && wallSwitch.HasConnections)
+            {
+                target.State = SellingState.Wrong;
+                target.Reason = SwitchConnectedReason;
+                target.Description = SwitchConnectedDescription;
+
+                return target;
+            }
+
+            LightFixture lightFixture = item.GetComponent<LightFixture>();
+
+            if (lightFixture != null && lightFixture.BoundSwitch != null)
+            {
+                target.State = SellingState.Wrong;
+                target.Reason = LampConnectedReason;
+                target.Description = LampConnectedDescription;
 
                 return target;
             }
@@ -712,6 +741,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                 target.Item.RemoveFromSurface();
                 RemoveNestedFreePartPlacements(target.Item);
+                DetachLightingConnections(target.Item);
                 DestroyItemGhosts(target.Item);
                 target.Item.gameObject.SetActive(false);
 
@@ -771,6 +801,21 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 item.GetComponentsInChildren<ObjectToPrintDataHolder>(true))
             {
                 DestroyObjectToPrintGhosts(objectToPrint);
+            }
+        }
+
+        private static void DetachLightingConnections(ItemDataHolder item)
+        {
+            foreach (WallSwitch wallSwitch in
+                item.GetComponentsInChildren<WallSwitch>(true))
+            {
+                wallSwitch.DisconnectAllForRemoval();
+            }
+
+            foreach (LightFixture lightFixture in
+                item.GetComponentsInChildren<LightFixture>(true))
+            {
+                lightFixture.DetachForRemoval();
             }
         }
 
