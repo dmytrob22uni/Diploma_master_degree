@@ -84,7 +84,9 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 }
 
                 ghostPosition = movableTransform.position;
-                ghostRotation = movableTransform.rotation;
+                ghostRotation = value.PowerPlug != null
+                    ? value.PowerPlug.PlacementDefaultRotation
+                    : movableTransform.rotation;
                 ghostNormal = Vector3.up;
                 hasGhostNormal = false;
                 surfaceYaw = 0.0f;
@@ -466,6 +468,12 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             if (ghostGameObject.transform.parent != null)
             {
                 ghostGameObject.transform.SetParent(null, true);
+            }
+
+            if (carriedPowerPlug != null)
+            {
+                ghostRotation = carriedPowerPlug.PlacementDefaultRotation;
+                ghostGameObject.transform.rotation = ghostRotation;
             }
 
             ghostGameObject.transform.position = ghostPosition;

@@ -21,8 +21,36 @@ namespace Coursework_Master_Degree.Items.Power
         private Quaternion fallbackHomeRotation;
         private bool hasFallbackHome;
 
+        private Quaternion moveDefaultRotation;
+        private bool hasMoveDefaultRotation;
+
         public PowerSocket ConnectedSocket => connectedSocket;
         public bool IsConnected => connectedSocket != null;
+
+        /// <summary>
+        /// Rotation used by the carried placement ghost when it is not snapped
+        /// to an outlet. Taking a plugged plug starts from its authored home
+        /// rotation instead of keeping the outlet's rotation.
+        /// </summary>
+        public Quaternion PlacementDefaultRotation
+        {
+            get
+            {
+                if (hasMoveDefaultRotation)
+                {
+                    return moveDefaultRotation;
+                }
+
+                if (homeLocation != null)
+                {
+                    return homeLocation.rotation;
+                }
+
+                return hasFallbackHome
+                    ? fallbackHomeRotation
+                    : transform.rotation;
+            }
+        }
 
         public void ConfigureRuntime(ItemPowerDataHolder owner)
         {
@@ -114,6 +142,17 @@ namespace Coursework_Master_Degree.Items.Power
         /// </summary>
         public void BeginMove()
         {
+            Quaternion homeRotation = homeLocation != null
+                ? homeLocation.rotation
+                : hasFallbackHome
+                    ? fallbackHomeRotation
+                    : transform.rotation;
+
+            moveDefaultRotation = connectedSocket != null
+                ? homeRotation
+                : transform.rotation;
+            hasMoveDefaultRotation = true;
+
             returnSocket = null;
 
             if (connectedSocket == null)
