@@ -575,7 +575,8 @@ namespace Coursework_Master_Degree.Items.Power
 
                         if (plug == null ||
                             !plug.isActiveAndEnabled ||
-                            plug.Owner == null)
+                            plug.Owner == null ||
+                            !CanPowerConsumer(plug.Owner))
                         {
                             continue;
                         }
@@ -630,6 +631,42 @@ namespace Coursework_Master_Degree.Items.Power
             {
                 isRecomputing = false;
             }
+        }
+
+        private static bool CanPowerConsumer(ItemPowerDataHolder consumer)
+        {
+            if (consumer == null ||
+                consumer.ItemType != ItemType.Printer)
+            {
+                return true;
+            }
+
+            Printer printer = consumer.GetComponent<Printer>();
+
+            if (printer == null)
+            {
+                return true;
+            }
+
+            for (int index = 0; index < nodes.Count; index++)
+            {
+                ItemPowerDataHolder battery = nodes[index];
+
+                if (battery == null ||
+                    !battery.isActiveAndEnabled ||
+                    battery.ItemType != ItemType.BatteryCloset ||
+                    Printer.FindFor(battery.gameObject) != printer)
+                {
+                    continue;
+                }
+
+                if (!battery.IsOn)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static void PruneNulls()

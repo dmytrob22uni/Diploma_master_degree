@@ -58,6 +58,7 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             power.ToggleOnState();
+            PowerSystem.NotifyChanged();
             ApplyVisualState();
         }
 
