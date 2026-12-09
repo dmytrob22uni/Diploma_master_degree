@@ -15,3 +15,5 @@ MonoBehaviour:
   ObjectsToPrintListName: Animal
   ObjectToPrintMetasList:
   - {fileID: 11400000, guid: 1aad6c18fb6dd8235a5e423621e98a79, type: 2}
+  - {fileID: 11400000, guid: 54fc1736516c2922499b4490f7a54409, type: 2}
+  - {fileID: 11400000, guid: 7234442085e935ac1a2198bbb1aa284d, type: 2}
