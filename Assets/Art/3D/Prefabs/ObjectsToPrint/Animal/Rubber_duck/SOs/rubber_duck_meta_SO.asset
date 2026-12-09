@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fff489806b500ff98b8ddd4be7c302ed, type: 3}
+  m_Name: rubber_duck_meta_SO
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint.ObjectToPrintMetaSO
+  Id: object_to_print_rubber_duck
+  Name: Rubber duck
+  Description: A classic rubber duck bath toy.
+  Prefab: {fileID: 3119528761617362626, guid: 99d2d3603a30163e99e099e303b5db9b, type: 3}
+  Icon: {fileID: 2800000, guid: 3a91972ba02c1e921ab17f8ac9e26965, type: 3}
+  ObjectToPrintTypes: 00000000i
