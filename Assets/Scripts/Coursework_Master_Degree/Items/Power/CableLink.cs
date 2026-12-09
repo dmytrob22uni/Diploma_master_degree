@@ -591,6 +591,14 @@ namespace Coursework_Master_Degree.Items.Power
             return nearestDistance < float.PositiveInfinity;
         }
 
+        private static bool SupportsClosestPoint(Collider collider)
+        {
+            return collider is BoxCollider ||
+                collider is SphereCollider ||
+                collider is CapsuleCollider ||
+                collider is MeshCollider meshCollider && meshCollider.convex;
+        }
+
         private Vector3 ResolvePoint(
             Vector3 point,
             float radius,
@@ -613,7 +621,30 @@ namespace Coursework_Master_Degree.Items.Power
                     continue;
                 }
 
-                Vector3 closest = collider.ClosestPoint(point);
+                // Physics.ClosestPoint warns for non-convex meshes and other
+                // unsupported collider types. Use their bounds as a cheap
+                // fallback, while still ignoring huge room-sized volumes.
+                Vector3 closest;
+
+                if (SupportsClosestPoint(collider))
+                {
+                    closest = collider.ClosestPoint(point);
+                }
+                else
+                {
+                    Bounds fallbackBounds = collider.bounds;
+                    Vector3 fallbackSize = fallbackBounds.size;
+
+                    if (fallbackSize.x > MaxThinColliderAxis &&
+                        fallbackSize.y > MaxThinColliderAxis &&
+                        fallbackSize.z > MaxThinColliderAxis)
+                    {
+                        continue;
+                    }
+
+                    closest = fallbackBounds.ClosestPoint(point);
+                }
+
                 Vector3 delta = point - closest;
                 float distance = delta.magnitude;
 
