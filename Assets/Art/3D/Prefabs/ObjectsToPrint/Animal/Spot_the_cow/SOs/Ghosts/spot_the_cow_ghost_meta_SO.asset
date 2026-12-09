@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe9f0210d851f2a288971b144449afa3, type: 3}
+  m_Name: spot_the_cow_ghost_meta_SO
+  m_EditorClassIdentifier: Assembly-CSharp::Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint.Ghost.ObjectToPrintGhostMetaSO
+  ObjectToPrintTypesToPrefabsList:
+  - ObjectToPrintGhostType: 0
+    ObjectToPrintGhostGameObject: {fileID: 320996578946436059, guid: 608a28b8113aa9260b737f29b25b8832, type: 3}
+  - ObjectToPrintGhostType: 1
+    ObjectToPrintGhostGameObject: {fileID: 2922790121712218720, guid: 94e8d97871951f316bd6a6f5615dfed4, type: 3}
+  - ObjectToPrintGhostType: 2
+    ObjectToPrintGhostGameObject: {fileID: 7194164162158383876, guid: dd92a969ada5d62cfa32ba341fcfeb1a, type: 3}
+  - ObjectToPrintGhostType: 3
+    ObjectToPrintGhostGameObject: {fileID: 5901774698669634373, guid: 30e8edc627f0701b3807acf24abd4700, type: 3}
+  - ObjectToPrintGhostType: 4
+    ObjectToPrintGhostGameObject: {fileID: 7080351001452520024, guid: b76cea8150635ca46b60f35cd94acb98, type: 3}
