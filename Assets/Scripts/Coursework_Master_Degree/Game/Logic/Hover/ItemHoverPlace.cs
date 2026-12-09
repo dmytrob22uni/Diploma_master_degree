@@ -107,15 +107,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 carriedPowerPlug = value.PowerPlug;
                 hoveredPowerSocket = null;
                 powerSocketInfo = default;
-
-                if (carriedPowerPlug != null)
-                {
-                    // Manually placed scene items may have been added after
-                    // the runtime power bootstrap; make sure their outlets
-                    // exist before the player starts targeting them.
-                    PowerSystem.EnsureSceneRuntimeComponents();
-                }
-
                 isPlacementStateApplied = false;
 
                 CancelRoot.SetActive(value.IsCancelAvailable);
@@ -247,7 +238,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     if (powerItem != null &&
                         powerItem.IsPowerDeliveringItem())
                     {
-                        powerItem.ConfigureRuntime();
                         powerItem.TryGetNearestSocket(
                             hit.point,
                             PowerSocketSearchRadius,
@@ -314,7 +304,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private void SetPowerSocketTarget(PowerSocket socket)
         {
-            bool changed = hoveredPowerSocket != socket;
+            if (hoveredPowerSocket == socket && isPlacementStateApplied)
+            {
+                return;
+            }
+
             hoveredPowerSocket = socket;
 
             string reason = socket.CanAccept(carriedPowerPlug, out _);
@@ -323,18 +317,15 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ? $"Connect {socket.ResolveDisplayName()}"
                 : reason;
 
-            if (changed)
-            {
-                isPlacementStateApplied = false;
+            isPlacementStateApplied = false;
 
-                ghostGameObject.transform.SetParent(socket.transform, false);
-                ghostGameObject.transform.localPosition = Vector3.zero;
-                ghostGameObject.transform.localRotation = Quaternion.identity;
-                ghostGameObject.transform.localScale = Vector3.one;
+            ghostGameObject.transform.SetParent(socket.transform, false);
+            ghostGameObject.transform.localPosition = Vector3.zero;
+            ghostGameObject.transform.localRotation = Quaternion.identity;
+            ghostGameObject.transform.localScale = Vector3.one;
 
-                ghostPosition = socket.transform.position;
-                ghostRotation = socket.transform.rotation;
-            }
+            ghostPosition = socket.transform.position;
+            ghostRotation = socket.transform.rotation;
 
             TrySetPlacementState(isRight);
         }
