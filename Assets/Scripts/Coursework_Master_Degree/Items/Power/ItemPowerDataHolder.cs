@@ -77,6 +77,7 @@ namespace Coursework_Master_Degree.Items.Power
                 ItemType == ItemType.FluorescentLamp ||
                 ItemType == ItemType.LEDLamp ||
                 ItemType == ItemType.WallSocket ||
+                IsBatteryItem() ||
                 IsDeviceItem();
         }
 
@@ -98,6 +99,11 @@ namespace Coursework_Master_Degree.Items.Power
         {
             return
                 ItemType == ItemType.WallSwitch;
+        }
+
+        public bool IsBatteryItem()
+        {
+            return ItemType == ItemType.BatteryCloset;
         }
 
         public bool IsDeviceItem()
@@ -210,12 +216,18 @@ namespace Coursework_Master_Degree.Items.Power
         {
             PowerSystem.Register(this);
             ConfigureRuntime();
+            PowerSystem.NotifyChanged();
         }
 
         private void OnDisable()
         {
             PowerSystem.Unregister(this);
-            PowerSystem.HandleNodeDisabled(this);
+        }
+
+        private void OnDestroy()
+        {
+            PowerSystem.Unregister(this);
+            PowerSystem.ReleaseItemConnections(gameObject);
         }
 
         private void OnValidate()

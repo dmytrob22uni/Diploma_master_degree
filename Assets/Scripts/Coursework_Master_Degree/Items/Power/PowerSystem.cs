@@ -228,6 +228,39 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             bool changed = false;
+
+            // A connected plug is parented to an outlet, not to its owner,
+            // so resolve ownership through the power nodes as well.
+            ItemPowerDataHolder[] owners =
+                item.GetComponentsInChildren<ItemPowerDataHolder>(true);
+
+            for (int ownerIndex = 0;
+                ownerIndex < owners.Length;
+                ownerIndex++)
+            {
+                ItemPowerDataHolder owner = owners[ownerIndex];
+
+                if (owner == null)
+                {
+                    continue;
+                }
+
+                for (int plugIndex = 0;
+                    plugIndex < plugs.Count;
+                    plugIndex++)
+                {
+                    PowerPlug plug = plugs[plugIndex];
+
+                    if (plug != null &&
+                        plug.Owner == owner &&
+                        plug.IsConnected)
+                    {
+                        plug.ForceDisconnect(true, false);
+                        changed = true;
+                    }
+                }
+            }
+
             PowerPlug[] itemPlugs =
                 item.GetComponentsInChildren<PowerPlug>(true);
 
@@ -262,15 +295,30 @@ namespace Coursework_Master_Degree.Items.Power
             }
         }
 
-        public static void HandleNodeDisabled(ItemPowerDataHolder node)
+        public static string GetTakeBlockReason(GameObject item)
         {
-            if (node == null)
+            if (item == null ||
+                !item.TryGetComponent(out ItemPowerDataHolder holder) ||
+                holder.ItemType != ItemType.WallSocket)
             {
-                return;
+                return null;
             }
 
-            ReleaseItemConnections(node.gameObject);
-            NotifyChanged();
+            PowerSocket[] itemSockets =
+                item.GetComponentsInChildren<PowerSocket>(true);
+
+            for (int index = 0; index < itemSockets.Length; index++)
+            {
+                PowerSocket socket = itemSockets[index];
+
+                if (socket != null && socket.IsConnected)
+                {
+                    return "Disconnect the plugs from this wall socket " +
+                        "before moving it.";
+                }
+            }
+
+            return null;
         }
 
         private static ItemPowerDataHolder EnsurePowerComponents(
@@ -294,6 +342,7 @@ namespace Coursework_Master_Degree.Items.Power
 
             ResolveItemType(holder, item);
             holder.ConfigureRuntime();
+            LightingItemFactory.Ensure(item.gameObject);
             Register(holder);
             return holder;
         }
@@ -459,6 +508,18 @@ namespace Coursework_Master_Degree.Items.Power
             {
                 holder.ItemType = ItemType.LEDLamp;
             }
+            else if (id.IndexOf(
+                    "battery_closet_adapter",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                holder.ItemType = ItemType.BatteryClosetAdapter;
+            }
+            else if (id.IndexOf(
+                    "battery_closet",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                holder.ItemType = ItemType.BatteryCloset;
+            }
         }
 
         private static void Recompute()
@@ -528,6 +589,30 @@ namespace Coursework_Master_Degree.Items.Power
                     if (!changed)
                     {
                         break;
+                    }
+                }
+
+                // A battery closet is an installed printer part. It reports
+                // receiving power while the printer it belongs to is powered,
+                // so its diode follows the wall-plug state.
+                for (int index = 0; index < nodes.Count; index++)
+                {
+                    ItemPowerDataHolder node = nodes[index];
+
+                    if (node == null ||
+                        node.ItemType != ItemType.BatteryCloset)
+                    {
+                        continue;
+                    }
+
+                    Printer printer = Printer.FindFor(node.gameObject);
+                    ItemPowerDataHolder printerPower =
+                        printer != null ? printer.Power : null;
+
+                    if (printerPower != null &&
+                        powered.Contains(printerPower))
+                    {
+                        powered.Add(node);
                     }
                 }
 

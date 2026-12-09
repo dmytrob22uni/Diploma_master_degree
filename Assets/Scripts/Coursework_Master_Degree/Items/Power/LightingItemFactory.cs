@@ -18,6 +18,12 @@ namespace Coursework_Master_Degree.Items.Power
                 return;
             }
 
+            if (power.IsBatteryItem())
+            {
+                EnsureBatterySwitch(power);
+                return;
+            }
+
             if (power.IsPowerControllingItem())
             {
                 if (!item.TryGetComponent(out WallSwitch _))
@@ -32,6 +38,33 @@ namespace Coursework_Master_Degree.Items.Power
                 !item.TryGetComponent(out LightFixture _))
             {
                 item.AddComponent<LightFixture>();
+            }
+        }
+
+        private static void EnsureBatterySwitch(ItemPowerDataHolder power)
+        {
+            if (power == null ||
+                power.TumblerToRotations == null ||
+                power.TumblerToRotations.ItemPart == null)
+            {
+                return;
+            }
+
+            Transform tumbler = power.TumblerToRotations.ItemPart.transform;
+            Collider[] colliders = tumbler.GetComponentsInChildren<Collider>(
+                true);
+
+            for (int index = 0; index < colliders.Length; index++)
+            {
+                Collider collider = colliders[index];
+
+                if (collider == null ||
+                    collider.GetComponent<BatteryClosetSwitch>() != null)
+                {
+                    continue;
+                }
+
+                collider.gameObject.AddComponent<BatteryClosetSwitch>();
             }
         }
     }
