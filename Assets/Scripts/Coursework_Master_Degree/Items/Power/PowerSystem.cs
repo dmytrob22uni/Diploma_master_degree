@@ -642,31 +642,7 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             Printer printer = consumer.GetComponent<Printer>();
-
-            if (printer == null)
-            {
-                return true;
-            }
-
-            for (int index = 0; index < nodes.Count; index++)
-            {
-                ItemPowerDataHolder battery = nodes[index];
-
-                if (battery == null ||
-                    !battery.isActiveAndEnabled ||
-                    battery.ItemType != ItemType.BatteryCloset ||
-                    Printer.FindFor(battery.gameObject) != printer)
-                {
-                    continue;
-                }
-
-                if (!battery.IsOn)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return printer == null || printer.IsPowerHardwareReady;
         }
 
         private static void PruneNulls()
