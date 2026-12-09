@@ -252,6 +252,11 @@ namespace Coursework_Master_Degree.Items.Computing
 
         public void SetScreenOn(bool on)
         {
+            if (on && Power != null && !Power.IsPowered)
+            {
+                on = false;
+            }
+
             if (Screen != null)
             {
                 Screen.SetOn(on);

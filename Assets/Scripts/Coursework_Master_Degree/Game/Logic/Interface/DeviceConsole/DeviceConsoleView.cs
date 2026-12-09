@@ -231,6 +231,28 @@ namespace Coursework_Master_Degree.Game.Logic.Interface.DeviceConsole
                 return;
             }
 
+            // An unpowered device keeps the physical display black; no
+            // authored screen-off UI or console is drawn over it.
+            if (!device.HasPower)
+            {
+                if (panelRoot != null)
+                {
+                    panelRoot.SetActive(false);
+                }
+
+                if (screenOffRoot != null)
+                {
+                    screenOffRoot.SetActive(false);
+                }
+
+                if (consoleRoot != null)
+                {
+                    consoleRoot.SetActive(false);
+                }
+
+                return;
+            }
+
             bool isOn = device.IsDisplayOn;
 
             if (panelRoot != null)
