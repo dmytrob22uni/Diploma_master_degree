@@ -135,6 +135,7 @@ namespace Coursework_Master_Degree.Items.Power
         private const float SurfaceClearanceSkin = 0.001f;
 
         private static Material fallbackMaterial;
+        private static int playerLayer = -1;
 
         private LineRenderer line;
         private Printer printer;
@@ -576,6 +577,7 @@ namespace Coursework_Master_Degree.Items.Power
 
                 if (hit.collider == null ||
                     hit.collider.transform.IsChildOf(ownerRoot) ||
+                    IsPlayerCollider(hit.collider) ||
                     hit.normal.y < minNormalY)
                 {
                     continue;
@@ -589,6 +591,33 @@ namespace Coursework_Master_Degree.Items.Power
             }
 
             return nearestDistance < float.PositiveInfinity;
+        }
+
+        private static bool IsPlayerCollider(Collider collider)
+        {
+            if (collider == null)
+            {
+                return false;
+            }
+
+            if (playerLayer < 0)
+            {
+                playerLayer = LayerMask.NameToLayer("player");
+            }
+
+            if (playerLayer < 0)
+            {
+                return false;
+            }
+
+            if (collider.gameObject.layer == playerLayer)
+            {
+                return true;
+            }
+
+            Rigidbody body = collider.attachedRigidbody;
+            return body != null &&
+                body.gameObject.layer == playerLayer;
         }
 
         private static bool SupportsClosestPoint(Collider collider)
@@ -616,7 +645,8 @@ namespace Coursework_Master_Degree.Items.Power
                 Collider collider = overlapBuffer[index];
 
                 if (collider == null ||
-                    collider.transform.IsChildOf(ownerRoot))
+                    collider.transform.IsChildOf(ownerRoot) ||
+                    IsPlayerCollider(collider))
                 {
                     continue;
                 }
