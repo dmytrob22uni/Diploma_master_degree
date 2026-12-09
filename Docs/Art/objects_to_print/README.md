@@ -42,3 +42,22 @@ editable `.blend` sources remain alongside:
 - `Utah_teapot` - public domain / CC0, classic Utah teapot by Martin Newell
 - `Stanford_dragon` - Stanford 3D Scanning Repository, free for research and
   educational use
+
+## Runtime prefabs and catalog
+
+`Rubber_duck` and `Spot_the_cow` now have the same runtime setup as the bunny:
+
+- root prefabs under `Assets/Art/3D/Prefabs/ObjectsToPrint/Animal/<model>/`
+  with `ObjectToPrintDataHolder`, kinematic `Rigidbody`, mesh collider and
+  four footprint corners;
+- five ghost prefabs per model (`placement`, `printer_bed_placement`,
+  `quality`, `selling`, `printing`), each registered in the model's
+  `ObjectToPrintGhostMetaSO`;
+- `ObjectToPrintMetaSO` assets in each model's `SOs` folder, with generated
+  128 px icons from `Tools/Asset/Prefab Icon Generator`;
+- both metas added to
+  `Assets/SOs/ObjectsToPrint/object_to_print_metas_list_SO.asset`;
+- full independent PrusaSlicer calibration (every material, layer, speed,
+  infill, supports and scale cell) merged into
+  `Assets/SOs/Printing/Printers/Prusa_MK4S/Prusa_MK4S.printprofile` with
+  `source: full`.
