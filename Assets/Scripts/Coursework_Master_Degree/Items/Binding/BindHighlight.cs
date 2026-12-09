@@ -364,10 +364,7 @@ namespace Coursework_Master_Degree.Items.Binding
             {
                 Renderer renderer = renderers[index];
 
-                if (renderer == null ||
-                    renderer == volumeRenderer ||
-                    !renderer.enabled ||
-                    !renderer.gameObject.activeInHierarchy)
+                if (!IsBoundsRenderer(renderer))
                 {
                     continue;
                 }
@@ -412,10 +409,7 @@ namespace Coursework_Master_Degree.Items.Binding
             {
                 Renderer renderer = renderers[index];
 
-                if (renderer == null ||
-                    renderer == volumeRenderer ||
-                    !renderer.enabled ||
-                    !renderer.gameObject.activeInHierarchy)
+                if (!IsBoundsRenderer(renderer))
                 {
                     continue;
                 }
@@ -454,6 +448,18 @@ namespace Coursework_Master_Degree.Items.Binding
 
             targetLocalBounds = bounds;
             hasLocalBounds = true;
+        }
+
+        private bool IsBoundsRenderer(Renderer renderer)
+        {
+            // Procedural cables can reach a far outlet; they must not inflate
+            // the connection volume around the printer itself.
+            return renderer != null &&
+                renderer != volumeRenderer &&
+                renderer is not LineRenderer &&
+                renderer is not TrailRenderer &&
+                renderer.enabled &&
+                renderer.gameObject.activeInHierarchy;
         }
 
         private void EnsureVolume()
