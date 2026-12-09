@@ -56,6 +56,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         [Min(0.1f)]
         public float InstallBlockInfoDuration = 2.0f;
 
+        private const float PowerSocketSearchRadius = 0.15f;
+
         private MaterialPropertyBlock propertyBlock;
         private int propertyID;
 
@@ -105,6 +107,14 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 carriedPowerPlug = value.PowerPlug;
                 hoveredPowerSocket = null;
                 powerSocketInfo = default;
+
+                if (carriedPowerPlug != null)
+                {
+                    // Manually placed scene items may have been added after
+                    // the runtime power bootstrap; make sure their outlets
+                    // exist before the player starts targeting them.
+                    PowerSystem.EnsureSceneRuntimeComponents();
+                }
 
                 isPlacementStateApplied = false;
 
@@ -228,6 +238,30 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 PowerSocket socket = carriedPowerPlug != null
                     ? hit.collider.GetComponentInParent<PowerSocket>()
                     : null;
+
+                if (carriedPowerPlug != null && socket == null)
+                {
+                    ItemPowerDataHolder powerItem =
+                        hit.collider.GetComponentInParent<ItemPowerDataHolder>();
+
+                    if (powerItem != null &&
+                        powerItem.IsPowerDeliveringItem())
+                    {
+                        powerItem.ConfigureRuntime();
+                        powerItem.TryGetNearestSocket(
+                            hit.point,
+                            PowerSocketSearchRadius,
+                            out socket);
+                    }
+                }
+
+                if (carriedPowerPlug != null && socket == null)
+                {
+                    PowerSystem.TryFindNearestSocket(
+                        hit.point,
+                        PowerSocketSearchRadius,
+                        out socket);
+                }
 
                 if (socket != null)
                 {
