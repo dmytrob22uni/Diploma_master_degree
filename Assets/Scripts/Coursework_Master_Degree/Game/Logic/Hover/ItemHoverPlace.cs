@@ -56,8 +56,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         [Min(0.1f)]
         public float InstallBlockInfoDuration = 2.0f;
 
-        private const float PowerSocketSearchRadius = 0.15f;
-
         private MaterialPropertyBlock propertyBlock;
         private int propertyID;
 
@@ -107,6 +105,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 carriedPowerPlug = value.PowerPlug;
                 hoveredPowerSocket = null;
                 powerSocketInfo = default;
+
                 isPlacementStateApplied = false;
 
                 CancelRoot.SetActive(value.IsCancelAvailable);
@@ -230,29 +229,6 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                     ? hit.collider.GetComponentInParent<PowerSocket>()
                     : null;
 
-                if (carriedPowerPlug != null && socket == null)
-                {
-                    ItemPowerDataHolder powerItem =
-                        hit.collider.GetComponentInParent<ItemPowerDataHolder>();
-
-                    if (powerItem != null &&
-                        powerItem.IsPowerDeliveringItem())
-                    {
-                        powerItem.TryGetNearestSocket(
-                            hit.point,
-                            PowerSocketSearchRadius,
-                            out socket);
-                    }
-                }
-
-                if (carriedPowerPlug != null && socket == null)
-                {
-                    PowerSystem.TryFindNearestSocket(
-                        hit.point,
-                        PowerSocketSearchRadius,
-                        out socket);
-                }
-
                 if (socket != null)
                 {
                     SetPowerSocketTarget(socket);
@@ -304,11 +280,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private void SetPowerSocketTarget(PowerSocket socket)
         {
-            if (hoveredPowerSocket == socket && isPlacementStateApplied)
-            {
-                return;
-            }
-
+            bool changed = hoveredPowerSocket != socket;
             hoveredPowerSocket = socket;
 
             string reason = socket.CanAccept(carriedPowerPlug, out _);
@@ -317,15 +289,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ? $"Connect {socket.ResolveDisplayName()}"
                 : reason;
 
-            isPlacementStateApplied = false;
+            if (changed)
+            {
+                isPlacementStateApplied = false;
 
-            ghostGameObject.transform.SetParent(socket.transform, false);
-            ghostGameObject.transform.localPosition = Vector3.zero;
-            ghostGameObject.transform.localRotation = Quaternion.identity;
-            ghostGameObject.transform.localScale = Vector3.one;
+                ghostGameObject.transform.SetParent(socket.transform, false);
+                ghostGameObject.transform.localPosition = Vector3.zero;
+                ghostGameObject.transform.localRotation = Quaternion.identity;
+                ghostGameObject.transform.localScale = Vector3.one;
 
-            ghostPosition = socket.transform.position;
-            ghostRotation = socket.transform.rotation;
+                ghostPosition = socket.transform.position;
+                ghostRotation = socket.transform.rotation;
+            }
 
             TrySetPlacementState(isRight);
         }
