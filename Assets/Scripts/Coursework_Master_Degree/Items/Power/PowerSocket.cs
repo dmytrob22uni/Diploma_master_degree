@@ -169,6 +169,11 @@ namespace Coursework_Master_Degree.Items.Power
         private void OnDisable()
         {
             PowerSystem.Unregister(this);
+        }
+
+        private void OnDestroy()
+        {
+            PowerSystem.Unregister(this);
 
             if (connectedPlug != null)
             {

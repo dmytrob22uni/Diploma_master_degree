@@ -132,12 +132,13 @@ namespace Coursework_Master_Degree.Items
                     }
                 }
 
-                // A plug leaving its item must not keep the item linked to
-                // an outlet while the core item is carried or reset.
+                // A connected wall plug stays in its outlet while the core
+                // item moves; its cable is allowed to stretch to the new
+                // position. Other free parts still reset with the core item.
                 if (mapping.ItemPart.TryGetComponent(out PowerPlug powerPlug) &&
                     powerPlug.IsConnected)
                 {
-                    powerPlug.ForceDisconnect(true, true);
+                    continue;
                 }
 
                 ItemPlacementUtility.ResetFreePart(

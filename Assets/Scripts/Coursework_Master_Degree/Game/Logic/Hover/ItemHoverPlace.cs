@@ -102,6 +102,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
                 itemGameObject.TryGetComponent(out itemDataHolder);
 
+                carriedPowerPlug = value.PowerPlug;
+                hoveredPowerSocket = null;
+                powerSocketInfo = default;
+
                 isPlacementStateApplied = false;
 
                 CancelRoot.SetActive(value.IsCancelAvailable);
@@ -113,6 +117,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         private GameObject itemGameObject;
         private string itemName;
         private ItemDataHolder itemDataHolder;
+
+        private PowerPlug carriedPowerPlug;
+        private PowerSocket hoveredPowerSocket;
+        private string powerSocketInfo;
 
         public PrintedObjectDataHolder PostProcessTarget { get; private set; }
 
@@ -217,6 +225,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 SetPostProcessTarget(hit.collider);
                 SetApplyTarget(hit.collider, hit.point);
 
+                PowerSocket socket = carriedPowerPlug != null
+                    ? hit.collider.GetComponentInParent<PowerSocket>()
+                    : null;
+
+                if (socket != null)
+                {
+                    SetPowerSocketTarget(socket);
+                    return;
+                }
+
+                ClearPowerSocketTarget();
+
                 if (UsesSurfaceNormalPlacement)
                 {
                     SetGhostSurfacePosition(hit.point, hit.normal);
@@ -250,11 +270,51 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 SetInstallTarget(default);
                 SetPostProcessTarget(default);
                 SetApplyTarget(default, default);
+                ClearPowerSocketTarget();
 
                 SetGhostPosition(ray.GetPoint(HoverDistance));
 
                 TrySetPlacementState(false);
             }
+        }
+
+        private void SetPowerSocketTarget(PowerSocket socket)
+        {
+            bool changed = hoveredPowerSocket != socket;
+            hoveredPowerSocket = socket;
+
+            string reason = socket.CanAccept(carriedPowerPlug, out _);
+            bool isRight = string.IsNullOrEmpty(reason);
+            powerSocketInfo = isRight
+                ? $"Connect {socket.ResolveDisplayName()}"
+                : reason;
+
+            if (changed)
+            {
+                isPlacementStateApplied = false;
+
+                ghostGameObject.transform.SetParent(socket.transform, false);
+                ghostGameObject.transform.localPosition = Vector3.zero;
+                ghostGameObject.transform.localRotation = Quaternion.identity;
+                ghostGameObject.transform.localScale = Vector3.one;
+
+                ghostPosition = socket.transform.position;
+                ghostRotation = socket.transform.rotation;
+            }
+
+            TrySetPlacementState(isRight);
+        }
+
+        private void ClearPowerSocketTarget()
+        {
+            if (hoveredPowerSocket == null)
+            {
+                return;
+            }
+
+            hoveredPowerSocket = null;
+            powerSocketInfo = default;
+            isPlacementStateApplied = false;
         }
 
         private void SetInstallTarget(PartsAssembly partsAssembly)
@@ -403,6 +463,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         {
             ghostPosition = position;
 
+            if (ghostGameObject.transform.parent != null)
+            {
+                ghostGameObject.transform.SetParent(null, true);
+            }
+
             ghostGameObject.transform.position = ghostPosition;
         }
 
@@ -419,6 +484,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             ghostRotation = LightingPlacementUtility.BuildSurfaceRotation(
                 ghostNormal,
                 surfaceYaw);
+
+            if (ghostGameObject.transform.parent != null)
+            {
+                ghostGameObject.transform.SetParent(null, true);
+            }
 
             ghostGameObject.transform.SetPositionAndRotation(
                 ghostPosition,
@@ -525,6 +595,13 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
         private void SetupInfoAndPlace()
         {
+            if (hoveredPowerSocket != null)
+            {
+                SetupInfo(powerSocketInfo);
+                SetupPlace(isRightPlacement);
+                return;
+            }
+
             if (isRightPlacement)
             {
                 SetupInfo(rightPlacementInfo);
@@ -579,6 +656,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             itemGameObject = default;
             itemName = default;
             itemDataHolder = default;
+            carriedPowerPlug = default;
             ghostGameObject = default;
             ghostCorners = default;
             influence = default;
@@ -605,6 +683,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             ghostNormal = Vector3.up;
             hasGhostNormal = default;
             surfaceYaw = default;
+            hoveredPowerSocket = default;
+            powerSocketInfo = default;
             installBlockReason = default;
             blockedInfo = default;
             blockedInfoUntil = default;
@@ -648,6 +728,26 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 return;
             }
 
+            if (hoveredPowerSocket != null && carriedPowerPlug != null)
+            {
+                if (!carriedPowerPlug.TryConnectTo(
+                        hoveredPowerSocket,
+                        out string connectionReason))
+                {
+                    ShowInstallBlockedReason(connectionReason);
+                    return;
+                }
+
+                carriedPowerPlug.CompleteMove();
+                ghostGameObject.SetActive(false);
+                CableLink.RefreshAll();
+
+                GameStateManager.Instance.ChangeState(
+                    itemPlaceData.ReturnGameState);
+
+                return;
+            }
+
             var surface = cachedCollider.GetComponentInParent<ItemSurfaceDataHolder>();
             if (surface == null &&
                 (itemPlaceData == null ||
@@ -664,6 +764,7 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 ItemPlacementUtility.PlaceOnSurface(itemGameObject, surface);
             }
 
+            carriedPowerPlug?.CompleteMove();
             ghostGameObject.SetActive(false);
 
             // A wearable free part is moved through its PartLocation carrier,
@@ -681,12 +782,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
 
             movableTransform.SetPositionAndRotation(ghostPosition, ghostRotation);
             CableLink.RefreshAll();
+            PowerSystem.NotifyChanged();
 
             GameStateManager.Instance.ChangeState(itemPlaceData.ReturnGameState);
         }
 
         public void ApplyRotateItem(float direction)
         {
+            if (hoveredPowerSocket != null)
+            {
+                return;
+            }
+
             if (UsesSurfaceNormalPlacement)
             {
                 surfaceYaw = Mathf.Repeat(
@@ -715,6 +822,11 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
         {
             ghostGameObject.SetActive(false);
 
+            if (itemGameObject.TryGetComponent(out PowerPlug powerPlug))
+            {
+                powerPlug.CancelMove();
+            }
+
             itemGameObject.SetActive(true);
 
             Transform movableTransform = itemPlaceData.MovableTransform != null
@@ -725,6 +837,8 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
             {
                 movableTransform.gameObject.SetActive(true);
             }
+
+            PowerSystem.NotifyChanged();
 
             GameStateManager.Instance.ChangeState(itemPlaceData.ReturnGameState);
         }

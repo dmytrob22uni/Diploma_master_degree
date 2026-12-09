@@ -191,6 +191,18 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                         : default;
 
                     string info = BuildItemDisplayName(item);
+                    string takeBlockReason =
+                        PowerSystem.GetTakeBlockReason(item.gameObject);
+
+                    if (!string.IsNullOrEmpty(takeBlockReason))
+                    {
+                        ItemHoverInfoText.text = $"{info} - {takeBlockReason}";
+                        ItemHoverInfoText.gameObject.SetActive(true);
+                        TakeRoot.SetActive(false);
+                        SetupInspectWear(false);
+                        isHoverClear = false;
+                        return;
+                    }
 
                     if (ShowBusyPrinterStatus(item.gameObject))
                     {
@@ -458,21 +470,22 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 return;
             }
 
-            // A wall plug is not placed like a shelf item: taking it enters
-            // the aimed outlet-connection state, even when it was connected.
-            if (cachedItemGameObject.TryGetComponent(out PowerPlug powerPlug))
+            cachedItemGameObject.TryGetComponent(out PowerPlug powerPlug);
+
+            if (powerPlug == null)
             {
-                if (powerPlug.IsConnected)
+                string takeBlockReason =
+                    PowerSystem.GetTakeBlockReason(cachedItemGameObject);
+
+                if (!string.IsNullOrEmpty(takeBlockReason))
                 {
-                    powerPlug.ForceDisconnect(true, true);
+                    ItemHoverInfoText.text = takeBlockReason;
+                    ItemHoverInfoText.gameObject.SetActive(true);
+                    TakeRoot.SetActive(false);
+                    SetupInspectWear(false);
+                    isHoverClear = false;
+                    return;
                 }
-
-                GameStateManager.Instance.ChangeState(
-                    new GameStatePlugConnect(
-                        powerPlug,
-                        PlugConnectMode.Connect));
-
-                return;
             }
 
             bool fromPrintBed = false;
@@ -507,9 +520,10 @@ namespace Coursework_Master_Degree.Game.Logic.Hover
                 }
             }
 
-            // Carrying an outlet or a plugged device must not leave its plugs
-            // linked to sockets they no longer touch.
-            PowerSystem.ReleaseItemConnections(cachedItemGameObject);
+            // A plug keeps its previous outlet while it is being carried so
+            // a cancelled placement can reconnect it. Surface placement and
+            // outlet targeting are both handled by the normal item flow.
+            powerPlug?.BeginMove();
 
             // A wearable free part is carried together with its PartLocation
             // carrier. Regular free parts are their own movable transform.

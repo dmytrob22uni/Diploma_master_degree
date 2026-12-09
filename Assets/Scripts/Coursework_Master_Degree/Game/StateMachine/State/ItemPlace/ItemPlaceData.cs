@@ -19,6 +19,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State.ItemPlace
         public GameObject GhostGameObject;
         public List<MeshRenderer> GhostMeshRenderers;
         public List<Transform> GhostCorners;
+        public PowerPlug PowerPlug;
         public ItemSurfaceDataHolder RequiredSurface;
         public bool IsSurfaceRestricted;
         public LightingMountMode MountMode;

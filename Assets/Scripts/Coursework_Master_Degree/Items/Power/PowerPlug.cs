@@ -13,6 +13,7 @@ namespace Coursework_Master_Degree.Items.Power
         public ItemPowerDataHolder Owner;
 
         private PowerSocket connectedSocket;
+        private PowerSocket returnSocket;
 
         private Transform homeLocation;
         private Transform fallbackHomeParent;
@@ -72,6 +73,8 @@ namespace Coursework_Master_Degree.Items.Power
             bool returnHome = true,
             bool notify = true)
         {
+            returnSocket = null;
+
             if (connectedSocket == null)
             {
                 return;
@@ -102,6 +105,50 @@ namespace Coursework_Master_Degree.Items.Power
             {
                 homeLocation = location;
             }
+        }
+
+        /// <summary>
+        /// Remembers the outlet this plug came from while the player carries
+        /// it. The physical transform is detached but kept where it was so a
+        /// cancelled placement can return it to the same outlet.
+        /// </summary>
+        public void BeginMove()
+        {
+            returnSocket = null;
+
+            if (connectedSocket == null)
+            {
+                return;
+            }
+
+            returnSocket = connectedSocket;
+            PowerSocket socket = connectedSocket;
+            connectedSocket = null;
+            socket.ClearConnectedPlug(this);
+
+            transform.SetParent(null, true);
+            PowerSystem.NotifyChanged();
+        }
+
+        public void CancelMove()
+        {
+            if (returnSocket == null)
+            {
+                return;
+            }
+
+            PowerSocket socket = returnSocket;
+            returnSocket = null;
+
+            if (socket == null || !socket.Connect(this))
+            {
+                ReturnToHome();
+            }
+        }
+
+        public void CompleteMove()
+        {
+            returnSocket = null;
         }
 
         public void ReturnToHome()
@@ -208,6 +255,11 @@ namespace Coursework_Master_Degree.Items.Power
         }
 
         private void OnDisable()
+        {
+            PowerSystem.Unregister(this);
+        }
+
+        private void OnDestroy()
         {
             PowerSystem.Unregister(this);
 

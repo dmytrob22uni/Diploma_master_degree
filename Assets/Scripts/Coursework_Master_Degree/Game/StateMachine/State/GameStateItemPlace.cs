@@ -126,6 +126,7 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
                 GhostGameObject = ghostGameObject,
                 GhostMeshRenderers = ghostMeshRenderers,
                 GhostCorners = ghostCorners,
+                PowerPlug = itemGameObject.GetComponent<PowerPlug>(),
                 RequiredSurface = requiredSurface,
                 IsSurfaceRestricted = isSurfaceRestricted,
                 MountMode = LightingPlacementUtility.GetMountMode(
@@ -170,6 +171,15 @@ namespace Coursework_Master_Degree.Game.StateMachine.State
             ItemDataHolder coreItem = parent != null
                 ? parent.GetComponentInParent<ItemDataHolder>(true)
                 : default;
+
+            // A detached power plug keeps its owning core item even while
+            // its transform is temporarily outside that hierarchy.
+            if (coreItem == null &&
+                itemGameObject.TryGetComponent(out PowerPlug powerPlug) &&
+                powerPlug.Owner != null)
+            {
+                coreItem = powerPlug.Owner.ItemData;
+            }
 
             if (coreItem == null)
             {
