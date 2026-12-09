@@ -102,6 +102,39 @@ namespace Coursework_Master_Degree.Items.Power
             CableLink.RefreshAll();
         }
 
+        public static bool TryFindNearestSocket(
+            Vector3 point,
+            float maxDistance,
+            out PowerSocket socket)
+        {
+            socket = null;
+            float bestDistance = Mathf.Max(0.0f, maxDistance);
+            float bestSqrDistance = bestDistance * bestDistance;
+
+            for (int index = 0; index < sockets.Count; index++)
+            {
+                PowerSocket candidate = sockets[index];
+
+                if (candidate == null || !candidate.IsAvailable)
+                {
+                    continue;
+                }
+
+                float sqrDistance =
+                    (candidate.transform.position - point).sqrMagnitude;
+
+                if (sqrDistance > bestSqrDistance)
+                {
+                    continue;
+                }
+
+                bestSqrDistance = sqrDistance;
+                socket = candidate;
+            }
+
+            return socket != null;
+        }
+
         /// <summary>
         /// Adds the runtime power node/sockets/plugs to an item. Called by
         /// printer and PC roots during Awake so their power starts before the

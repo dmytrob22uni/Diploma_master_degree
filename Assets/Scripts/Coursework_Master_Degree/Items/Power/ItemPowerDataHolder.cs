@@ -188,6 +188,39 @@ namespace Coursework_Master_Degree.Items.Power
             }
         }
 
+        public bool TryGetNearestSocket(
+            Vector3 point,
+            float maxDistance,
+            out PowerSocket socket)
+        {
+            socket = null;
+            float bestDistance = Mathf.Max(0.0f, maxDistance);
+            float bestSqrDistance = bestDistance * bestDistance;
+
+            for (int index = 0; index < sockets.Count; index++)
+            {
+                PowerSocket candidate = sockets[index];
+
+                if (candidate == null || !candidate.IsAvailable)
+                {
+                    continue;
+                }
+
+                float sqrDistance =
+                    (candidate.transform.position - point).sqrMagnitude;
+
+                if (sqrDistance > bestSqrDistance)
+                {
+                    continue;
+                }
+
+                bestSqrDistance = sqrDistance;
+                socket = candidate;
+            }
+
+            return socket != null;
+        }
+
         public void RegisterSocket(PowerSocket socket)
         {
             if (socket != null && !sockets.Contains(socket))
