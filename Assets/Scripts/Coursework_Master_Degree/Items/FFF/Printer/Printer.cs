@@ -129,6 +129,8 @@ namespace Coursework_Master_Degree.Items.FFF
         public Transform BatteryClosetPlugDisconnectedLocation;
 
         private const string BatteryClosetRole = "battery_closet";
+        private const string BatteryClosetAdapterRole =
+            "battery_closet_adapter";
 
         [Header("Service")]
         [Tooltip("Parts that cannot be swapped while a print is paused.")]
@@ -770,6 +772,74 @@ namespace Coursework_Master_Degree.Items.FFF
             return slot != null
                 ? GetSpoolLocation(new SpoolSlotId(slot.Id))
                 : null;
+        }
+
+        /// <summary>
+        /// Returns an occupied docking socket for the role, preferring the
+        /// enclosure when the printer is docked inside one.
+        /// </summary>
+        public PartLocation GetInstalledDockingLocation(string role)
+        {
+            PrinterEnclosure enclosure = DockedEnclosure;
+
+            if (enclosure != null)
+            {
+                PartLocation enclosureLocation =
+                    enclosure.FindDockingTarget(role)?.Location;
+
+                if (enclosureLocation != null &&
+                    enclosureLocation.IsOccupied)
+                {
+                    return enclosureLocation;
+                }
+            }
+
+            PartLocation printerLocation =
+                GetDockingSource(role)?.Location;
+
+            return printerLocation != null && printerLocation.IsOccupied
+                ? printerLocation
+                : null;
+        }
+
+        public bool IsBatteryClosetInstalled =>
+            GetInstalledDockingLocation(BatteryClosetRole) != null;
+
+        public bool IsBatteryClosetAdapterInstalled =>
+            GetInstalledDockingLocation(BatteryClosetAdapterRole) != null;
+
+        public ItemPowerDataHolder InstalledBatteryClosetPower
+        {
+            get
+            {
+                PartLocation location =
+                    GetInstalledDockingLocation(BatteryClosetRole);
+
+                return location != null && location.InstalledPart != null
+                    ? location.InstalledPart
+                        .GetComponentInChildren<ItemPowerDataHolder>(true)
+                    : null;
+            }
+        }
+
+        /// <summary>
+        /// A printer only accepts power when the battery closet and its adapter
+        /// are installed and the battery tumbler is switched on. The plug's
+        /// connection to a powered outlet is checked by the power chain.
+        /// </summary>
+        public bool IsPowerHardwareReady
+        {
+            get
+            {
+                if (!IsBatteryClosetInstalled ||
+                    !IsBatteryClosetAdapterInstalled)
+                {
+                    return false;
+                }
+
+                ItemPowerDataHolder battery = InstalledBatteryClosetPower;
+                return battery != null && battery.IsOn;
+            }
         }
 
         public PrinterDockingSource GetDockingSource(string role)
@@ -2010,6 +2080,7 @@ namespace Coursework_Master_Degree.Items.FFF
         public void NotifyPartChanged(PartLocation location)
         {
             UpdateBatteryClosetPlug();
+            PowerSystem.NotifyChanged();
 
             if (!isCalibrated ||
                 location == null ||
