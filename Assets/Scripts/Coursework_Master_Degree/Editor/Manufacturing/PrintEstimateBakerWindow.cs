@@ -40,6 +40,14 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             Stopped
         }
 
+        private enum SlicerChoice
+        {
+            NativeConsole,
+            Native,
+            DockerWrapper,
+            Custom
+        }
+
         private sealed class PrinterEntry
         {
             public PrintBakePrinterDto Config;
@@ -71,6 +79,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private GUIStyle wrappedLogStyle;
         private string pythonPath = "python3";
         private string prusaSlicerPath = "prusa-slicer";
+        private SlicerChoice slicerChoice = SlicerChoice.Native;
         private string pythonProbeStatus = string.Empty;
         private string slicerProbeStatus = string.Empty;
         private DockerDaemonState dockerDaemonState = DockerDaemonState.Unknown;
@@ -98,14 +107,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 "Print Estimate Baker");
         }
 
+        private static string DockerWrapperPath => Path.Combine(
+            PrintBakeCli.PipelineDirectory,
+            "prusa-slicer-docker.sh");
+
         private void OnEnable()
         {
             minSize = new Vector2(760.0f, 760.0f);
             pythonPath = EditorPrefs.GetString(PythonPrefKey, "python3");
 
-            string dockerSlicer = Path.Combine(
-                PrintBakeCli.PipelineDirectory,
-                "prusa-slicer-docker.sh");
             string defaultSlicer = ResolveDefaultSlicer();
             prusaSlicerPath = EditorPrefs.GetString(
                 SlicerPrefKey,
@@ -115,7 +125,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             // PrusaSlicer CLI was available. Migrate that stored default once.
             if (EditorPrefs.GetBool(SlicerMigrationPrefKey, false) == false)
             {
-                if (SamePath(prusaSlicerPath, dockerSlicer) &&
+                if (SamePath(prusaSlicerPath, DockerWrapperPath) &&
                     HasNativeSlicer())
                 {
                     prusaSlicerPath = defaultSlicer;
@@ -124,6 +134,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
                 EditorPrefs.SetBool(SlicerMigrationPrefKey, true);
             }
+
+            slicerChoice = DetectSlicerChoice(prusaSlicerPath);
 
             if (IsDockerWrapperSelected())
             {
@@ -157,11 +169,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 return "prusa-slicer";
             }
 
-            string dockerSlicer = Path.Combine(
-                PrintBakeCli.PipelineDirectory,
-                "prusa-slicer-docker.sh");
-            return File.Exists(dockerSlicer)
-                ? dockerSlicer
+            return File.Exists(DockerWrapperPath)
+                ? DockerWrapperPath
                 : "prusa-slicer";
         }
 
@@ -175,24 +184,67 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private bool IsDockerWrapperSelected()
         {
-            if (string.IsNullOrWhiteSpace(prusaSlicerPath))
+            return IsDockerWrapperPath(prusaSlicerPath);
+        }
+
+        private static bool IsDockerWrapperPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
             {
                 return false;
             }
 
-            string dockerSlicer = Path.Combine(
-                PrintBakeCli.PipelineDirectory,
-                "prusa-slicer-docker.sh");
-
-            if (SamePath(prusaSlicerPath, dockerSlicer))
+            if (SamePath(path, DockerWrapperPath))
             {
                 return true;
             }
 
             return string.Equals(
-                Path.GetFileName(prusaSlicerPath.Trim()),
-                Path.GetFileName(dockerSlicer),
+                Path.GetFileName(path.Trim()),
+                Path.GetFileName(DockerWrapperPath),
                 StringComparison.Ordinal);
+        }
+
+        private static SlicerChoice DetectSlicerChoice(string path)
+        {
+            if (IsDockerWrapperPath(path))
+            {
+                return SlicerChoice.DockerWrapper;
+            }
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return SlicerChoice.Custom;
+            }
+
+            string value = path.Trim();
+
+            if (IsNativeSlicerCommand(value, "prusa-slicer-console"))
+            {
+                return SlicerChoice.NativeConsole;
+            }
+
+            if (IsNativeSlicerCommand(value, "prusa-slicer"))
+            {
+                return SlicerChoice.Native;
+            }
+
+            return SlicerChoice.Custom;
+        }
+
+        private static bool IsNativeSlicerCommand(
+            string value,
+            string command)
+        {
+            if (string.Equals(value, command, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return PrintBakeCli.TryResolveExecutable(
+                    command,
+                    out string resolved) &&
+                SamePath(value, resolved);
         }
 
         private static bool SamePath(string left, string right)
@@ -252,9 +304,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             using (new EditorGUILayout.HorizontalScope())
             {
                 pythonPath = EditorGUILayout.TextField("Python", pythonPath);
-                prusaSlicerPath = EditorGUILayout.TextField(
-                    "PrusaSlicer",
-                    prusaSlicerPath);
 
                 if (GUILayout.Button(
                         "Check tools",
@@ -263,6 +312,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     ProbeTools();
                 }
             }
+
+            DrawSlicerSelector();
 
             if (!string.Equals(
                     pythonPath,
@@ -282,6 +333,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 dockerDaemonState = DockerDaemonState.Unknown;
                 dockerDaemonDetail = string.Empty;
                 EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
+
+                if (IsDockerWrapperSelected())
+                {
+                    ProbeDockerDaemon();
+                }
             }
 
             DrawToolStatus("Python check", pythonPath, pythonProbeStatus);
@@ -313,6 +369,72 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
 
             EditorGUILayout.EndVertical();
+        }
+
+        private void DrawSlicerSelector()
+        {
+            string[] options =
+            {
+                SlicerChoiceLabel(SlicerChoice.NativeConsole),
+                SlicerChoiceLabel(SlicerChoice.Native),
+                SlicerChoiceLabel(SlicerChoice.DockerWrapper),
+                SlicerChoiceLabel(SlicerChoice.Custom)
+            };
+
+            SlicerChoice newChoice = (SlicerChoice)EditorGUILayout.Popup(
+                "PrusaSlicer",
+                (int)slicerChoice,
+                options);
+
+            if (newChoice != slicerChoice)
+            {
+                slicerChoice = newChoice;
+
+                switch (slicerChoice)
+                {
+                    case SlicerChoice.NativeConsole:
+                        prusaSlicerPath = "prusa-slicer-console";
+                        break;
+                    case SlicerChoice.Native:
+                        prusaSlicerPath = "prusa-slicer";
+                        break;
+                    case SlicerChoice.DockerWrapper:
+                        prusaSlicerPath = DockerWrapperPath;
+                        break;
+                }
+            }
+
+            if (slicerChoice == SlicerChoice.Custom)
+            {
+                prusaSlicerPath = EditorGUILayout.TextField(
+                    "Custom path",
+                    prusaSlicerPath);
+            }
+        }
+
+        private static string SlicerChoiceLabel(SlicerChoice choice)
+        {
+            switch (choice)
+            {
+                case SlicerChoice.NativeConsole:
+                    return PrintBakeCli.TryResolveExecutable(
+                            "prusa-slicer-console",
+                            out _)
+                        ? "Native: prusa-slicer-console"
+                        : "Native: prusa-slicer-console (not found)";
+                case SlicerChoice.Native:
+                    return PrintBakeCli.TryResolveExecutable(
+                            "prusa-slicer",
+                            out _)
+                        ? "Native: prusa-slicer"
+                        : "Native: prusa-slicer (not found)";
+                case SlicerChoice.DockerWrapper:
+                    return File.Exists(DockerWrapperPath)
+                        ? "Docker wrapper (requires Docker daemon)"
+                        : "Docker wrapper (missing script)";
+                default:
+                    return "Custom path...";
+            }
         }
 
         private static void DrawPathStatus(
