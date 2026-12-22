@@ -51,9 +51,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         }
 
         /// <summary>
-        /// Exports only the configured reference object. Use
-        /// PRINT_BAKE_OBJECT_ID to override the id and
-        /// PRINT_BAKE_WORK_DIR to choose the output directory.
+        /// Exports one reference object. PRINT_BAKE_OBJECT_ID selects it
+        /// explicitly; otherwise the selected printer config's
+        /// referenceObjectId is used (PRINT_BAKE_PRINTER picks the printer).
+        /// PRINT_BAKE_WORK_DIR chooses the output directory.
         /// </summary>
         public static void ExportReferenceObject()
         {
@@ -62,7 +63,38 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (string.IsNullOrWhiteSpace(objectId))
             {
-                objectId = "object_to_print_stanford_bunny";
+                string printerId = Environment.GetEnvironmentVariable(
+                    "PRINT_BAKE_PRINTER");
+                List<PrintBakePrinterDto> printers =
+                    PrintBakeCli.LoadPrinters(out List<string> errors);
+
+                for (int i = 0; i < printers.Count; i++)
+                {
+                    PrintBakePrinterDto printer = printers[i];
+
+                    if (!string.IsNullOrWhiteSpace(printerId) &&
+                        !string.Equals(
+                            printer.id,
+                            printerId,
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(
+                            printer.referenceObjectId))
+                    {
+                        objectId = printer.referenceObjectId;
+                        break;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(objectId))
+                {
+                    throw new InvalidOperationException(
+                        "No referenceObjectId is configured for the " +
+                        "selected printer; set PRINT_BAKE_OBJECT_ID.");
+                }
             }
 
             List<ObjectToPrintMetaSO> metas = FindMetas();
@@ -540,43 +572,71 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         public static void SmokeTestPrinter()
         {
-            const string prefabPath =
-                "Assets/Art/3D/Prefabs/Items/FFF/Printer_model/" +
-                "Prusa_MK4S/Printer/Prusa_MK4S_printer_root.prefab";
+            string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab");
+            int tested = 0;
+            int failed = 0;
 
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                prefabPath);
-            Printer printer = prefab != null
-                ? prefab.GetComponent<Printer>()
-                : null;
-
-            if (printer == null)
+            for (int i = 0; i < prefabGuids.Length; i++)
             {
-                Debug.LogError(
-                    "[PrintBakeBatch] Could not load the printer prefab.");
-                return;
+                string prefabPath =
+                    AssetDatabase.GUIDToAssetPath(prefabGuids[i]);
+                GameObject prefab =
+                    AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                Printer printer = prefab != null
+                    ? prefab.GetComponentInChildren<Printer>(true)
+                    : null;
+
+                if (printer == null)
+                {
+                    continue;
+                }
+
+                tested++;
+
+                if (printer.PrintProfile == null)
+                {
+                    failed++;
+                    Debug.LogError(
+                        $"[PrintBakeBatch] {prefabPath}: " +
+                        "Printer.PrintProfile is not assigned.");
+                    continue;
+                }
+
+                if (!printer.PrintProfile.IsValid)
+                {
+                    failed++;
+                    Debug.LogError(
+                        $"[PrintBakeBatch] {prefabPath}: printer print " +
+                        "profile is invalid: " +
+                        printer.PrintProfile.ValidationError);
+                    continue;
+                }
+
+                Debug.Log(
+                    $"[PrintBakeBatch] {prefabPath}: printer profile OK, " +
+                    $"{printer.PrintProfile.ProfileId}, " +
+                    $"{printer.PrintProfile.ObjectCount} object(s), " +
+                    $"{printer.PrintProfile.ScaleCount} scale(s).");
             }
 
-            if (printer.PrintProfile == null)
+            if (tested == 0)
             {
                 Debug.LogError(
-                    "[PrintBakeBatch] Printer.PrintProfile is not assigned.");
-                return;
+                    "[PrintBakeBatch] No prefab with a Printer component " +
+                    "was found.");
             }
-
-            if (!printer.PrintProfile.IsValid)
+            else if (failed == 0)
+            {
+                Debug.Log(
+                    $"[PrintBakeBatch] Printer prefab smoke test passed " +
+                    $"for {tested} prefab(s).");
+            }
+            else
             {
                 Debug.LogError(
-                    "[PrintBakeBatch] Printer print profile is invalid: " +
-                    printer.PrintProfile.ValidationError);
-                return;
+                    $"[PrintBakeBatch] Printer prefab smoke test failed " +
+                    $"for {failed} of {tested} prefab(s).");
             }
-
-            Debug.Log(
-                $"[PrintBakeBatch] Printer profile OK: " +
-                $"{printer.PrintProfile.ProfileId}, " +
-                $"{printer.PrintProfile.ObjectCount} object(s), " +
-                $"{printer.PrintProfile.ScaleCount} scale(s).");
         }
 
         private static List<ObjectToPrintMetaSO> FindMetas()
