@@ -585,9 +585,11 @@ and mesh splits; a second FBX pipeline would drift from the game mesh.
 
 ### Step 2 — Slice every cell
 
-The CLI must be a headless PrusaSlicer. On systems where only the GUI binary
-is installed, use `Tools/Manufacturing/print-bake/prusa-slicer-docker.sh`
-(community CLI-only Docker image) as the executable.
+The CLI must be a headless PrusaSlicer. Prefer a native
+`prusa-slicer-console`/`prusa-slicer` executable on `PATH`; if it is
+unavailable or fails headlessly, use
+`Tools/Manufacturing/print-bake/prusa-slicer-docker.sh` (community CLI-only
+Docker image, requires a running Docker daemon) as the executable.
 
 For each selected object × printer × material × settings permutation × scale:
 

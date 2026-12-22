@@ -32,8 +32,10 @@ At four scale points that is 864 measured cells per object.
 - PrusaSlicer with a working **headless** CLI.
 - Unity only for the mesh export and profile import.
 
-The Arch `prusa-slicer` package exposes the GUI binary; it does not run a
-headless slice reliably. Use the provided Docker wrapper:
+Prefer a native `prusa-slicer-console` or `prusa-slicer` executable on
+`PATH`; current packages support headless `--export-gcode` slicing. If the
+native CLI is unavailable or fails, use the provided Docker wrapper (it
+requires a running Docker daemon):
 
 ```bash
 docker pull ghcr.io/raykholo/prusaslicer:latest
@@ -45,7 +47,8 @@ Then pass:
 --prusa-slicer Tools/Manufacturing/print-bake/prusa-slicer-docker.sh
 ```
 
-The editor tool defaults to the wrapper if it exists.
+The editor tool defaults to the native CLI when found, and otherwise falls
+back to the Docker wrapper if it exists.
 
 ## Workflow
 

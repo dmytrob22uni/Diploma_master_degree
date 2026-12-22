@@ -44,6 +44,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private const string PythonPrefKey = "PrintBake.Python";
         private const string SlicerPrefKey = "PrintBake.PrusaSlicer";
+        private const string SlicerMigrationPrefKey =
+            "PrintBake.PrusaSlicerNativeDefaultMigrated";
         private const int MaxLogCharacters = 60000;
 
         private readonly List<ObjectEntry> objects = new List<ObjectEntry>();
@@ -95,13 +97,25 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string dockerSlicer = Path.Combine(
                 PrintBakeCli.PipelineDirectory,
                 "prusa-slicer-docker.sh");
-            string defaultSlicer = File.Exists(dockerSlicer)
-                ? dockerSlicer
-                : "prusa-slicer";
-
+            string defaultSlicer = ResolveDefaultSlicer();
             prusaSlicerPath = EditorPrefs.GetString(
                 SlicerPrefKey,
                 defaultSlicer);
+
+            // Older versions auto-saved the Docker wrapper even when a native
+            // PrusaSlicer CLI was available. Migrate that stored default once.
+            if (EditorPrefs.GetBool(SlicerMigrationPrefKey, false) == false)
+            {
+                if (SamePath(prusaSlicerPath, dockerSlicer) &&
+                    HasNativeSlicer())
+                {
+                    prusaSlicerPath = defaultSlicer;
+                    EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
+                }
+
+                EditorPrefs.SetBool(SlicerMigrationPrefKey, true);
+            }
+
             RefreshObjects();
             RefreshPrinters();
             EditorApplication.focusChanged += OnEditorFocusChanged;
@@ -113,6 +127,60 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             EditorApplication.update -= UpdateProcess;
             EditorApplication.update -= PollExternalProfileChanges;
             EditorApplication.focusChanged -= OnEditorFocusChanged;
+        }
+
+        private static string ResolveDefaultSlicer()
+        {
+            if (PrintBakeCli.TryResolveExecutable(
+                    "prusa-slicer-console",
+                    out _))
+            {
+                return "prusa-slicer-console";
+            }
+
+            if (PrintBakeCli.TryResolveExecutable("prusa-slicer", out _))
+            {
+                return "prusa-slicer";
+            }
+
+            string dockerSlicer = Path.Combine(
+                PrintBakeCli.PipelineDirectory,
+                "prusa-slicer-docker.sh");
+            return File.Exists(dockerSlicer)
+                ? dockerSlicer
+                : "prusa-slicer";
+        }
+
+        private static bool HasNativeSlicer()
+        {
+            return PrintBakeCli.TryResolveExecutable(
+                    "prusa-slicer-console",
+                    out _) ||
+                PrintBakeCli.TryResolveExecutable("prusa-slicer", out _);
+        }
+
+        private static bool SamePath(string left, string right)
+        {
+            if (string.IsNullOrWhiteSpace(left) ||
+                string.IsNullOrWhiteSpace(right))
+            {
+                return false;
+            }
+
+            try
+            {
+                return string.Equals(
+                    Path.GetFullPath(left.Trim()),
+                    Path.GetFullPath(right.Trim()),
+                    StringComparison.Ordinal);
+            }
+            catch (Exception)
+            {
+                return string.Equals(
+                    left.Trim(),
+                    right.Trim(),
+                    StringComparison.Ordinal);
+            }
         }
 
         private void OnGUI()

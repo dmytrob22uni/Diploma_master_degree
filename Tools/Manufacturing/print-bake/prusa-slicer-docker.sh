@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Headless PrusaSlicer through the community CLI-only Docker image.
-# Use this as the editor tool's PrusaSlicer path when the system package only
-# ships the GUI binary and no display/console binary is available.
+# Optional fallback when no native prusa-slicer-console/prusa-slicer CLI is
+# available or the native binary fails headlessly. Requires a running Docker daemon.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
