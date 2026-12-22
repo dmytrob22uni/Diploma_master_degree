@@ -32,6 +32,14 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             public bool Selected;
         }
 
+        private enum DockerDaemonState
+        {
+            Unknown,
+            NotInstalled,
+            Running,
+            Stopped
+        }
+
         private sealed class PrinterEntry
         {
             public PrintBakePrinterDto Config;
@@ -66,6 +74,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private string prusaSlicerPath = "prusa-slicer";
         private string pythonProbeStatus = string.Empty;
         private string slicerProbeStatus = string.Empty;
+        private DockerDaemonState dockerDaemonState = DockerDaemonState.Unknown;
+        private string dockerDaemonDetail = string.Empty;
         private string scales = "0.25,0.5,1,2";
         private int jobs = 2;
         private bool force;
@@ -116,6 +126,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 EditorPrefs.SetBool(SlicerMigrationPrefKey, true);
             }
 
+            ProbeDockerDaemon();
             RefreshObjects();
             RefreshPrinters();
             EditorApplication.focusChanged += OnEditorFocusChanged;
@@ -251,6 +262,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 "PrusaSlicer check",
                 prusaSlicerPath,
                 slicerProbeStatus);
+            DrawDockerDaemonStatus();
 
             string bakePy = Path.Combine(
                 PrintBakeCli.PipelineDirectory,
@@ -308,6 +320,100 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             EditorGUILayout.LabelField(label, status, EditorStyles.miniLabel);
         }
 
+        private void DrawDockerDaemonStatus()
+        {
+            EditorGUILayout.LabelField(
+                "Docker daemon",
+                DockerStatusSummary(),
+                EditorStyles.miniLabel);
+            EditorGUILayout.LabelField(
+                "Hint",
+                DockerDaemonHint(dockerDaemonState),
+                EditorStyles.wordWrappedMiniLabel);
+        }
+
+        private string DockerStatusSummary()
+        {
+            switch (dockerDaemonState)
+            {
+                case DockerDaemonState.Running:
+                    return string.IsNullOrEmpty(dockerDaemonDetail)
+                        ? "✓ running"
+                        : $"✓ running ({dockerDaemonDetail})";
+                case DockerDaemonState.Stopped:
+                    return "✗ stopped";
+                case DockerDaemonState.NotInstalled:
+                    return "— Docker CLI not found (optional)";
+                default:
+                    return string.IsNullOrEmpty(dockerDaemonDetail)
+                        ? "⚠ status unknown"
+                        : "⚠ " + dockerDaemonDetail;
+            }
+        }
+
+        private static string DockerDaemonHint(DockerDaemonState state)
+        {
+            switch (state)
+            {
+                case DockerDaemonState.Running:
+                    return "Stop with: sudo systemctl stop docker";
+                case DockerDaemonState.Stopped:
+                    return "Start with: sudo systemctl start docker " +
+                        "(only needed for prusa-slicer-docker.sh).";
+                case DockerDaemonState.NotInstalled:
+                    return "Optional; install Docker only if you use the " +
+                        "Docker wrapper.";
+                default:
+                    return "Check with: docker info " +
+                        "(start: sudo systemctl start docker)";
+            }
+        }
+
+        private void ProbeDockerDaemon()
+        {
+            if (!PrintBakeCli.TryResolveExecutable(
+                    "docker",
+                    out string docker))
+            {
+                dockerDaemonState = DockerDaemonState.NotInstalled;
+                dockerDaemonDetail = string.Empty;
+                return;
+            }
+
+            bool finished = RunProcessCapture(
+                docker,
+                "info --format \"{{.ServerVersion}}\"",
+                5000,
+                out int exitCode,
+                out string output,
+                out bool timedOut);
+
+            if (timedOut)
+            {
+                dockerDaemonState = DockerDaemonState.Unknown;
+                dockerDaemonDetail = "check timed out";
+                return;
+            }
+
+            if (!finished)
+            {
+                dockerDaemonState = DockerDaemonState.Unknown;
+                dockerDaemonDetail = FirstLine(output);
+                return;
+            }
+
+            if (exitCode == 0)
+            {
+                dockerDaemonState = DockerDaemonState.Running;
+                dockerDaemonDetail = FirstLine(output);
+            }
+            else
+            {
+                dockerDaemonState = DockerDaemonState.Stopped;
+                dockerDaemonDetail = FirstLine(output);
+            }
+        }
+
         private void ProbeTools()
         {
             pythonProbeStatus = ProbeTool(
@@ -320,8 +426,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 prusaSlicerPath,
                 "--help",
                 15000);
+            ProbeDockerDaemon();
             AppendLog(
-                "[Tools] " + pythonProbeStatus + " | " + slicerProbeStatus);
+                "[Tools] " + pythonProbeStatus + " | " +
+                slicerProbeStatus + " | Docker: " +
+                DockerStatusSummary());
             Repaint();
         }
 

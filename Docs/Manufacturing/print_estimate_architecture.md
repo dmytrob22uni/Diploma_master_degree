@@ -683,8 +683,9 @@ The tool is a thin launcher and exporter:
   pick a **Calibration base** from fully baked objects in the selected
   profile(s); the default is the printer config's `referenceObjectId`.
 - **Prerequisites:** resolve Python/PrusaSlicer executables, probe them on
-  demand with **Check tools**, and show whether `bake.py` and the printer
-  config folder exist.
+  demand with **Check tools**, show whether `bake.py` and the printer config
+  folder exist, and report Docker daemon status with a `systemctl` start/stop
+  hint (Docker is optional and only needed for the wrapper).
 - **Coverage badges:** each object shows whether it is full, calibrated or
   missing in the selected printer profiles.
 - **Prepare:** export STLs, write manifest and `run.sh`, show the exact
