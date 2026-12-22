@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint;
@@ -36,6 +37,9 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             public PrintBakePrinterDto Config;
             public bool Selected;
             public List<MaterialEntry> Materials = new List<MaterialEntry>();
+            public PrintProfileSummary Profile = new PrintProfileSummary();
+            public string ProfilePath = string.Empty;
+            public DateTime ProfileWriteTimeUtc = DateTime.MinValue;
         }
 
         private const string PythonPrefKey = "PrintBake.Python";
@@ -58,10 +62,13 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private ObjectToPrintMetaSO manualObject;
         private string pythonPath = "python3";
         private string prusaSlicerPath = "prusa-slicer";
+        private string pythonProbeStatus = string.Empty;
+        private string slicerProbeStatus = string.Empty;
         private string scales = "0.25,0.5,1,2";
         private int jobs = 2;
         private bool force;
         private string bakeMode = "calibrated";
+        private string calibrationBaseId = string.Empty;
         private string workDirectory;
         private string manifestPath;
         private string runScriptPath;
@@ -71,6 +78,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private bool running;
         private bool exitSeen;
         private int exitCode;
+        private double nextProfilePollTime;
 
         [MenuItem("Tools/Manufacturing/Print Estimate Baker")]
         private static void Open()
@@ -96,11 +104,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 defaultSlicer);
             RefreshObjects();
             RefreshPrinters();
+            EditorApplication.focusChanged += OnEditorFocusChanged;
+            EditorApplication.update += PollExternalProfileChanges;
         }
 
         private void OnDisable()
         {
             EditorApplication.update -= UpdateProcess;
+            EditorApplication.update -= PollExternalProfileChanges;
+            EditorApplication.focusChanged -= OnEditorFocusChanged;
         }
 
         private void OnGUI()
@@ -133,16 +145,27 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             EditorGUILayout.BeginVertical("box");
             EditorGUILayout.LabelField("Prerequisites", EditorStyles.boldLabel);
 
-            pythonPath = EditorGUILayout.TextField("Python", pythonPath);
-            prusaSlicerPath = EditorGUILayout.TextField(
-                "PrusaSlicer",
-                prusaSlicerPath);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                pythonPath = EditorGUILayout.TextField("Python", pythonPath);
+                prusaSlicerPath = EditorGUILayout.TextField(
+                    "PrusaSlicer",
+                    prusaSlicerPath);
+
+                if (GUILayout.Button(
+                        "Check tools",
+                        GUILayout.Width(90.0f)))
+                {
+                    ProbeTools();
+                }
+            }
 
             if (!string.Equals(
                     pythonPath,
                     EditorPrefs.GetString(PythonPrefKey, "python3"),
                     StringComparison.Ordinal))
             {
+                pythonProbeStatus = string.Empty;
                 EditorPrefs.SetString(PythonPrefKey, pythonPath);
             }
 
@@ -151,8 +174,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     EditorPrefs.GetString(SlicerPrefKey, "prusa-slicer"),
                     StringComparison.Ordinal))
             {
+                slicerProbeStatus = string.Empty;
                 EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
             }
+
+            DrawToolStatus("Python check", pythonPath, pythonProbeStatus);
+            DrawToolStatus(
+                "PrusaSlicer check",
+                prusaSlicerPath,
+                slicerProbeStatus);
 
             string bakePy = Path.Combine(
                 PrintBakeCli.PipelineDirectory,
@@ -183,6 +213,177 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 label,
                 (exists ? "✓ " : "✗ ") + path,
                 EditorStyles.miniLabel);
+        }
+
+        private static void DrawToolStatus(
+            string label,
+            string command,
+            string probeStatus)
+        {
+            string status;
+
+            if (!string.IsNullOrEmpty(probeStatus))
+            {
+                status = probeStatus;
+            }
+            else if (PrintBakeCli.TryResolveExecutable(
+                    command,
+                    out string resolved))
+            {
+                status = "✓ " + resolved;
+            }
+            else
+            {
+                status = "✗ not found: " + command;
+            }
+
+            EditorGUILayout.LabelField(label, status, EditorStyles.miniLabel);
+        }
+
+        private void ProbeTools()
+        {
+            pythonProbeStatus = ProbeTool(
+                "Python",
+                pythonPath,
+                "--version",
+                5000);
+            slicerProbeStatus = ProbeTool(
+                "PrusaSlicer",
+                prusaSlicerPath,
+                "--help",
+                15000);
+            AppendLog(
+                "[Tools] " + pythonProbeStatus + " | " + slicerProbeStatus);
+            Repaint();
+        }
+
+        private static string ProbeTool(
+            string label,
+            string command,
+            string arguments,
+            int timeoutMilliseconds)
+        {
+            if (!PrintBakeCli.TryResolveExecutable(
+                    command,
+                    out string resolved))
+            {
+                return $"✗ {label} not found: {command}";
+            }
+
+            bool finished = RunProcessCapture(
+                resolved,
+                arguments,
+                timeoutMilliseconds,
+                out int exitCode,
+                out string output,
+                out bool timedOut);
+
+            if (timedOut)
+            {
+                return $"⚠ {label} check timed out after " +
+                    $"{timeoutMilliseconds / 1000}s.";
+            }
+
+            if (!finished || exitCode != 0)
+            {
+                string detail = FirstLine(output);
+                return $"✗ {label} failed (exit {exitCode})" +
+                    (string.IsNullOrEmpty(detail) ? "." : ": " + detail);
+            }
+
+            string line = FirstLine(output);
+            return string.IsNullOrEmpty(line)
+                ? $"✓ {label} available."
+                : $"✓ {line}";
+        }
+
+        private static string FirstLine(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return string.Empty;
+            }
+
+            string[] lines = text.Split(
+                new[] { '\r', '\n' },
+                StringSplitOptions.RemoveEmptyEntries);
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+
+                if (line.Length > 0)
+                {
+                    return line;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        private static bool RunProcessCapture(
+            string fileName,
+            string arguments,
+            int timeoutMilliseconds,
+            out int exitCode,
+            out string output,
+            out bool timedOut)
+        {
+            exitCode = -1;
+            output = string.Empty;
+            timedOut = false;
+
+            try
+            {
+                ProcessStartInfo startInfo = new ProcessStartInfo
+                {
+                    FileName = fileName,
+                    Arguments = arguments,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+
+                using (Process child = new Process { StartInfo = startInfo })
+                {
+                    child.Start();
+                    Task<string> stdoutTask =
+                        child.StandardOutput.ReadToEndAsync();
+                    Task<string> stderrTask =
+                        child.StandardError.ReadToEndAsync();
+
+                    if (!child.WaitForExit(timeoutMilliseconds))
+                    {
+                        timedOut = true;
+
+                        try
+                        {
+                            child.Kill();
+                        }
+                        catch
+                        {
+                            // Best effort cleanup.
+                        }
+                    }
+                    else
+                    {
+                        exitCode = child.ExitCode;
+                    }
+
+                    string stdout = stdoutTask.GetAwaiter().GetResult();
+                    string stderr = stderrTask.GetAwaiter().GetResult();
+                    output = ((stdout ?? string.Empty) + "\n" +
+                        (stderr ?? string.Empty)).Trim();
+                }
+            }
+            catch (Exception exception)
+            {
+                output = exception.Message;
+                return false;
+            }
+
+            return !timedOut;
         }
 
         private void DrawObjects()
@@ -251,8 +452,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         MessageType.Warning);
                 }
 
+                string coverage = ObjectCoverageLabel(entry.Meta.Id);
                 EditorGUILayout.LabelField(
-                    entry.Meta.Id,
+                    string.IsNullOrEmpty(coverage)
+                        ? entry.Meta.Id
+                        : entry.Meta.Id + "  ·  " + coverage,
                     EditorStyles.miniLabel);
             }
 
@@ -279,9 +483,31 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private void DrawPrinters()
         {
             EditorGUILayout.BeginVertical("box");
-            EditorGUILayout.LabelField(
-                "Printers and materials",
-                EditorStyles.boldLabel);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(
+                    "Printers and materials",
+                    EditorStyles.boldLabel);
+
+                if (GUILayout.Button(
+                        "Reload",
+                        GUILayout.Width(70.0f)))
+                {
+                    RefreshObjects();
+                    RefreshPrinters();
+                    MarkDirty();
+                    statusText = "Printer configs reloaded.";
+                    Repaint();
+                }
+
+                if (GUILayout.Button(
+                        "Refresh Profiles",
+                        GUILayout.Width(120.0f)))
+                {
+                    RefreshProfiles();
+                }
+            }
 
             printerScroll = EditorGUILayout.BeginScrollView(
                 printerScroll,
@@ -324,11 +550,156 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     }
                 }
 
+                string profileSummary = DescribePrinterProfile(printer);
+
+                if (string.IsNullOrEmpty(profileSummary))
+                {
+                    EditorGUILayout.LabelField(
+                        "No existing profile.",
+                        EditorStyles.miniLabel);
+                }
+                else
+                {
+                    EditorGUILayout.LabelField(
+                        profileSummary,
+                        EditorStyles.miniLabel);
+                }
+
                 EditorGUI.indentLevel--;
             }
 
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
+        }
+
+        private static string DescribePrinterProfile(PrinterEntry printer)
+        {
+            PrintProfileSummary profile = printer?.Profile;
+
+            if (profile == null)
+            {
+                return string.Empty;
+            }
+
+            if (!string.IsNullOrEmpty(profile.Error))
+            {
+                return "Profile error: " + profile.Error;
+            }
+
+            if (!profile.Exists)
+            {
+                return string.Empty;
+            }
+
+            int full = 0;
+            int calibrated = 0;
+
+            foreach (KeyValuePair<string, string> pair in profile.ObjectSources)
+            {
+                if (string.Equals(
+                        pair.Value,
+                        "full",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    full++;
+                }
+                else if (string.Equals(
+                        pair.Value,
+                        "calibrated",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    calibrated++;
+                }
+            }
+
+            return $"Profile: {full} full, {calibrated} calibrated, " +
+                $"{profile.ScalePoints.Length} scale(s).";
+        }
+
+        private string ObjectCoverageLabel(string objectId)
+        {
+            if (!HasSelectedPrinter())
+            {
+                return string.Empty;
+            }
+
+            int full = 0;
+            int calibrated = 0;
+            int missing = 0;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                string source = printer.Profile != null
+                    ? printer.Profile.SourceOf(objectId)
+                    : string.Empty;
+
+                if (string.Equals(
+                        source,
+                        "full",
+                        StringComparison.Ordinal))
+                {
+                    full++;
+                }
+                else if (string.Equals(
+                        source,
+                        "calibrated",
+                        StringComparison.Ordinal))
+                {
+                    calibrated++;
+                }
+                else
+                {
+                    missing++;
+                }
+            }
+
+            int total = full + calibrated + missing;
+
+            if (total == 0)
+            {
+                return string.Empty;
+            }
+
+            if (full == total)
+            {
+                return "full matrix";
+            }
+
+            if (calibrated == total)
+            {
+                return "calibrated";
+            }
+
+            if (missing == total)
+            {
+                return "not baked";
+            }
+
+            List<string> parts = new List<string>();
+
+            if (full > 0)
+            {
+                parts.Add($"full ×{full}");
+            }
+
+            if (calibrated > 0)
+            {
+                parts.Add($"calibrated ×{calibrated}");
+            }
+
+            if (missing > 0)
+            {
+                parts.Add($"missing ×{missing}");
+            }
+
+            return string.Join(", ", parts);
         }
 
         private void DrawOptions()
@@ -339,7 +710,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string[] modes =
             {
                 "Full matrix (measure every cell)",
-                "Calibrated (bunny reference + anchors)"
+                "Calibrated (base reference + anchors)"
             };
             int modeIndex = bakeMode == "full" ? 0 : 1;
             int newModeIndex = EditorGUILayout.Popup(
@@ -355,23 +726,59 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (bakeMode == "calibrated")
             {
+                DrawCalibrationBase();
+
                 EditorGUILayout.HelpBox(
-                    "Requires the full bunny profile already imported. " +
-                    "Measures one-factor anchors and the base setting at " +
-                    "each scale, then derives the rest from the bunny.",
+                    "Requires the calibration base to have a full matrix in " +
+                    "the existing profile. Measures one-factor anchors and " +
+                    "the base setting at each scale, then derives the rest " +
+                    "from that base.",
                     MessageType.None);
             }
 
-            string newScales = EditorGUILayout.TextField(
-                new GUIContent(
-                    "Scale points",
-                    "Comma-separated, positive, must include 1.0."),
-                scales);
+            GUIContent scalesLabel = new GUIContent(
+                "Scale points",
+                "Comma-separated, positive, must include 1.0.");
 
-            if (newScales != scales)
+            if (TryGetLockedScales(
+                    out string lockedScales,
+                    out string lockedScalesWarning))
             {
-                scales = newScales;
-                MarkDirty();
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.TextField(
+                        new GUIContent(
+                            "Scale points",
+                            "Locked to the existing printer profile."),
+                        lockedScales);
+                }
+
+                if (!string.IsNullOrEmpty(lockedScalesWarning))
+                {
+                    EditorGUILayout.HelpBox(
+                        lockedScalesWarning,
+                        MessageType.Warning);
+                }
+                else
+                {
+                    EditorGUILayout.LabelField(
+                        "Scale points are locked to the existing printer " +
+                        "profile. Re-bake into a new profile to change " +
+                        "them.",
+                        EditorStyles.miniLabel);
+                }
+            }
+            else
+            {
+                string newScales = EditorGUILayout.TextField(
+                    scalesLabel,
+                    scales);
+
+                if (newScales != scales)
+                {
+                    scales = newScales;
+                    MarkDirty();
+                }
             }
 
             int newJobs = EditorGUILayout.IntSlider(
@@ -409,6 +816,351 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             EditorGUILayout.EndVertical();
         }
 
+        private void DrawCalibrationBase()
+        {
+            List<string> candidates = AvailableCalibrationBaseIds();
+
+            if (!string.IsNullOrEmpty(calibrationBaseId) &&
+                !candidates.Contains(calibrationBaseId))
+            {
+                calibrationBaseId = string.Empty;
+                MarkDirty();
+                statusText =
+                    "Calibration base is no longer fully baked for the " +
+                    "selected printers; using the printer config default.";
+            }
+
+            string[] options = new string[candidates.Count + 1];
+            options[0] = DescribeDefaultCalibrationBase();
+
+            int selectedIndex = 0;
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                options[i + 1] = ObjectLabel(candidates[i]);
+
+                if (string.Equals(
+                        candidates[i],
+                        calibrationBaseId,
+                        StringComparison.Ordinal))
+                {
+                    selectedIndex = i + 1;
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(candidates.Count == 0))
+            {
+                int newIndex = EditorGUILayout.Popup(
+                    new GUIContent(
+                        "Calibration base",
+                        "Object whose full matrix is used as the response " +
+                        "surface for calibrated derivation."),
+                    selectedIndex,
+                    options);
+
+                if (newIndex != selectedIndex)
+                {
+                    calibrationBaseId = newIndex == 0
+                        ? string.Empty
+                        : candidates[newIndex - 1];
+                    MarkDirty();
+                }
+            }
+
+            if (!HasSelectedPrinter())
+            {
+                EditorGUILayout.HelpBox(
+                    "Select a printer to choose a fully baked calibration " +
+                    "base.",
+                    MessageType.None);
+            }
+            else if (!ValidateCalibrationBase(
+                    calibrationBaseId,
+                    out string error))
+            {
+                EditorGUILayout.HelpBox(error, MessageType.Warning);
+            }
+        }
+
+        private bool HasSelectedPrinter()
+        {
+            for (int i = 0; i < printers.Count; i++)
+            {
+                if (printers[i].Selected && printers[i].Config != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private List<string> AvailableCalibrationBaseIds()
+        {
+            List<string> result = new List<string>();
+            bool first = true;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                if (first)
+                {
+                    result.AddRange(printer.Profile.FullBakedObjectIds);
+                    first = false;
+                    continue;
+                }
+
+                result.RemoveAll(
+                    id => !printer.Profile.FullBakedObjectIds.Contains(id));
+            }
+
+            result.Sort((a, b) => string.Compare(
+                ObjectLabel(a),
+                ObjectLabel(b),
+                StringComparison.OrdinalIgnoreCase));
+            return result;
+        }
+
+        private string DescribeDefaultCalibrationBase()
+        {
+            string commonId = null;
+            bool anyPrinter = false;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                string referenceId = printer.Config.referenceObjectId ??
+                    string.Empty;
+
+                if (!anyPrinter)
+                {
+                    commonId = referenceId;
+                    anyPrinter = true;
+                }
+                else if (!string.Equals(
+                        commonId,
+                        referenceId,
+                        StringComparison.Ordinal))
+                {
+                    commonId = null;
+                }
+            }
+
+            if (!anyPrinter)
+            {
+                return "Printer config default";
+            }
+
+            if (commonId == null)
+            {
+                return "Printer config default (per printer)";
+            }
+
+            return "Printer config default (" +
+                ObjectLabel(commonId) + ")";
+        }
+
+        private string ObjectLabel(string objectId)
+        {
+            for (int i = 0; i < objects.Count; i++)
+            {
+                ObjectToPrintMetaSO meta = objects[i].Meta;
+
+                if (meta == null ||
+                    !string.Equals(
+                        meta.Id,
+                        objectId,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string name = string.IsNullOrWhiteSpace(meta.Name)
+                    ? meta.name
+                    : meta.Name;
+
+                return string.IsNullOrWhiteSpace(name)
+                    ? objectId
+                    : $"{name} ({objectId})";
+            }
+
+            return string.IsNullOrEmpty(objectId)
+                ? "(not configured)"
+                : objectId;
+        }
+
+        private void RefreshProfileSummaries()
+        {
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (printer.Config == null)
+                {
+                    continue;
+                }
+
+                printer.Profile =
+                    PrintBakeCli.LoadProfileSummary(printer.Config);
+                printer.ProfilePath = ResolveProfilePath(printer.Config);
+                printer.ProfileWriteTimeUtc =
+                    !string.IsNullOrEmpty(printer.ProfilePath) &&
+                    File.Exists(printer.ProfilePath)
+                        ? File.GetLastWriteTimeUtc(printer.ProfilePath)
+                        : DateTime.MinValue;
+            }
+        }
+
+        private static string ResolveProfilePath(PrintBakePrinterDto config)
+        {
+            if (config == null || string.IsNullOrWhiteSpace(config.output))
+            {
+                return string.Empty;
+            }
+
+            return Path.IsPathRooted(config.output)
+                ? config.output
+                : Path.Combine(PrintBakeCli.ProjectRoot, config.output);
+        }
+
+        private void OnEditorFocusChanged(bool focused)
+        {
+            if (focused)
+            {
+                RefreshProfilesIfChanged();
+            }
+        }
+
+        private void PollExternalProfileChanges()
+        {
+            if (running)
+            {
+                return;
+            }
+
+            double now = EditorApplication.timeSinceStartup;
+
+            if (now < nextProfilePollTime)
+            {
+                return;
+            }
+
+            nextProfilePollTime = now + 1.0;
+            RefreshProfilesIfChanged();
+        }
+
+        private void RefreshProfilesIfChanged()
+        {
+            bool changed = false;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (printer.Config == null)
+                {
+                    continue;
+                }
+
+                string path = string.IsNullOrEmpty(printer.ProfilePath)
+                    ? ResolveProfilePath(printer.Config)
+                    : printer.ProfilePath;
+                DateTime writeTime =
+                    !string.IsNullOrEmpty(path) && File.Exists(path)
+                        ? File.GetLastWriteTimeUtc(path)
+                        : DateTime.MinValue;
+
+                if (writeTime != printer.ProfileWriteTimeUtc)
+                {
+                    changed = true;
+                    break;
+                }
+            }
+
+            if (!changed)
+            {
+                return;
+            }
+
+            AssetDatabase.Refresh();
+            RefreshProfileSummaries();
+            statusText = "Detected updated printer profile(s).";
+            AppendLog(
+                "[Profiles] External profile change detected; refreshed.");
+            Repaint();
+        }
+
+        private void RefreshProfiles()
+        {
+            AssetDatabase.Refresh();
+            RefreshProfileSummaries();
+            MarkDirty();
+            statusText =
+                "Profiles refreshed. Press Prepare if you want to bake again.";
+            AppendLog("[Profiles] Refreshed existing printer profiles.");
+            Repaint();
+        }
+
+        private bool ValidateCalibrationBase(
+            string overrideId,
+            out string error)
+        {
+            error = null;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                if (printer.Profile != null &&
+                    !string.IsNullOrEmpty(printer.Profile.Error))
+                {
+                    error = printer.Profile.Error;
+                    return false;
+                }
+
+                string referenceId = string.IsNullOrWhiteSpace(overrideId)
+                    ? printer.Config.referenceObjectId
+                    : overrideId;
+
+                if (string.IsNullOrWhiteSpace(referenceId))
+                {
+                    error =
+                        $"{printer.Config.id}: calibration mode needs a " +
+                        "reference object id.";
+                    return false;
+                }
+
+                if (!printer.Profile.FullBakedObjectIds.Contains(referenceId))
+                {
+                    error =
+                        $"{printer.Config.id}: calibration base " +
+                        $"'{referenceId}' does not have a full matrix in " +
+                        "the existing profile. Bake it in Full matrix mode " +
+                        "first.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private void DrawActions()
         {
             using (new EditorGUILayout.HorizontalScope())
@@ -420,28 +1172,16 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     Prepare();
                 }
 
-                GUI.enabled = !running;
+                if (GUILayout.Button("Validate", GUILayout.Height(30.0f)))
+                {
+                    Validate();
+                }
 
                 if (GUILayout.Button(
                         running ? "Running..." : "Run in Editor",
                         GUILayout.Height(30.0f)))
                 {
                     RunInEditor();
-                }
-
-                GUI.enabled = !running && !string.IsNullOrEmpty(runScriptPath);
-
-                if (GUILayout.Button("Open Terminal", GUILayout.Height(30.0f)))
-                {
-                    OpenTerminal();
-                }
-
-                GUI.enabled = !string.IsNullOrEmpty(command);
-
-                if (GUILayout.Button("Copy Command", GUILayout.Height(30.0f)))
-                {
-                    EditorGUIUtility.systemCopyBuffer = command;
-                    statusText = "Command copied.";
                 }
 
                 GUI.enabled = running;
@@ -451,15 +1191,118 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     CancelBake();
                 }
 
+                GUI.enabled = true;
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUI.enabled = !running && !string.IsNullOrEmpty(runScriptPath);
+
+                if (GUILayout.Button("Open Terminal", GUILayout.Height(24.0f)))
+                {
+                    OpenTerminal();
+                }
+
+                GUI.enabled = !string.IsNullOrEmpty(command);
+
+                if (GUILayout.Button("Copy Command", GUILayout.Height(24.0f)))
+                {
+                    EditorGUIUtility.systemCopyBuffer = command;
+                    statusText = "Command copied.";
+                }
+
                 GUI.enabled = !string.IsNullOrEmpty(workDirectory);
 
-                if (GUILayout.Button("Open Work Folder", GUILayout.Height(30.0f)))
+                if (GUILayout.Button(
+                        "Open Work Folder",
+                        GUILayout.Height(24.0f)))
                 {
                     EditorUtility.RevealInFinder(workDirectory);
                 }
 
                 GUI.enabled = true;
             }
+        }
+
+        private void Validate()
+        {
+            if (running)
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(command) ||
+                string.IsNullOrEmpty(manifestPath) ||
+                string.IsNullOrEmpty(runScriptPath) ||
+                !File.Exists(manifestPath) ||
+                !File.Exists(runScriptPath))
+            {
+                Prepare();
+            }
+
+            if (string.IsNullOrEmpty(command) ||
+                string.IsNullOrEmpty(workDirectory) ||
+                string.IsNullOrEmpty(manifestPath) ||
+                !File.Exists(manifestPath))
+            {
+                return;
+            }
+
+            List<string> printerIds = SelectedPrinterIds();
+            List<string> materials = SelectedMaterials();
+            List<string> scaleList = SelectedScales();
+            string referenceObjectId = bakeMode == "calibrated"
+                ? calibrationBaseId ?? string.Empty
+                : string.Empty;
+
+            try
+            {
+                string checkScript = PrintBakeCli.BuildCheckScript(
+                    workDirectory,
+                    manifestPath,
+                    printerIds,
+                    materials,
+                    scaleList,
+                    bakeMode,
+                    referenceObjectId,
+                    pythonPath,
+                    prusaSlicerPath);
+
+                bool finished = RunProcessCapture(
+                    "/bin/bash",
+                    PrintBakeCli.Quote(checkScript),
+                    60000,
+                    out int checkExitCode,
+                    out string output,
+                    out bool timedOut);
+
+                if (!string.IsNullOrEmpty(output))
+                {
+                    AppendLog("[Validate]\n" + output);
+                }
+
+                if (timedOut)
+                {
+                    statusText = "Validation timed out.";
+                }
+                else if (finished && checkExitCode == 0)
+                {
+                    statusText = "Validation passed. Ready to run.";
+                }
+                else
+                {
+                    statusText =
+                        $"Validation failed (exit {checkExitCode}). " +
+                        "Check the log.";
+                }
+            }
+            catch (Exception exception)
+            {
+                statusText = "Validation could not run: " + exception.Message;
+                AppendLog("[Validate] " + exception);
+            }
+
+            Repaint();
         }
 
         private void DrawCommand()
@@ -654,6 +1497,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 printers.Add(entry);
             }
 
+            RefreshProfileSummaries();
             Repaint();
         }
 
@@ -739,10 +1583,99 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             return sorted;
         }
 
+        private bool TryGetLockedScales(
+            out string lockedText,
+            out string warning)
+        {
+            lockedText = string.Empty;
+            warning = string.Empty;
+
+            float[] locked = null;
+            string firstText = string.Empty;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected ||
+                    printer.Config == null ||
+                    printer.Profile == null ||
+                    !printer.Profile.Exists ||
+                    printer.Profile.ScalePoints == null ||
+                    printer.Profile.ScalePoints.Length < 2)
+                {
+                    continue;
+                }
+
+                float[] scales = printer.Profile.ScalePoints;
+                string text = FormatScales(scales);
+
+                if (locked == null)
+                {
+                    locked = scales;
+                    firstText = text;
+                }
+                else if (!ScalesEqual(locked, scales))
+                {
+                    warning =
+                        "Selected printers have existing profiles with " +
+                        "different scale points; a multi-printer bake will " +
+                        "fail until their profiles use the same scales.";
+                }
+            }
+
+            if (locked == null)
+            {
+                return false;
+            }
+
+            lockedText = firstText;
+            return true;
+        }
+
+        private static bool ScalesEqual(float[] a, float[] b)
+        {
+            if (a == null || b == null || a.Length != b.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (Mathf.Abs(a[i] - b[i]) > 0.00001f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static string FormatScales(IEnumerable<float> values)
+        {
+            List<string> parts = new List<string>();
+
+            foreach (float value in values)
+            {
+                parts.Add(value.ToString(
+                    "0.######",
+                    CultureInfo.InvariantCulture));
+            }
+
+            return string.Join(",", parts);
+        }
+
+        private string EffectiveScaleText()
+        {
+            return TryGetLockedScales(out string locked, out _)
+                ? locked
+                : scales;
+        }
+
         private List<string> SelectedScales()
         {
             List<string> result = new List<string>();
-            string[] parts = (scales ?? string.Empty).Split(
+            string[] parts = (EffectiveScaleText() ?? string.Empty).Split(
                 new[] { ',', ';', ' ' },
                 StringSplitOptions.RemoveEmptyEntries);
 
@@ -756,6 +1689,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     value > 0.0f)
                 {
                     result.Add(value.ToString(
+                        "0.######",
                         CultureInfo.InvariantCulture));
                 }
             }
@@ -763,49 +1697,275 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             return result;
         }
 
+        private List<float> EffectiveScalesForPrinter(
+            PrinterEntry printer,
+            out string error)
+        {
+            error = null;
+
+            if (printer?.Profile != null &&
+                printer.Profile.Exists &&
+                printer.Profile.ScalePoints != null &&
+                printer.Profile.ScalePoints.Length >= 2)
+            {
+                return new List<float>(printer.Profile.ScalePoints);
+            }
+
+            List<float> parsed = new List<float>();
+
+            foreach (string part in SelectedScales())
+            {
+                if (float.TryParse(
+                        part,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out float value) &&
+                    value > 0.0f)
+                {
+                    parsed.Add(value);
+                }
+            }
+
+            if (parsed.Count > 0 &&
+                !parsed.Exists(value => Mathf.Abs(value - 1.0f) <= 0.000001f))
+            {
+                parsed.Add(1.0f);
+            }
+
+            List<float> unique = new List<float>();
+
+            foreach (float value in parsed)
+            {
+                float rounded = Mathf.Round(value * 1000000.0f) /
+                    1000000.0f;
+
+                if (!unique.Exists(
+                        existing => Mathf.Abs(existing - rounded) <=
+                            0.000001f))
+                {
+                    unique.Add(rounded);
+                }
+            }
+
+            unique.Sort();
+
+            if (unique.Count < 2)
+            {
+                error = "At least two distinct positive scale points " +
+                    "including 1.0 are required.";
+            }
+
+            return unique;
+        }
+
+        private List<string> ConfigMaterials(PrinterEntry printer)
+        {
+            HashSet<string> result = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            if (printer?.Config?.profiles == null)
+            {
+                return new List<string>();
+            }
+
+            for (int i = 0; i < printer.Config.profiles.Length; i++)
+            {
+                string material = printer.Config.profiles[i]?.material;
+
+                if (!string.IsNullOrWhiteSpace(material))
+                {
+                    result.Add(material.Trim().ToUpperInvariant());
+                }
+            }
+
+            return new List<string>(result);
+        }
+
+        private HashSet<string> SelectedMaterialNames(PrinterEntry printer)
+        {
+            HashSet<string> result = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            if (printer?.Materials == null)
+            {
+                return result;
+            }
+
+            for (int i = 0; i < printer.Materials.Count; i++)
+            {
+                if (printer.Materials[i].Selected &&
+                    !string.IsNullOrWhiteSpace(printer.Materials[i].Name))
+                {
+                    result.Add(
+                        printer.Materials[i].Name.Trim().ToUpperInvariant());
+                }
+            }
+
+            return result;
+        }
+
+        private List<string> HeaderMaterials(PrinterEntry printer)
+        {
+            HashSet<string> result = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            if (printer?.Profile != null &&
+                printer.Profile.Exists &&
+                printer.Profile.Materials != null)
+            {
+                for (int i = 0; i < printer.Profile.Materials.Length; i++)
+                {
+                    if (!string.IsNullOrWhiteSpace(
+                            printer.Profile.Materials[i]))
+                    {
+                        result.Add(
+                            printer.Profile.Materials[i]
+                                .Trim()
+                                .ToUpperInvariant());
+                    }
+                }
+            }
+
+            if (result.Count == 0)
+            {
+                return ConfigMaterials(printer);
+            }
+
+            return new List<string>(result);
+        }
+
         private int EstimateJobCount()
         {
-            int objectCount = CountSelectedObjects();
-            List<string> scalesList = SelectedScales();
+            List<ObjectToPrintMetaSO> selectedObjects = SelectedObjects();
+
+            if (selectedObjects.Count == 0)
+            {
+                return 0;
+            }
+
             int jobCount = 0;
 
             for (int i = 0; i < printers.Count; i++)
             {
                 PrinterEntry printer = printers[i];
 
-                if (!printer.Selected)
+                if (!printer.Selected || printer.Config == null)
                 {
                     continue;
                 }
 
-                int materials = 0;
+                List<float> scales =
+                    EffectiveScalesForPrinter(printer, out _);
 
-                for (int m = 0; m < printer.Materials.Count; m++)
+                if (scales.Count < 2)
                 {
-                    if (printer.Materials[m].Selected)
-                    {
-                        materials++;
-                    }
+                    continue;
                 }
 
-                int cellsPerMaterial;
+                HashSet<string> selectedMaterials =
+                    SelectedMaterialNames(printer);
+                List<string> configMaterials = ConfigMaterials(printer);
+                HashSet<string> configSet = new HashSet<string>(
+                    configMaterials,
+                    StringComparer.OrdinalIgnoreCase);
 
                 if (bakeMode == "full")
                 {
-                    cellsPerMaterial = 54 * scalesList.Count;
-                }
-                else if (printer.Config.calibrationAnchors != null &&
-                    printer.Config.calibrationAnchors.Length > 0)
-                {
-                    cellsPerMaterial =
-                        printer.Config.calibrationAnchors.Length;
-                }
-                else
-                {
-                    cellsPerMaterial = 8 + Math.Max(0, scalesList.Count - 1);
+                    int materialCount;
+
+                    if (printer.Profile != null && printer.Profile.Exists)
+                    {
+                        List<string> header = HeaderMaterials(printer);
+
+                        if (!header.TrueForAll(
+                                material => configSet.Contains(material) &&
+                                    selectedMaterials.Contains(material)))
+                        {
+                            continue;
+                        }
+
+                        materialCount = header.Count;
+                    }
+                    else
+                    {
+                        materialCount = 0;
+
+                        foreach (string material in selectedMaterials)
+                        {
+                            if (configSet.Contains(material))
+                            {
+                                materialCount++;
+                            }
+                        }
+                    }
+
+                    jobCount += selectedObjects.Count * materialCount *
+                        54 * scales.Count;
+                    continue;
                 }
 
-                jobCount += objectCount * materials * cellsPerMaterial;
+                if (printer.Profile == null || !printer.Profile.Exists)
+                {
+                    continue;
+                }
+
+                string referenceId = string.IsNullOrWhiteSpace(
+                    calibrationBaseId)
+                    ? printer.Config.referenceObjectId
+                    : calibrationBaseId;
+
+                if (string.IsNullOrWhiteSpace(referenceId) ||
+                    !string.Equals(
+                        printer.Profile.SourceOf(referenceId),
+                        "full",
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int targetCount = 0;
+
+                for (int o = 0; o < selectedObjects.Count; o++)
+                {
+                    string objectId = selectedObjects[o].Id;
+
+                    if (string.Equals(
+                            objectId,
+                            referenceId,
+                            StringComparison.Ordinal) ||
+                        string.Equals(
+                            printer.Profile.SourceOf(objectId),
+                            "full",
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    targetCount++;
+                }
+
+                List<string> headerMaterials = HeaderMaterials(printer);
+                int anchorMaterialCount = 0;
+
+                for (int m = 0; m < headerMaterials.Count; m++)
+                {
+                    if (selectedMaterials.Contains(headerMaterials[m]))
+                    {
+                        anchorMaterialCount++;
+                    }
+                }
+
+                if (anchorMaterialCount == 0)
+                {
+                    anchorMaterialCount = headerMaterials.Count;
+                }
+
+                int anchorCount = printer.Config.calibrationAnchors != null &&
+                    printer.Config.calibrationAnchors.Length > 0
+                    ? printer.Config.calibrationAnchors.Length
+                    : 8 + Math.Max(0, scales.Count - 1);
+
+                jobCount += targetCount * anchorMaterialCount * anchorCount;
             }
 
             return jobCount;
@@ -840,6 +2000,23 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             {
                 statusText = "Enter at least two positive scale points.";
                 return;
+            }
+
+            string referenceObjectId = string.Empty;
+
+            if (bakeMode == "calibrated")
+            {
+                RefreshProfileSummaries();
+                referenceObjectId = calibrationBaseId ?? string.Empty;
+
+                if (!ValidateCalibrationBase(
+                        referenceObjectId,
+                        out string baseError))
+                {
+                    statusText = baseError;
+                    AppendLog("[Prepare] " + baseError);
+                    return;
+                }
             }
 
             workDirectory = Path.Combine(
@@ -885,6 +2062,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     jobs,
                     force,
                     bakeMode,
+                    referenceObjectId,
                     pythonPath,
                     prusaSlicerPath);
 
@@ -895,6 +2073,14 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     $"material(s), {scaleList.Count} scale(s), " +
                     $"{bakeMode} mode.";
                 AppendLog($"[Prepare] {statusText}");
+
+                if (!string.IsNullOrEmpty(referenceObjectId))
+                {
+                    AppendLog(
+                        "[Prepare] Calibration base override: " +
+                        referenceObjectId);
+                }
+
                 AppendLog(command);
             }
             catch (Exception exception)
@@ -1029,6 +2215,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             EditorApplication.update -= UpdateProcess;
             AssetDatabase.Refresh();
+            RefreshProfileSummaries();
 
             statusText = exitCode == 0
                 ? "Bake complete. Profiles refreshed."
