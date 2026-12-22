@@ -53,23 +53,33 @@ The editor tool defaults to the wrapper if it exists.
 
 1. Open `Tools/Manufacturing/Print Estimate Baker`.
 2. Select objects, printers and materials.
-3. Choose **Full matrix** for the bunny/reference or a deliberate re-bake, or
-   **Calibrated** for new imported models.
+3. Choose **Full matrix** for a base/reference or a deliberate re-bake, or
+   **Calibrated** for new imported models. In calibrated mode, choose the
+   **Calibration base** from the objects that already have a full matrix in
+   the selected printer profile(s); the default is the printer config's
+   `referenceObjectId` (the Stanford bunny).
 4. Press **Prepare**. This exports prefabs to STL and writes `run.sh`.
-5. Press **Run in Editor**, **Open Terminal**, or **Copy Command**.
-6. Unity refreshes the generated `.printprofile` when the CLI finishes.
+5. Optionally press **Validate** to run `bake.py --check` against the exact
+   plan without slicing.
+6. Press **Run in Editor**, **Open Terminal**, or **Copy Command**.
+7. Unity refreshes the generated `.printprofile` when the in-editor runner
+   finishes. After an external terminal run, press **Refresh Profiles** in
+   the Printers box (or let Unity regain focus and refresh assets) before
+   using the updated profile data in the window.
 
-Calibrated mode requires the full bunny profile to exist in the output
-`.printprofile`. It measures 11 anchors per material at four scale points and
-derives the rest from the bunny. Existing objects are preserved; only selected
-new objects are replaced or appended.
+Calibrated mode requires the chosen base object (the config reference or the
+window override) to have a full matrix in the output `.printprofile`; the
+window only offers fully baked objects and validates the selection before
+preparing. It measures 11 anchors per material at four scale points and
+derives the rest from the selected base. Existing objects are preserved; only
+selected new objects are replaced or appended.
 
 ### Headless export / validation
 
 `PrintBakeBatch` provides no-window entry points for CI and scripted bakes:
 
 ```bash
-PRINT_BAKE_WORK_DIR=/tmp/bunny-bake \
+PRINT_BAKE_WORK_DIR=/tmp/print-bake \
 ~/Unity/Hub/Editor/<version>/Editor/Unity \
   -batchmode -quit -projectPath "$PWD" \
   -executeMethod Coursework_Master_Degree.Editor.Manufacturing.PrintBakeBatch.Export
@@ -78,16 +88,18 @@ PRINT_BAKE_WORK_DIR=/tmp/bunny-bake \
 Validation methods:
 
 ```text
-PrintBakeBatch.ExportReferenceObject   # one configured reference object
+PrintBakeBatch.ExportReferenceObject   # one printer-config reference object
 PrintBakeBatch.ValidateProfiles
 PrintBakeBatch.SmokeTest
 PrintBakeBatch.ValidateSpeedOrdering
 PrintBakeBatch.SmokeTestAll
 ```
 
-`SmokeTestAll` now checks every baked cell, the printer prefab/profile, and
-Slow/Normal/Fast ordering. `ExportReferenceObject` reads
-`PRINT_BAKE_OBJECT_ID` and `PRINT_BAKE_WORK_DIR` when set.
+`SmokeTestAll` checks every baked cell, every prefab with a `Printer`
+component, and Slow/Normal/Fast ordering. `ExportReferenceObject` reads
+`PRINT_BAKE_OBJECT_ID` to choose an explicit object, or falls back to the
+matching printer config's `referenceObjectId` (select that printer with
+`PRINT_BAKE_PRINTER`). `PRINT_BAKE_WORK_DIR` chooses the output directory.
 
 ### From the terminal
 
@@ -110,9 +122,13 @@ python3 Tools/Manufacturing/print-bake/bake.py \
   --prusa-slicer Tools/Manufacturing/print-bake/prusa-slicer-docker.sh
 ```
 
-Use `--mode full` for the bunny reference or a deliberate full re-bake.
-Use `--force` to ignore the cache. Use `--check` to validate configs, INIs and
-the manifest without slicing.
+Use `--mode full` for a base/reference or a deliberate full re-bake. Use
+`--reference-object <objectId>` in calibrated mode to override the printer
+config's default reference (the editor window passes this when a calibration
+base is selected). Use `--force` to ignore the cache. Use `--check` to
+validate configs, INIs, the manifest and the complete bake plan — reference
+existence/provenance, scale lock, materials coverage and planned cell count —
+without slicing.
 
 ## Profiles
 
@@ -139,14 +155,16 @@ cooling thresholds so Slow/Normal/Fast do not collapse to the same print time.
 The game simulates preheat and cooling separately; the estimate must cover the
 object print phase, not the vendor startup sequence.
 
-The existing full bunny profile is the fixed reference. Do not regenerate the
-bunny matrix when only new objects are being calibrated; calibrated mode
-preserves it.
+The existing fully baked objects are the available calibration bases; the
+printer config's `referenceObjectId` is the default (the Stanford bunny in the
+shipped MK4S config). Do not regenerate a full base matrix when only new
+objects are being calibrated; calibrated mode preserves existing full objects.
 
 ## Calibrated derivation
 
-`derive.py` uses the full bunny profile as a response surface. For each new
-object it measures:
+`derive.py` uses the selected fully baked base profile (by default the printer
+config's `referenceObjectId`, or `--reference-object`) as a response surface.
+For each new object it measures:
 
 - base setting at every scale point,
 - Draft/Fine layer at scale 1,
@@ -154,16 +172,18 @@ object it measures:
 - None/Gyroid infill at scale 1,
 - Auto supports at scale 1.
 
-It derives the remaining cells with the bunny ratio surface, scene/base
+It derives the remaining cells with the base ratio surface, scene/base
 corrections and a residual pass over any extra anchors. Objects are marked
-`"source": "calibrated"`; the bunny stays `"source": "full"`. To improve a
-model, add `calibrationAnchors` to the printer config or promote it to a full
-bake.
+`"source": "calibrated"`; full base objects stay `"source": "full"`. To
+improve a model, add `calibrationAnchors` to the printer config or promote it
+to a full bake.
 
 ## Cache
 
 Results are cached in `.cache/<printer>.json` (gitignored). The key includes:
 
+- cache format version
+- PrusaSlicer version
 - object mesh hash
 - profile INI hash
 - layer height
@@ -171,7 +191,17 @@ Results are cached in `.cache/<printer>.json` (gitignored). The key includes:
 - supports mode
 - scale
 
-An unchanged cell is not re-sliced.
+An unchanged cell is not re-sliced. Bumping the cache version or upgrading
+PrusaSlicer invalidates old keys automatically.
+
+## Tests
+
+The pipeline has standard-library unit tests for plan validation, multi-printer
+isolation, selectable calibration bases, derivation invariants and cache keys:
+
+```bash
+python3 -m unittest discover -s Tools/Manufacturing/print-bake/tests -v
+```
 
 ## Adding a printer or material
 

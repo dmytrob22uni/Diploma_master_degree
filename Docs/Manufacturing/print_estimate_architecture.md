@@ -13,7 +13,7 @@ and filament estimates are produced, stored and consumed.
 
 - PrusaSlicer is **authoring-time only**. The game never runs it.
 - Every estimate is a matrix cell: measured by PrusaSlicer or derived from
-  the full bunny reference for new objects.
+  a full reference object (default: the Stanford bunny) for new objects.
 - Matrix axes: printer, object, material, layer, speed, infill, supports,
   scale samples.
 - Material is **categorical**. Do not interpolate between materials and do not
@@ -32,9 +32,10 @@ and filament estimates are produced, stored and consumed.
 - `ObjectToPrintMetaSO` must not contain print calibration fields.
 - One generated `PrinterPrintProfileSO` exists per printer model. The printer
   prefab references it through `PrinterPrintProfileHolder`.
-- The Stanford bunny full matrix is the reference surface. New objects use
-  **calibrated mode**: a few anchors are measured, the rest is derived from
-  the bunny, and the result is merged into the existing printer profile.
+- The Stanford bunny full matrix is the default reference surface. New
+  objects use **calibrated mode**: a few anchors are measured, the rest is
+  derived from a chosen fully baked base object, and the result is merged
+  into the existing printer profile.
 - If a spool, material or matrix cell is missing, show `—` and a warning.
   Never fall back to invented coefficients.
 - The editor tool scans/exports/launches/imports. It must not contain slicing
@@ -373,6 +374,8 @@ Requirements:
 - Record hashes/versions for stale detection.
 - `source` is `full` for fully measured objects and `calibrated` for derived
   objects. Calibrated objects also carry `referenceObjectId` and `anchors`.
+  The importer rejects unknown sources and calibrated objects that reference
+  a missing or non-`full` object.
 
 ### ScriptedImporter
 
@@ -382,11 +385,14 @@ Location:
 Assets/Scripts/Coursework_Master_Degree/Editor/Manufacturing/PrintProfileImporter.cs
 ```
 
-`[ScriptedImporter(2, "printprofile")]` reads the JSON, resolves `objectId` to
+`[ScriptedImporter(3, "printprofile")]` reads the JSON, resolves `objectId` to
 `ObjectToPrintMetaSO` via `AssetDatabase.FindAssets("t:ObjectToPrintMetaSO")`,
 maps material strings to `ItemType`, builds `PrinterPrintProfileSO`, validates
-coverage and sets it as the main object. Log a clear error and produce an
-invalid profile rather than silently dropping cells.
+coverage and sets it as the main object. Validation rejects duplicate object
+IDs, duplicate materials/permutations, missing permutation slots, invalid
+enum values and calibrated objects whose `referenceObjectId` is missing or
+not marked `full`. Log a clear error and produce an invalid profile rather
+than silently dropping cells.
 
 ## Runtime flow
 
@@ -495,8 +501,11 @@ Assets/Scripts/Coursework_Master_Degree/Editor/Manufacturing/
 
 Tools/Manufacturing/print-bake/
   bake.py                       CLI/pipeline
+  derive.py                     calibrated derivation math
+  evaluate_calibration.py       chapter 4 evaluation
+  tests/                        standard-library unit tests
   printers/<id>.json            configs
-  printers/<id>/*.ini           PrusaSlicer profiles
+  profiles/<id>/*.ini           PrusaSlicer profiles
   README.md                     human setup and command reference
 ```
 
@@ -506,16 +515,18 @@ Tools/Manufacturing/print-bake/
 
 | Mode | When | Cells |
 |---|---|---|
-| `full` | The reference bunny, or a deliberate full re-bake | 864 |
+| `full` | The reference base, or a deliberate full re-bake | 864 |
 | `calibrated` | New imported models | `anchors × measured materials` (default 11 per material) |
 
-The bunny full matrix is intentionally left untouched after its initial bake.
-Calibrated runs preserve it and only add/replace the selected new objects.
+Full base matrices are intentionally left untouched after their initial bake.
+Calibrated runs preserve them and only add/replace the selected new objects.
 Schema-2 calibrated derivation requires the reference profile to contain
 `toolpathMeters`; re-bake the reference after switching from schema 1.
 
 Calibrated mode requires an existing profile containing a full reference
-object (`referenceObjectId`). It measures one-factor anchors at scale 1 plus
+object (`referenceObjectId`, or `--reference-object` to override it). The
+editor window lists only objects already marked `"source": "full"` in the
+selected printer profile(s). It measures one-factor anchors at scale 1 plus
 the base setting at every scale point:
 
 ```text
@@ -543,11 +554,13 @@ object(setting, scale)
 
 A small residual pass uses any extra measured anchors (for example cross
 combinations) to correct interactions. The derived object is marked
-`"source": "calibrated"`; the bunny remains `"source": "full"`.
+`"source": "calibrated"`; existing full base objects remain `"source": "full"`.
 
 Calibrated and full bakes **merge** into the existing printer profile:
 existing objects are preserved, selected objects are replaced or appended.
-This is what lets a new model be added without re-baking the bunny.
+Calibrated runs skip the selected reference and any object that already has a
+full matrix. This is what lets a new model be added without re-baking a full
+base object.
 
 ### Step 1 — Export models from Unity
 
@@ -635,12 +648,16 @@ handled defensively. Delete the G-code after parsing.
 Cache key:
 
 ```text
-(object mesh hash, printer config hash, material config hash,
- layer, speed, infill, supports, scale)
+(cache version, PrusaSlicer version, object mesh hash, profile INI hash,
+ layer height, fill pattern, fill density, supports mode, scale)
 ```
 
-Re-run only changed cells. `--force` bypasses the cache. The editor tool shows
-coverage and stale state.
+Cache files are per printer (`.cache/<printerId>.json`). Re-run only changed
+cells. `--force` bypasses the cache. Changing the cache version or the
+PrusaSlicer version invalidates old entries automatically. Multi-printer
+results are keyed by printer ID as well as object/settings/scale so one
+printer cannot overwrite another. `--check` validates the full plan without
+slicing.
 
 ## Editor tool
 
@@ -656,15 +673,30 @@ The tool is a thin launcher and exporter:
   add. Show duplicate IDs and missing prefabs.
 - **Select printers and materials:** read from bake configs. Show missing
   profiles through the CLI/log.
-- **Select scales:** default from printer config; editable for quick bakes.
-- **Select bake mode:** `Full matrix` for the bunny/reference or a deliberate
-  full re-bake; `Calibrated` for new imported models.
-- **Prerequisites:** show Python/PrusaSlicer paths and whether `bake.py` and
-  the printer config folder exist.
-- **Prepare:** export STLs, write manifest and `run.sh`, show job count and
-  exact command.
+- **Select scales:** default from printer config; editable for quick bakes
+  when no selected printer has an existing profile. Existing profiles lock
+  the scale points and show them read-only.
+- **Select bake mode:** `Full matrix` for a base/reference or a deliberate
+  full re-bake; `Calibrated` for new imported models. In calibrated mode,
+  pick a **Calibration base** from fully baked objects in the selected
+  profile(s); the default is the printer config's `referenceObjectId`.
+- **Prerequisites:** resolve Python/PrusaSlicer executables, probe them on
+  demand with **Check tools**, and show whether `bake.py` and the printer
+  config folder exist.
+- **Coverage badges:** each object shows whether it is full, calibrated or
+  missing in the selected printer profiles.
+- **Prepare:** export STLs, write manifest and `run.sh`, show the exact
+  planned job count (honouring calibrated skips and existing scale locks) and
+  command.
+- **Validate:** run `bake.py --check` on the prepared plan without slicing.
 - **Run in Editor:** start the CLI, stream logs and cancel.
 - **Open Terminal:** launch `run.sh` in the system terminal.
+- **Refresh Profiles:** refresh Unity assets and the window's profile summary
+  after an external terminal run. The window also watches profile write times
+  and refreshes automatically on focus or within a second of an external
+  update.
+- **Reload:** reload printer configs and existing profile data without
+  reopening the window.
 - **Copy Command:** copy the `run.sh` invocation.
 - **Import:** `AssetDatabase.Refresh()` imports the generated
   `.printprofile`; importer validation appears in the console.
@@ -704,7 +736,9 @@ G-code. Those belong to `bake.py`.
 1. Create the prefab/meta/ghosts and add the meta to a catalog.
 2. Run `Tools/Manufacturing/Print Estimate Baker` in **Calibrated** mode.
 3. Select the new object and the materials to measure (all materials by
-   default). The bunny is preserved as the full reference.
+   default). Pick a fully baked calibration base (the printer config's
+   `referenceObjectId` is the default; the shipping MK4S config defaults to
+   the Stanford bunny).
 4. Prepare and run. The tool measures the anchors and derives the rest.
 5. Verify the importer reports 54 permutations × scales for every material and
    the object is marked `calibrated`.
@@ -764,8 +798,10 @@ External:
 ```text
 Tools/Manufacturing/print-bake/bake.py
 Tools/Manufacturing/print-bake/derive.py
+Tools/Manufacturing/print-bake/evaluate_calibration.py
 Tools/Manufacturing/print-bake/generate_profiles.py
 Tools/Manufacturing/print-bake/prusa-slicer-docker.sh
+Tools/Manufacturing/print-bake/tests/...
 Tools/Manufacturing/print-bake/printers/...
 Tools/Manufacturing/print-bake/profiles/...
 Tools/Manufacturing/print-bake/README.md
@@ -789,26 +825,19 @@ Assets/SOs/Printing/Printers/<printer>/<printer>.printprofile
 - Do not parse FBX in Python.
 - Do not duplicate slicing logic in the editor window.
 - Do not fall back to guessed estimates when a spool/material/cell is missing.
-- Do not replace the full bunny reference with calibrated data.
+- Do not overwrite a full calibration base with calibrated data;
+  calibrated mode skips existing full objects.
 - Mark derived objects with `"source": "calibrated"` and keep the reference id.
 - Do not block the Unity editor for the entire bake; stream logs or use a
   terminal.
 - Do not add per-model conditionals for printers; use the profile and data.
 
-## Implementation phases
+## Implementation status
 
-1. Remove the old editor windows, `ObjectToPrintPrintProfile`,
-   `ObjectToPrintRequirements`, the orphaned wear calibration profile and the
-   analytic estimate tables.
-2. Add `PrintSettings`, `PrintEstimate`, `PrinterPrintProfileSO`,
-   `PrinterPrintProfileHolder` and the `Printer.PrintProfile` property.
-3. Refactor validator, job request, console, printer, presenter and draft
-   store to use the profile.
-4. Add the editor tool: scan, export, command, run/terminal/copy, progress,
-   import.
-5. Add the Python CLI, PrusaSlicer configs, JSON importer and validation.
-6. Bake and wire the MK4S profile; verify 4 materials × 54 permutations ×
-   scale points in the console.
+The pipeline, editor tool, importer and runtime profile are implemented end
+to end. The Python pipeline has unit tests under
+`Tools/Manufacturing/print-bake/tests/`; use the checklist below for
+integration verification in Unity.
 
 ## Verification checklist
 
