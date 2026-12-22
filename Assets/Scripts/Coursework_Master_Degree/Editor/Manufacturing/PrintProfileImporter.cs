@@ -18,7 +18,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
     /// the runtime PrinterPrintProfileSO. The JSON is the reviewable source;
     /// the imported profile is generated data and must not be hand-edited.
     /// </summary>
-    [ScriptedImporter(2, "printprofile")]
+    [ScriptedImporter(3, "printprofile")]
     public sealed class PrintProfileImporter : ScriptedImporter
     {
         private const int PermutationCount = 54;
@@ -104,6 +104,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             List<string> errors = new List<string>();
             ValidateHeader(dto, errors);
+            ValidateObjectIdentityAndProvenance(dto, errors);
 
             int scaleCount = dto.scalePoints != null
                 ? dto.scalePoints.Length
@@ -244,6 +245,121 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             {
                 errors.Add("No materials are declared.");
             }
+            else
+            {
+                HashSet<string> seenMaterials = new HashSet<string>(
+                    StringComparer.OrdinalIgnoreCase);
+
+                for (int i = 0; i < dto.materials.Length; i++)
+                {
+                    string material = dto.materials[i];
+
+                    if (string.IsNullOrWhiteSpace(material))
+                    {
+                        errors.Add($"materials[{i}] is empty.");
+                    }
+                    else if (!seenMaterials.Add(material))
+                    {
+                        errors.Add(
+                            $"Material '{material}' is declared more than once.");
+                    }
+                }
+            }
+        }
+
+        private static string NormalizeSource(string source)
+        {
+            return string.IsNullOrWhiteSpace(source)
+                ? "full"
+                : source.Trim().ToLowerInvariant();
+        }
+
+        private static void ValidateObjectIdentityAndProvenance(
+            ProfileDto profile,
+            List<string> errors)
+        {
+            if (profile.objects == null)
+            {
+                return;
+            }
+
+            Dictionary<string, ObjectDto> byId =
+                new Dictionary<string, ObjectDto>(StringComparer.Ordinal);
+
+            for (int i = 0; i < profile.objects.Length; i++)
+            {
+                ObjectDto dto = profile.objects[i];
+
+                if (dto == null || string.IsNullOrWhiteSpace(dto.objectId))
+                {
+                    continue;
+                }
+
+                if (byId.ContainsKey(dto.objectId))
+                {
+                    errors.Add(
+                        $"Object id '{dto.objectId}' is declared more than once.");
+                    continue;
+                }
+
+                byId.Add(dto.objectId, dto);
+            }
+
+            for (int i = 0; i < profile.objects.Length; i++)
+            {
+                ObjectDto dto = profile.objects[i];
+
+                if (dto == null || string.IsNullOrWhiteSpace(dto.objectId))
+                {
+                    continue;
+                }
+
+                string source = NormalizeSource(dto.source);
+
+                if (source != "full" && source != "calibrated")
+                {
+                    errors.Add(
+                        $"Object '{dto.objectId}' has unknown source " +
+                        $"'{dto.source}'.");
+                    continue;
+                }
+
+                if (source != "calibrated")
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(dto.referenceObjectId))
+                {
+                    errors.Add(
+                        $"Calibrated object '{dto.objectId}' has no " +
+                        "referenceObjectId.");
+                }
+                else if (string.Equals(
+                        dto.referenceObjectId,
+                        dto.objectId,
+                        StringComparison.Ordinal))
+                {
+                    errors.Add(
+                        $"Calibrated object '{dto.objectId}' cannot reference " +
+                        "itself.");
+                }
+                else if (!byId.TryGetValue(
+                        dto.referenceObjectId,
+                        out ObjectDto reference))
+                {
+                    errors.Add(
+                        $"Calibrated object '{dto.objectId}' references " +
+                        $"missing object '{dto.referenceObjectId}'.");
+                }
+                else if (NormalizeSource(reference.source) != "full")
+                {
+                    errors.Add(
+                        $"Calibrated object '{dto.objectId}' references " +
+                        $"'{dto.referenceObjectId}', which is not a full " +
+                        "matrix.");
+                }
+            }
         }
 
         private static Dictionary<string, ObjectToPrintMetaSO> BuildObjectMap(
@@ -298,9 +414,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             {
                 ObjectId = dto.objectId,
                 SupportsRequired = dto.supportsRequired,
-                Source = string.IsNullOrWhiteSpace(dto.source)
-                    ? "full"
-                    : dto.source,
+                Source = NormalizeSource(dto.source),
                 ReferenceObjectId = dto.referenceObjectId,
                 Materials = Array.Empty<MaterialPrintEstimate>()
             };
@@ -324,6 +438,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             HashSet<string> declared = new HashSet<string>(
                 profile.materials ?? Array.Empty<string>(),
                 StringComparer.OrdinalIgnoreCase);
+            HashSet<string> seenMaterials = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
 
             for (int m = 0; m < dto.materials.Length; m++)
             {
@@ -333,6 +449,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 {
                     errors.Add(
                         $"Object '{dto.objectId}' has a null material entry.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(materialDto.material) ||
+                    !seenMaterials.Add(materialDto.material))
+                {
+                    errors.Add(
+                        $"Object '{dto.objectId}' has a duplicate or empty " +
+                        $"material '{materialDto.material}'.");
                     continue;
                 }
 
@@ -347,7 +472,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 if (!Enum.TryParse(
                         materialDto.material,
                         true,
-                        out ItemType material))
+                        out ItemType material) ||
+                    !Enum.IsDefined(typeof(ItemType), material))
                 {
                     errors.Add(
                         $"Object '{dto.objectId}' has unknown material " +
@@ -366,8 +492,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                             new float[PermutationCount * scaleCount]
                     };
 
-                if (materialDto.entries == null ||
-                    materialDto.entries.Length != PermutationCount)
+                bool entryCountValid = materialDto.entries != null &&
+                    materialDto.entries.Length == PermutationCount;
+
+                if (!entryCountValid)
                 {
                     errors.Add(
                         $"Object '{dto.objectId}' material " +
@@ -375,6 +503,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         $"{PermutationCount} entries, found " +
                         $"{materialDto.entries?.Length ?? 0}.");
                 }
+
+                bool[] seenPermutations = new bool[PermutationCount];
 
                 if (materialDto.entries != null)
                 {
@@ -386,7 +516,22 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                             materialDto.entries[e],
                             materialEstimate,
                             scaleCount,
+                            seenPermutations,
                             errors);
+                    }
+                }
+
+                if (entryCountValid)
+                {
+                    for (int slot = 0; slot < PermutationCount; slot++)
+                    {
+                        if (!seenPermutations[slot])
+                        {
+                            errors.Add(
+                                $"Object '{dto.objectId}' material " +
+                                $"'{materialDto.material}' is missing " +
+                                $"permutation slot {slot}.");
+                        }
                     }
                 }
 
@@ -426,6 +571,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             EntryDto dto,
             MaterialPrintEstimate target,
             int scaleCount,
+            bool[] seenPermutations,
             List<string> errors)
         {
             if (dto == null)
@@ -437,9 +583,13 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
 
             if (!Enum.TryParse(dto.layer, true, out LayerHeightPreset layer) ||
+                !Enum.IsDefined(typeof(LayerHeightPreset), layer) ||
                 !Enum.TryParse(dto.speed, true, out PrintSpeedPreset speed) ||
+                !Enum.IsDefined(typeof(PrintSpeedPreset), speed) ||
                 !Enum.TryParse(dto.infill, true, out InfillPattern infill) ||
-                !Enum.TryParse(dto.supports, true, out SupportsMode supports))
+                !Enum.IsDefined(typeof(InfillPattern), infill) ||
+                !Enum.TryParse(dto.supports, true, out SupportsMode supports) ||
+                !Enum.IsDefined(typeof(SupportsMode), supports))
             {
                 errors.Add(
                     $"Object '{objectId}' material '{materialName}' has an " +
@@ -470,6 +620,17 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 Infill = infill,
                 Supports = supports
             };
+
+            if (seenPermutations[settings.Index])
+            {
+                errors.Add(
+                    $"Object '{objectId}' material '{materialName}' has " +
+                    $"duplicate permutation {dto.layer}/{dto.speed}/" +
+                    $"{dto.infill}/{dto.supports}.");
+                return;
+            }
+
+            seenPermutations[settings.Index] = true;
 
             int baseIndex = settings.Index * scaleCount;
 
