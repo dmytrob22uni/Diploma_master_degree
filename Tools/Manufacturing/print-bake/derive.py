@@ -2,12 +2,12 @@
 """Derive a full print matrix from a measured reference object and a small
 calibration set for a new object.
 
-The reference is the full PrusaSlicer matrix (currently the Stanford bunny).
-For a new object we measure one-factor-at-a-time anchors plus the base setting
-at every scale point, then apply the reference's setting/scale response and
-the object's measured corrections. This keeps the runtime matrix contract
-unchanged while reducing new-object calibration from 864 slices to 8 + scales
-per material.
+The reference is any fully baked PrusaSlicer matrix selected as the
+calibration base. For a new object we measure one-factor-at-a-time anchors
+plus the base setting at every scale point, then apply the reference's
+setting/scale response and the object's measured corrections. This keeps the
+runtime matrix contract unchanged while reducing new-object calibration from
+864 slices to 8 + scales per material.
 """
 
 from __future__ import annotations

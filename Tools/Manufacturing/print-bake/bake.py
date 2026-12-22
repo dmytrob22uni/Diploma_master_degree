@@ -33,8 +33,10 @@ from typing import Any
 import derive
 
 SCHEMA_VERSION = 2
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 PERMUTATION_COUNT = 54
+
+ResultKey = tuple[str, str, str, str, str, str, str, int]
 
 LAYER_NAMES = ("Draft", "Normal", "Fine")
 LAYER_KEYS = ("draft", "normal", "fine")
@@ -64,6 +66,7 @@ class Job:
     object_id: str
     object_hash: str
     stl_path: Path
+    slicer_version: str
     material: str
     speed: str
     profile_path: Path
@@ -83,6 +86,7 @@ class Job:
         return "|".join(
             [
                 f"v{CACHE_VERSION}",
+                self.slicer_version,
                 self.object_hash,
                 self.profile_hash,
                 f"{self.layer_mm:.6f}",
@@ -92,6 +96,37 @@ class Job:
                 f"{self.scale:.6f}",
             ]
         )
+
+
+def is_current_cache_key(
+    key: str,
+    layer_heights: list[float] | None = None,
+    scales: list[float] | None = None,
+) -> bool:
+    """Return whether a cache key matches the current format and optional axes."""
+
+    parts = str(key).split("|")
+
+    if len(parts) != 9 or parts[0] != f"v{CACHE_VERSION}":
+        return False
+
+    try:
+        layer = float(parts[4])
+        scale = float(parts[8])
+    except ValueError:
+        return False
+
+    if layer_heights is not None and not any(
+        abs(layer - float(value)) <= 1e-6 for value in layer_heights
+    ):
+        return False
+
+    if scales is not None and not any(
+        abs(scale - float(value)) <= 1e-6 for value in scales
+    ):
+        return False
+
+    return True
 
 
 def repo_root() -> Path:
@@ -213,7 +248,6 @@ def load_printers(
         if selected and printer_id not in selected:
             continue
 
-        config["_path"] = str(path)
         configs.append(config)
 
     if selected:
@@ -659,6 +693,7 @@ def build_jobs(
     objects: list[dict[str, Any]],
     selected_materials: set[str],
     scales: list[float],
+    slicer_version: str,
     errors: list[str],
 ) -> tuple[list[Job], dict[str, Any]]:
     printer_id = config["id"]
@@ -733,6 +768,7 @@ def build_jobs(
                                         object_id=str(obj["objectId"]),
                                         object_hash=str(obj["hash"]),
                                         stl_path=Path(str(obj["stlPath"])),
+                                        slicer_version=slicer_version,
                                         material=material,
                                         speed=speed_key,
                                         profile_path=profile_path,
@@ -779,6 +815,7 @@ def build_anchor_jobs(
     materials: list[str],
     anchors: list[dict[str, Any]],
     scales: list[float],
+    slicer_version: str,
     errors: list[str],
 ) -> list[Job]:
     printer_id = config["id"]
@@ -853,6 +890,7 @@ def build_anchor_jobs(
                         object_id=str(obj["objectId"]),
                         object_hash=str(obj["hash"]),
                         stl_path=Path(str(obj["stlPath"])),
+                        slicer_version=slicer_version,
                         material=material,
                         speed=speed_key,
                         profile_path=profile_path,
@@ -940,10 +978,7 @@ def run_jobs(
     executable: Path,
     args: argparse.Namespace,
 ) -> tuple[
-    dict[
-        tuple[str, str, str, str, str, str, int],
-        tuple[float, float, float],
-    ],
+    dict[ResultKey, tuple[float, float, float]],
     list[str],
     StatusWriter,
 ]:
@@ -965,10 +1000,7 @@ def run_jobs(
             cache_dir / f"{printer_id}.json"
         )
 
-    results: dict[
-        tuple[str, str, str, str, str, str, int],
-        tuple[float, float, float],
-    ] = {}
+    results: dict[ResultKey, tuple[float, float, float]] = {}
     cache_lock = threading.Lock()
     cancel_path = work_dir / "cancel"
     threads = max(1, (os.cpu_count() or 4) // max(1, args.jobs))
@@ -982,7 +1014,7 @@ def run_jobs(
                 )
 
     def execute(job: Job, printer_id: str) -> tuple[
-        tuple[str, str, str, str, str, str, int],
+        ResultKey,
         tuple[float, float, float],
     ]:
         if cancel_path.exists():
@@ -992,6 +1024,7 @@ def run_jobs(
             cached = caches[printer_id].get(job.cache_key)
 
         key = (
+            printer_id,
             job.object_id,
             job.material,
             job.layer_name,
@@ -1099,10 +1132,7 @@ def build_profile(
     objects: list[dict[str, Any]],
     materials: list[str],
     scales: list[float],
-    results: dict[
-        tuple[str, str, str, str, str, str, int],
-        tuple[float, float, float],
-    ],
+    results: dict[ResultKey, tuple[float, float, float]],
     slicer: Path,
     version: str,
 ) -> dict[str, Any]:
@@ -1135,6 +1165,7 @@ def build_profile(
 
                             for scale_index in range(len(scales)):
                                 key = (
+                                    printer_id,
                                     object_id,
                                     material,
                                     layer_name,
@@ -1205,90 +1236,65 @@ def build_profile(
     }
 
 
-def check(
-    configs: list[dict[str, Any]],
-    manifest_path: Path | None,
-    executable: Path,
-) -> int:
-    errors: list[str] = []
-    for config in configs:
-        validate_config(config, errors)
-
-    if manifest_path is not None:
-        manifest = load_json(manifest_path)
-        objects = manifest.get("objects")
-        if not isinstance(objects, list) or not objects:
-            errors.append(f"{manifest_path}: manifest has no objects.")
-        else:
-            for obj in objects:
-                stl = obj.get("stlPath")
-                if not stl or not Path(str(stl)).is_file():
-                    errors.append(
-                        f"{manifest_path}: missing STL for "
-                        f"{obj.get('objectId', '?')}."
-                    )
-                if not obj.get("hash"):
-                    errors.append(
-                        f"{manifest_path}: missing hash for "
-                        f"{obj.get('objectId', '?')}."
-                    )
-
-    version = slicer_version(executable)
-    print(f"PrusaSlicer: {version}")
-    print(f"Pipeline: {pipeline_dir()}")
-
-    if errors:
-        print("Print data check failed:")
-        for error in errors:
-            print(f"  - {error}")
-        return 1
-
-    print("Print data check passed.")
-    return 0
-
-
-def bake(args: argparse.Namespace) -> int:
-    errors: list[str] = []
-    executable = resolve_slicer(args.prusa_slicer)
-    version = slicer_version(executable)
-
-    configs = load_printers(parse_csv(args.printers), errors)
-    for config in configs:
-        validate_config(config, errors)
-
-    manifest_path = Path(args.manifest).resolve()
+def validate_manifest_objects(
+    manifest_path: Path,
+    errors: list[str],
+) -> list[dict[str, Any]]:
     manifest = load_json(manifest_path)
     objects = manifest.get("objects")
 
     if not isinstance(objects, list) or not objects:
-        raise BakeError("Manifest contains no objects.")
+        errors.append(f"{manifest_path}: manifest has no objects.")
+        return []
 
     for obj in objects:
-        stl = Path(str(obj.get("stlPath", "")))
-        if not stl.is_file():
-            errors.append(f"Missing STL for {obj.get('objectId', '?')}: {stl}")
+        if not isinstance(obj, dict):
+            errors.append(f"{manifest_path}: manifest contains a null object.")
+            continue
+        stl = obj.get("stlPath")
+        if not stl or not Path(str(stl)).is_file():
+            errors.append(
+                f"{manifest_path}: missing STL for "
+                f"{obj.get('objectId', '?')}."
+            )
         if not obj.get("hash"):
-            errors.append(f"Missing mesh hash for {obj.get('objectId', '?')}.")
+            errors.append(
+                f"{manifest_path}: missing hash for "
+                f"{obj.get('objectId', '?')}."
+            )
 
-    if args.output and len(configs) != 1:
-        errors.append("--output can only be used with one printer.")
+    return [obj for obj in objects if isinstance(obj, dict)]
 
-    if errors:
-        raise BakeError("\n".join(errors))
 
-    selected_materials = {
-        material.upper() for material in parse_csv(args.materials)
-    }
-    mode = str(args.mode).lower()
-    work_dir = manifest_path.parent
+def build_plan(
+    configs: list[dict[str, Any]],
+    objects: list[dict[str, Any]],
+    requested_materials: set[str],
+    mode: str,
+    output_override: str | None,
+    scales_arg: str | None,
+    reference_override: str | None,
+    slicer_version_value: str,
+    errors: list[str],
+) -> tuple[dict[str, list[Job]], dict[str, dict[str, Any]]]:
+    """Validate the complete bake plan without running PrusaSlicer."""
+
     jobs_by_printer: dict[str, list[Job]] = {}
     plans: dict[str, dict[str, Any]] = {}
+    mode = str(mode).lower()
+
+    if output_override and len(configs) != 1:
+        errors.append("--output can only be used with one printer.")
+
+    if mode not in ("full", "calibrated"):
+        errors.append(f"Unknown bake mode: {mode}.")
+        return jobs_by_printer, plans
 
     for config in configs:
         printer_id = str(config["id"])
         output_path = (
-            Path(args.output).resolve()
-            if args.output
+            Path(output_override).resolve()
+            if output_override
             else (repo_root() / str(config["output"])).resolve()
         )
         existing = load_existing_profile(output_path)
@@ -1299,8 +1305,20 @@ def bake(args: argparse.Namespace) -> int:
                 if isinstance(profile, dict)
             }
         )
-        if not selected_materials:
-            selected_materials = set(config_materials)
+
+        if requested_materials:
+            effective_materials = sorted(
+                requested_materials & set(config_materials)
+            )
+            if not effective_materials:
+                errors.append(
+                    f"{printer_id}: no selected materials are configured " +
+                    f"(selected {sorted(requested_materials)}, configured " +
+                    f"{config_materials})."
+                )
+                continue
+        else:
+            effective_materials = list(config_materials)
 
         if existing:
             existing_scales = [
@@ -1308,8 +1326,8 @@ def bake(args: argparse.Namespace) -> int:
                 for value in existing.get("scalePoints", [])
             ]
             requested_scales = (
-                parse_scales(args.scales, existing_scales)
-                if args.scales
+                parse_scales(scales_arg, existing_scales)
+                if scales_arg
                 else existing_scales
             )
             if requested_scales != existing_scales:
@@ -1327,31 +1345,40 @@ def bake(args: argparse.Namespace) -> int:
             if not header_materials:
                 header_materials = config_materials
         else:
-            scales = parse_scales(args.scales, config["scalePoints"])
-            header_materials = sorted(selected_materials or config_materials)
+            scales = parse_scales(scales_arg, config["scalePoints"])
+            header_materials = list(effective_materials)
 
         layer_heights = [
             float(value) for value in config["layerHeightsMm"]
         ]
 
         if mode == "full":
-            if existing and set(selected_materials) != set(header_materials):
+            if existing and requested_materials and not set(
+                header_materials
+            ).issubset(set(effective_materials)):
                 errors.append(
                     f"{printer_id}: full bake must cover all profile " +
                     f"materials {header_materials}; selected " +
-                    f"{sorted(selected_materials)}."
+                    f"{sorted(requested_materials)}."
+                )
+                continue
+            if existing and not set(header_materials).issubset(
+                set(config_materials)
+            ):
+                errors.append(
+                    f"{printer_id}: existing profile materials " +
+                    f"{header_materials} are not all configured for this " +
+                    "printer."
                 )
                 continue
 
-            materials = (
-                header_materials if existing
-                else sorted(selected_materials or config_materials)
-            )
+            materials = header_materials if existing else effective_materials
             jobs, _ = build_jobs(
                 config,
                 objects,
                 set(materials),
                 scales,
+                slicer_version_value,
                 errors,
             )
             plans[printer_id] = {
@@ -1366,10 +1393,6 @@ def bake(args: argparse.Namespace) -> int:
             jobs_by_printer[printer_id] = jobs
             continue
 
-        if mode != "calibrated":
-            errors.append(f"Unknown bake mode: {mode}.")
-            continue
-
         if existing is None:
             errors.append(
                 f"{printer_id}: calibrated mode requires an existing " +
@@ -1377,9 +1400,9 @@ def bake(args: argparse.Namespace) -> int:
             )
             continue
 
-        reference_id = (
-            args.reference_object
-            or str(config.get("referenceObjectId", ""))
+        reference_id = str(
+            reference_override
+            or config.get("referenceObjectId", "")
         )
         if not reference_id:
             errors.append(
@@ -1415,19 +1438,28 @@ def bake(args: argparse.Namespace) -> int:
                 continue
             targets.append(obj)
 
-        anchor_materials = sorted(
-            selected_materials & set(header_materials)
-        ) or header_materials
-        anchors = derive.normalize_anchors(
-            config.get("calibrationAnchors"),
-            scales,
-        )
+        anchor_materials = [
+            material
+            for material in header_materials
+            if material in set(effective_materials)
+        ] or header_materials
+
+        try:
+            anchors = derive.normalize_anchors(
+                config.get("calibrationAnchors"),
+                scales,
+            )
+        except derive.DeriveError as exc:
+            errors.append(f"{printer_id}: {exc}")
+            continue
+
         jobs = build_anchor_jobs(
             config,
             targets,
             anchor_materials,
             anchors,
             scales,
+            slicer_version_value,
             errors,
         )
         plans[printer_id] = {
@@ -1444,6 +1476,105 @@ def bake(args: argparse.Namespace) -> int:
             "anchor_materials": anchor_materials,
         }
         jobs_by_printer[printer_id] = jobs
+
+    return jobs_by_printer, plans
+
+
+def check(
+    configs: list[dict[str, Any]],
+    manifest_path: Path | None,
+    executable: Path,
+    args: argparse.Namespace,
+) -> int:
+    errors: list[str] = []
+    for config in configs:
+        validate_config(config, errors)
+
+    objects: list[dict[str, Any]] = []
+    if manifest_path is not None:
+        objects = validate_manifest_objects(manifest_path, errors)
+
+    version = slicer_version(executable)
+    plan_count = 0
+
+    if manifest_path is not None and objects and not errors:
+        jobs_by_printer, plans = build_plan(
+            configs,
+            objects,
+            {
+                material.upper()
+                for material in parse_csv(args.materials)
+            },
+            str(args.mode).lower(),
+            args.output,
+            args.scales,
+            args.reference_object,
+            version,
+            errors,
+        )
+        if not errors:
+            plan_count = sum(
+                len(jobs_by_printer.get(str(config["id"]), []))
+                for config in configs
+            )
+            for config in configs:
+                plan = plans.get(str(config["id"]))
+                if plan is None:
+                    continue
+                targets = len(plan["targets"])
+                print(
+                    f"{config['id']}: {plan['mode']} plan, " +
+                    f"{targets} target object(s), " +
+                    f"{len(jobs_by_printer.get(str(config['id']), []))} " +
+                    "cell(s)."
+                )
+
+    print(f"PrusaSlicer: {version}")
+    print(f"Pipeline: {pipeline_dir()}")
+
+    if errors:
+        print("Print data check failed:")
+        for error in errors:
+            print(f"  - {error}")
+        return 1
+
+    if manifest_path is not None:
+        print(f"Planned cells: {plan_count}")
+    print("Print data check passed.")
+    return 0
+
+
+def bake(args: argparse.Namespace) -> int:
+    errors: list[str] = []
+    executable = resolve_slicer(args.prusa_slicer)
+    version = slicer_version(executable)
+
+    configs = load_printers(parse_csv(args.printers), errors)
+    for config in configs:
+        validate_config(config, errors)
+
+    manifest_path = Path(args.manifest).resolve()
+    objects = validate_manifest_objects(manifest_path, errors)
+
+    if errors:
+        raise BakeError("\n".join(errors))
+
+    selected_materials = {
+        material.upper() for material in parse_csv(args.materials)
+    }
+    mode = str(args.mode).lower()
+    work_dir = manifest_path.parent
+    jobs_by_printer, plans = build_plan(
+        configs,
+        objects,
+        selected_materials,
+        mode,
+        args.output,
+        args.scales,
+        args.reference_object,
+        version,
+        errors,
+    )
 
     if errors:
         raise BakeError("\n".join(errors))
@@ -1529,6 +1660,7 @@ def bake(args: argparse.Namespace) -> int:
                         speed_name = key[1]
                         speed_key = SPEED_KEYS[SPEED_NAMES.index(speed_name)]
                         result_key = (
+                            printer_id,
                             object_id,
                             material,
                             layer_name,
@@ -1575,7 +1707,7 @@ def bake(args: argparse.Namespace) -> int:
                 "mode": "calibrated",
                 "referenceObjectId": reference_id,
                 "anchors": anchors,
-                "measuredCells": len(all_jobs),
+                "measuredCells": len(jobs_by_printer.get(printer_id, [])),
                 "derivedCells": (
                     len(plan["targets"]) *
                     len(materials) *
@@ -1707,6 +1839,7 @@ def main() -> int:
                 configs,
                 Path(args.manifest).resolve() if args.manifest else None,
                 executable,
+                args,
             )
 
         if not args.manifest:

@@ -6,15 +6,18 @@ The script reads the shipped ``.printprofile`` and uses the same
 profile and does not call PrusaSlicer: the full profile is the ground truth.
 
 Series:
-  A. Calibrated derivation accuracy for the two non-reference objects.
+  A. Calibrated derivation accuracy for non-reference full objects.
   B. Scale interpolation accuracy (leave-one-scale-out).
   C. Calibration cost and profile statistics.
   D. Anchor ablation.
 
 Usage:
-  python3 evaluate_calibration.py \
-      --profile ../../../Assets/SOs/Printing/Printers/Prusa_MK4S/Prusa_MK4S.printprofile \
-      --out ../../../Pictures/ch4-results
+  python3 Tools/Manufacturing/print-bake/evaluate_calibration.py \
+      --profile Assets/SOs/Printing/Printers/Prusa_MK4S/Prusa_MK4S.printprofile \
+      --out Pictures/ch4-results
+
+The reference is taken from ``--reference``, the profile's calibration
+metadata, or the matching printer config's ``referenceObjectId``.
 """
 
 from __future__ import annotations
@@ -25,10 +28,10 @@ import json
 import math
 import statistics
 import sys
-from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
+import bake
 import derive
 
 METRIC_FIELDS = ("seconds", "filamentMeters", "toolpathMeters")
@@ -37,11 +40,6 @@ METRIC_NAMES = {
     "filamentMeters": "filament",
     "toolpathMeters": "toolpath",
 }
-TARGET_IDS = (
-    "object_to_print_rubber_duck",
-    "object_to_print_spot_the_cow",
-)
-REFERENCE_ID = "object_to_print_stanford_bunny"
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -346,6 +344,8 @@ def summarize_ablation(
     anchors: list[dict[str, Any]],
     materials: list[str],
     scales: list[float],
+    target_ids: list[str],
+    reference_id: str,
 ) -> dict[str, Any]:
     base_key = derive.BASE_KEY
     axis_anchors = [
@@ -360,7 +360,7 @@ def summarize_ablation(
     for target in objects["objects"]:
         object_id = target["objectId"]
 
-        if object_id not in TARGET_IDS:
+        if object_id not in target_ids:
             continue
 
         variants: list[dict[str, Any]] = []
@@ -386,7 +386,7 @@ def summarize_ablation(
                 measured,
                 scales,
                 kept,
-                REFERENCE_ID,
+                reference_id,
             )
             rows = compare(target, derived, materials, scales)
             variant = {
@@ -409,13 +409,99 @@ def summarize_ablation(
     return result
 
 
+def require_full_reference(
+    objects: dict[str, Any],
+    object_id: str,
+) -> str:
+    obj = objects[object_id]
+    source = str(obj.get("source", "full")).strip().lower()
+
+    if source != "full":
+        raise SystemExit(
+            f"Reference object {object_id} is not a full matrix "
+            f"(source={source or 'unknown'})."
+        )
+
+    return object_id
+
+
+def resolve_reference_id(
+    profile: dict[str, Any],
+    objects: dict[str, Any],
+    explicit: str | None,
+) -> str:
+    if explicit:
+        if explicit not in objects:
+            raise SystemExit(f"Reference object {explicit} is missing.")
+        return require_full_reference(objects, explicit)
+
+    calibration = profile.get("calibration") or {}
+    configured = calibration.get("referenceObjectId")
+
+    if configured and str(configured) in objects:
+        return require_full_reference(objects, str(configured))
+
+    errors: list[str] = []
+    configs = bake.load_printers([], errors)
+    printer_id = str(profile.get("printerId", ""))
+
+    for config in configs:
+        if str(config.get("id", "")) != printer_id:
+            continue
+        candidate = str(config.get("referenceObjectId", ""))
+        if candidate and candidate in objects:
+            return require_full_reference(objects, candidate)
+
+    raise SystemExit(
+        "Could not determine the reference object from the profile or " +
+        "printer config; pass --reference <objectId>."
+    )
+
+
+def resolve_target_ids(
+    objects: dict[str, Any],
+    reference_id: str,
+    explicit: str | None,
+) -> list[str]:
+    if explicit:
+        target_ids = [
+            part.strip()
+            for part in explicit.split(",")
+            if part.strip()
+        ]
+        for object_id in target_ids:
+            if object_id not in objects:
+                raise SystemExit(f"Target object {object_id} is missing.")
+            if object_id == reference_id:
+                raise SystemExit(
+                    f"Target object {object_id} is the reference."
+                )
+        if not target_ids:
+            raise SystemExit("--targets did not name any objects.")
+        return target_ids
+
+    target_ids = [
+        object_id
+        for object_id, obj in objects.items()
+        if object_id != reference_id
+        and str(obj.get("source", "full")).lower() == "full"
+    ]
+    if not target_ids:
+        raise SystemExit(
+            "No full non-reference target objects were found; pass " +
+            "--targets <objectId,...>."
+        )
+    return target_ids
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
         type=Path,
-        default=Path(
-            "Assets/SOs/Printing/Printers/Prusa_MK4S/"
+        default=(
+            bake.repo_root()
+            / "Assets/SOs/Printing/Printers/Prusa_MK4S/"
             "Prusa_MK4S.printprofile"
         ),
         help="Path to the full .printprofile used as ground truth.",
@@ -423,8 +509,22 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("Pictures/ch4-results"),
+        default=bake.repo_root() / "Pictures/ch4-results",
         help="Directory for JSON/CSV outputs.",
+    )
+    parser.add_argument(
+        "--reference",
+        help="Full object id used as the calibration reference.",
+    )
+    parser.add_argument(
+        "--targets",
+        help="Comma-separated full object ids to evaluate; defaults to all " +
+        "non-reference full objects.",
+    )
+    parser.add_argument(
+        "--cache",
+        type=Path,
+        help="Optional bake cache JSON path for series C statistics.",
     )
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -435,11 +535,9 @@ def main() -> int:
     objects = {
         obj["objectId"]: obj for obj in profile["objects"]
     }
-
-    if REFERENCE_ID not in objects:
-        raise SystemExit(f"Reference object {REFERENCE_ID} is missing.")
-
-    reference = objects[REFERENCE_ID]
+    reference_id = resolve_reference_id(profile, objects, args.reference)
+    target_ids = resolve_target_ids(objects, reference_id, args.targets)
+    reference = objects[reference_id]
     anchors = derive.default_anchors(scales)
     results: dict[str, Any] = {
         "profile": {
@@ -460,7 +558,7 @@ def main() -> int:
         "seriesD": {},
     }
 
-    for object_id in TARGET_IDS:
+    for object_id in target_ids:
         target = objects[object_id]
         measured = measured_from_full(target, anchors, materials, scales)
         derived = derive.derive_object(
@@ -470,7 +568,7 @@ def main() -> int:
             measured,
             scales,
             anchors,
-            REFERENCE_ID,
+            reference_id,
         )
         rows = compare(target, derived, materials, scales)
         full_stats = {
@@ -511,7 +609,7 @@ def main() -> int:
     ]
     results["baselines"] = {}
 
-    for object_id in TARGET_IDS:
+    for object_id in target_ids:
         target = objects[object_id]
         reference_rows = compare(target, reference, materials, scales)
         base_measured = measured_from_full(
@@ -527,7 +625,7 @@ def main() -> int:
             base_measured,
             scales,
             base_anchors,
-            REFERENCE_ID,
+            reference_id,
         )
         base_rows = compare(target, base_derived, materials, scales)
         results["baselines"][object_id] = {
@@ -548,20 +646,28 @@ def main() -> int:
         {
             "objects": {
                 object_id: results["seriesA"]["objects"][object_id]
-                for object_id in TARGET_IDS
+                for object_id in target_ids
             }
         },
         anchors,
         materials,
         scales,
+        target_ids,
+        reference_id,
     )
 
     # Series C: nominal cost and profile size.  The cache is optional and
     # environment-specific, so only count current-format entries if present.
     profile_bytes = args.profile.stat().st_size
-    cache_path = args.profile.parents[5] / (
-        "Tools/Manufacturing/print-bake/.cache/prusa_mk4s.json"
+    printer_id = str(profile.get("printerId", ""))
+    cache_path = (
+        args.cache
+        if args.cache is not None
+        else bake.pipeline_dir() / ".cache" / f"{printer_id}.json"
     )
+    layer_heights = [
+        float(value) for value in profile.get("layerHeightsMm", [])
+    ]
     cache_entries = None
 
     if cache_path.is_file():
@@ -570,10 +676,11 @@ def main() -> int:
             cache_entries = sum(
                 1
                 for key in cache
-                if len(key.split("|")) == 7
-                and key.split("|")[2] in {"0.280000", "0.200000", "0.120000"}
-                and key.split("|")[6]
-                in {"0.250000", "0.500000", "1.000000", "2.000000"}
+                if bake.is_current_cache_key(
+                    str(key),
+                    layer_heights,
+                    scales,
+                )
             )
         except (ValueError, OSError):
             cache_entries = None
@@ -586,9 +693,11 @@ def main() -> int:
             len(materials) * 54 * len(scales)
             / (len(anchors) * len(materials))
         ),
-        "fullSlicesThreeObjects": 3 * len(materials) * 54 * len(scales),
-        "calibratedSlicesTwoObjects": (
-            2 * len(anchors) * len(materials)
+        "fullSlicesAllObjects": (
+            len(objects) * len(materials) * 54 * len(scales)
+        ),
+        "calibratedSlicesTargetObjects": (
+            len(target_ids) * len(anchors) * len(materials)
         ),
         "profileBytes": profile_bytes,
         "cacheCurrentFormatEntries": cache_entries,
@@ -611,7 +720,7 @@ def main() -> int:
     print(f"Profile bytes: {profile_bytes}")
     print(f"Cache entries (current format): {cache_entries}")
 
-    for object_id in TARGET_IDS:
+    for object_id in target_ids:
         stats = results["seriesA"]["objects"][object_id]["overall"]
         print(
             f"{object_id}: time MAPE {stats['time']['mape']:.2f}%, "
