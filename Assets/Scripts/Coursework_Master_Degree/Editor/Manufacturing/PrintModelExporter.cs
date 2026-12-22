@@ -352,20 +352,30 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         {
             Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
             Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-            double signedVolume = 0.0;
-            double surfaceArea = 0.0;
-            double overhangArea = 0.0;
-            float cosThreshold = Mathf.Cos(
-                OverhangAngleDegrees * Mathf.Deg2Rad);
 
             for (int i = 0; i < triangles.Count; i += 3)
             {
                 Vector3 a = triangles[i];
                 Vector3 b = triangles[i + 1];
                 Vector3 c = triangles[i + 2];
-
                 min = Vector3.Min(min, Vector3.Min(a, Vector3.Min(b, c)));
                 max = Vector3.Max(max, Vector3.Max(a, Vector3.Max(b, c)));
+            }
+
+            double signedVolume = 0.0;
+            double surfaceArea = 0.0;
+            double overhangArea = 0.0;
+            float cosThreshold = Mathf.Cos(
+                OverhangAngleDegrees * Mathf.Deg2Rad);
+            float bedEpsilon = Mathf.Max(
+                0.05f,
+                (max.z - min.z) * 0.0001f);
+
+            for (int i = 0; i < triangles.Count; i += 3)
+            {
+                Vector3 a = triangles[i];
+                Vector3 b = triangles[i + 1];
+                Vector3 c = triangles[i + 2];
 
                 signedVolume += Vector3.Dot(a, Vector3.Cross(b, c)) / 6.0;
 
@@ -378,8 +388,13 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     Vector3 normal = cross.normalized;
 
                     // Slicer Z is up. A downward-facing surface has a
-                    // negative Z normal.
-                    if (normal.z < -cosThreshold)
+                    // negative Z normal. Exclude the bed-contact face(s):
+                    // they are supported by the build plate, not an overhang.
+                    bool onBed = a.z <= min.z + bedEpsilon &&
+                        b.z <= min.z + bedEpsilon &&
+                        c.z <= min.z + bedEpsilon;
+
+                    if (!onBed && normal.z < -cosThreshold)
                     {
                         overhangArea += area;
                     }
