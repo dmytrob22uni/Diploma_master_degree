@@ -48,9 +48,9 @@ Then pass:
 ```
 
 The editor tool defaults to the native CLI when found, and otherwise falls
-back to the Docker wrapper if it exists. The Prerequisites section displays
-Docker daemon status (refreshed by **Check tools**) with a start/stop
-`systemctl` hint.
+back to the Docker wrapper if it exists. When the Docker wrapper is selected,
+the Prerequisites section displays Docker daemon status (refreshed by
+**Check tools**) with a start/stop `systemctl` hint.
 
 ## Workflow
 

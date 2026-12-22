@@ -125,7 +125,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 EditorPrefs.SetBool(SlicerMigrationPrefKey, true);
             }
 
-            ProbeDockerDaemon();
+            if (IsDockerWrapperSelected())
+            {
+                ProbeDockerDaemon();
+            }
+
             RefreshObjects();
             RefreshPrinters();
             EditorApplication.focusChanged += OnEditorFocusChanged;
@@ -167,6 +171,28 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     "prusa-slicer-console",
                     out _) ||
                 PrintBakeCli.TryResolveExecutable("prusa-slicer", out _);
+        }
+
+        private bool IsDockerWrapperSelected()
+        {
+            if (string.IsNullOrWhiteSpace(prusaSlicerPath))
+            {
+                return false;
+            }
+
+            string dockerSlicer = Path.Combine(
+                PrintBakeCli.PipelineDirectory,
+                "prusa-slicer-docker.sh");
+
+            if (SamePath(prusaSlicerPath, dockerSlicer))
+            {
+                return true;
+            }
+
+            return string.Equals(
+                Path.GetFileName(prusaSlicerPath.Trim()),
+                Path.GetFileName(dockerSlicer),
+                StringComparison.Ordinal);
         }
 
         private static bool SamePath(string left, string right)
@@ -253,6 +279,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     StringComparison.Ordinal))
             {
                 slicerProbeStatus = string.Empty;
+                dockerDaemonState = DockerDaemonState.Unknown;
+                dockerDaemonDetail = string.Empty;
                 EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
             }
 
@@ -261,7 +289,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 "PrusaSlicer check",
                 prusaSlicerPath,
                 slicerProbeStatus);
-            DrawDockerDaemonStatus();
+
+            if (IsDockerWrapperSelected())
+            {
+                DrawDockerDaemonStatus();
+            }
 
             string bakePy = Path.Combine(
                 PrintBakeCli.PipelineDirectory,
@@ -363,7 +395,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     return "Optional; install Docker only if you use the " +
                         "Docker wrapper.";
                 default:
-                    return "Check with: docker info " +
+                    return "Press Check tools or run: docker info " +
                         "(start: sudo systemctl start docker)";
             }
         }
@@ -425,11 +457,17 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 prusaSlicerPath,
                 "--help",
                 15000);
-            ProbeDockerDaemon();
-            AppendLog(
-                "[Tools] " + pythonProbeStatus + " | " +
-                slicerProbeStatus + " | Docker: " +
-                DockerStatusSummary());
+            bool usesDockerWrapper = IsDockerWrapperSelected();
+            string summary = "[Tools] " + pythonProbeStatus + " | " +
+                slicerProbeStatus;
+
+            if (usesDockerWrapper)
+            {
+                ProbeDockerDaemon();
+                summary += " | Docker: " + DockerStatusSummary();
+            }
+
+            AppendLog(summary);
             Repaint();
         }
 
