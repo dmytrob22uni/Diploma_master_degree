@@ -671,8 +671,8 @@ Tools/Manufacturing/Print Estimate Baker
 
 The tool is a thin launcher and exporter:
 
-- **Scan objects:** all `ObjectToPrintMetaSO` assets by default, plus manual
-  add. Show duplicate IDs and missing prefabs.
+- **Scan objects:** all `ObjectToPrintMetaSO` assets. Show duplicate IDs and
+  missing prefabs.
 - **Select printers and materials:** read from bake configs. Show missing
   profiles through the CLI/log.
 - **Select scales:** default from printer config; editable for quick bakes

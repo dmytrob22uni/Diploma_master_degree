@@ -58,8 +58,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private readonly List<ObjectEntry> objects = new List<ObjectEntry>();
         private readonly List<PrinterEntry> printers = new List<PrinterEntry>();
-        private readonly List<ObjectToPrintMetaSO> manualObjects =
-            new List<ObjectToPrintMetaSO>();
         private readonly List<string> scanErrors = new List<string>();
         private readonly ConcurrentQueue<string> processOutput =
             new ConcurrentQueue<string>();
@@ -71,7 +69,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private Vector2 commandScroll;
         private Vector2 logScroll;
         private GUIStyle wrappedLogStyle;
-        private ObjectToPrintMetaSO manualObject;
         private string pythonPath = "python3";
         private string prusaSlicerPath = "prusa-slicer";
         private string pythonProbeStatus = string.Empty;
@@ -640,22 +637,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
 
             EditorGUILayout.EndScrollView();
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                manualObject = (ObjectToPrintMetaSO)EditorGUILayout.ObjectField(
-                    manualObject,
-                    typeof(ObjectToPrintMetaSO),
-                    false);
-
-                if (GUILayout.Button("Add", GUILayout.Width(60.0f)) &&
-                    manualObject != null)
-                {
-                    AddManualObject(manualObject);
-                    manualObject = null;
-                }
-            }
-
             EditorGUILayout.EndVertical();
         }
 
@@ -1578,16 +1559,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 AddObject(meta, previous);
             }
 
-            for (int i = 0; i < manualObjects.Count; i++)
-            {
-                ObjectToPrintMetaSO meta = manualObjects[i];
-
-                if (meta != null && seen.Add(meta.Id))
-                {
-                    AddObject(meta, previous);
-                }
-            }
-
             objects.Sort((a, b) => string.Compare(
                 a.Meta != null ? a.Meta.Name : string.Empty,
                 b.Meta != null ? b.Meta.Name : string.Empty,
@@ -1609,20 +1580,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 Meta = meta,
                 Selected = selected
             });
-        }
-
-        private void AddManualObject(ObjectToPrintMetaSO meta)
-        {
-            for (int i = 0; i < manualObjects.Count; i++)
-            {
-                if (manualObjects[i] == meta)
-                {
-                    return;
-                }
-            }
-
-            manualObjects.Add(meta);
-            RefreshObjects();
         }
 
         private void RefreshPrinters()
