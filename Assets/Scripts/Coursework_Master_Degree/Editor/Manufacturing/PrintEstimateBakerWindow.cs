@@ -69,6 +69,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private Vector2 objectScroll;
         private Vector2 printerScroll;
         private Vector2 commandScroll;
+        private Vector2 logScroll;
+        private GUIStyle wrappedLogStyle;
         private ObjectToPrintMetaSO manualObject;
         private string pythonPath = "python3";
         private string prusaSlicerPath = "prusa-slicer";
@@ -1499,10 +1501,35 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         {
             EditorGUILayout.BeginVertical("box");
             EditorGUILayout.LabelField("Log", EditorStyles.boldLabel);
-            EditorGUILayout.TextArea(
-                log.ToString(),
+
+            if (wrappedLogStyle == null ||
+                wrappedLogStyle.normal.textColor !=
+                EditorStyles.textArea.normal.textColor)
+            {
+                wrappedLogStyle = new GUIStyle(EditorStyles.textArea)
+                {
+                    wordWrap = true
+                };
+            }
+
+            string text = log.ToString();
+            float contentWidth = Mathf.Max(100.0f, position.width - 64.0f);
+            float contentHeight = Mathf.Max(
+                180.0f,
+                wrappedLogStyle.CalcHeight(
+                    new GUIContent(text),
+                    contentWidth));
+
+            logScroll = EditorGUILayout.BeginScrollView(
+                logScroll,
                 GUILayout.Height(180.0f),
                 GUILayout.ExpandWidth(true));
+            EditorGUILayout.SelectableLabel(
+                text,
+                wrappedLogStyle,
+                GUILayout.Width(contentWidth),
+                GUILayout.Height(contentHeight));
+            EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
         }
 
