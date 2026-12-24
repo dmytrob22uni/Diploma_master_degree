@@ -6,10 +6,11 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 WORK_ROOT="${TMPDIR:-/tmp}"
+IMAGE="${PRUSA_SLICER_DOCKER_IMAGE:-ghcr.io/raykholo/prusaslicer:latest}"
 
 exec docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "${REPO_ROOT}:${REPO_ROOT}" \
   -v "${WORK_ROOT}:${WORK_ROOT}" \
-  ghcr.io/raykholo/prusaslicer:latest \
+  "${IMAGE}" \
   prusa-slicer "$@"
