@@ -6,6 +6,7 @@ using System.Text;
 using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Coursework_Master_Degree.ScriptableObjects.ObjectsToPrint;
 
 namespace Coursework_Master_Degree.Editor.Manufacturing
@@ -171,11 +172,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         $"{meta.Name} has no enabled renderable meshes.");
                 }
 
+                string safeId = Sanitize(meta.Id);
+                string idSuffix = ComputeStringHash(meta.Id).Substring(0, 10);
                 string stlPath = Path.Combine(
                     modelsDirectory,
-                    $"{Sanitize(meta.Id)}.stl");
-
-                WriteBinaryStl(triangles, stlPath);
+                    $"{safeId}_{idSuffix}.stl");
 
                 ComputeGeometry(
                     triangles,
@@ -183,6 +184,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     out float volumeCubicMeters,
                     out float surfaceAreaSquareMeters,
                     out float overhangPercent);
+                WriteBinaryStl(triangles, stlPath);
 
                 return new PrintBakeObject
                 {
@@ -238,7 +240,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     subMesh < data.subMeshCount;
                     subMesh++)
                 {
-                    int indexCount = data.GetSubMesh(subMesh).indexCount;
+                    SubMeshDescriptor descriptor =
+                        data.GetSubMesh(subMesh);
+
+                    if (descriptor.topology != MeshTopology.Triangles)
+                    {
+                        continue;
+                    }
+
+                    int indexCount = descriptor.indexCount;
 
                     if (indexCount <= 0)
                     {
@@ -364,12 +374,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             double signedVolume = 0.0;
             double surfaceArea = 0.0;
-            double overhangArea = 0.0;
-            float cosThreshold = Mathf.Cos(
-                OverhangAngleDegrees * Mathf.Deg2Rad);
-            float bedEpsilon = Mathf.Max(
-                0.05f,
-                (max.z - min.z) * 0.0001f);
 
             for (int i = 0; i < triangles.Count; i += 3)
             {
@@ -380,12 +384,32 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 signedVolume += Vector3.Dot(a, Vector3.Cross(b, c)) / 6.0;
 
                 Vector3 cross = Vector3.Cross(b - a, c - a);
+                surfaceArea += cross.magnitude * 0.5;
+            }
+
+            double overhangArea = 0.0;
+            float cosThreshold = Mathf.Cos(
+                OverhangAngleDegrees * Mathf.Deg2Rad);
+            float bedEpsilon = Mathf.Max(
+                0.05f,
+                (max.z - min.z) * 0.0001f);
+            // For a closed mesh with inverted winding, the geometric cross
+            // product points inward; use the signed volume to recover the
+            // outward normal for overhang classification.
+            float windingSign = signedVolume < 0.0 ? -1.0f : 1.0f;
+
+            for (int i = 0; i < triangles.Count; i += 3)
+            {
+                Vector3 a = triangles[i];
+                Vector3 b = triangles[i + 1];
+                Vector3 c = triangles[i + 2];
+
+                Vector3 cross = Vector3.Cross(b - a, c - a);
                 double area = cross.magnitude * 0.5;
-                surfaceArea += area;
 
                 if (area > 0.0)
                 {
-                    Vector3 normal = cross.normalized;
+                    Vector3 normal = cross.normalized * windingSign;
 
                     // Slicer Z is up. A downward-facing surface has a
                     // negative Z normal. Exclude the bed-contact face(s):
@@ -434,16 +458,68 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
         }
 
+        private static string ComputeStringHash(string value)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(
+                    Encoding.UTF8.GetBytes(value ?? string.Empty));
+                StringBuilder builder = new StringBuilder(hash.Length * 2);
+
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    builder.Append(hash[i].ToString("x2"));
+                }
+
+                return builder.ToString();
+            }
+        }
+
         private static string Sanitize(string value)
         {
-            char[] invalid = Path.GetInvalidFileNameChars();
-
-            for (int i = 0; i < invalid.Length; i++)
+            if (string.IsNullOrEmpty(value))
             {
-                value = value.Replace(invalid[i], '_');
+                return "object";
             }
 
-            return value;
+            char[] invalid = Path.GetInvalidFileNameChars();
+            StringBuilder builder = new StringBuilder(value.Length);
+
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                bool isInvalid = c < 32 ||
+                    c == '<' || c == '>' || c == ':' || c == '"' ||
+                    c == '/' || c == '\\' || c == '|' || c == '?' ||
+                    c == '*';
+
+                if (!isInvalid)
+                {
+                    for (int j = 0; j < invalid.Length; j++)
+                    {
+                        if (c == invalid[j])
+                        {
+                            isInvalid = true;
+                            break;
+                        }
+                    }
+                }
+
+                builder.Append(isInvalid ? '_' : c);
+            }
+
+            string sanitized = builder.ToString().Trim().TrimEnd('.');
+            if (string.IsNullOrEmpty(sanitized))
+            {
+                sanitized = "object";
+            }
+
+            if (sanitized.Length > 80)
+            {
+                sanitized = sanitized.Substring(0, 80);
+            }
+
+            return sanitized;
         }
     }
 }
