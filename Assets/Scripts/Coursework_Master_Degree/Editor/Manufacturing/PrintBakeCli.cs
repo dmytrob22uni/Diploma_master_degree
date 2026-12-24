@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -234,13 +235,32 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             return summary;
         }
 
-        public static List<string> LoadFullBakedObjectIds(
-            PrintBakePrinterDto printer,
-            out string error)
+        [DllImport("libc", SetLastError = true)]
+        private static extern int access(string path, int mode);
+
+        private static bool IsExecutableFile(string path)
         {
-            PrintProfileSummary summary = LoadProfileSummary(printer);
-            error = summary.Error;
-            return new List<string>(summary.FullBakedObjectIds);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            if (Path.DirectorySeparatorChar == '\\')
+            {
+                return true;
+            }
+
+            try
+            {
+                // X_OK: Python's shutil.which and Process.Start both require
+                // the executable permission bit, not just file existence.
+                return access(path, 1) == 0;
+            }
+            catch (Exception)
+            {
+                // Keep a working fallback if libc interop is unavailable.
+                return true;
+            }
         }
 
         public static bool TryResolveExecutable(
@@ -264,7 +284,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     ? value
                     : Path.Combine(ProjectRoot, value);
 
-                if (!File.Exists(candidate))
+                if (!IsExecutableFile(candidate))
                 {
                     return false;
                 }
@@ -291,7 +311,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
                 string candidate = Path.Combine(directories[i].Trim(), value);
 
-                if (File.Exists(candidate))
+                if (IsExecutableFile(candidate))
                 {
                     resolvedPath = Path.GetFullPath(candidate);
                     return true;
@@ -312,7 +332,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string mode,
             string referenceObjectId,
             string pythonPath,
-            string prusaSlicerPath)
+            string prusaSlicerPath,
+            IReadOnlyDictionary<string, IReadOnlyList<string>>
+                printerMaterials = null,
+            IReadOnlyDictionary<string, IReadOnlyList<string>>
+                printerScales = null)
         {
             Directory.CreateDirectory(workDirectory);
 
@@ -354,16 +378,34 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             command.Append(Quote(Join(printerIds)));
             command.Append(" \\\n");
 
-            if (materials != null && materials.Count > 0)
+            bool hasPrinterMaterials = AppendPrinterMapOption(
+                command,
+                "--printer-materials",
+                printerMaterials);
+
+            if (!hasPrinterMaterials &&
+                materials != null &&
+                materials.Count > 0)
             {
                 command.Append("  --materials ");
                 command.Append(Quote(Join(materials)));
                 command.Append(" \\\n");
             }
 
-            command.Append("  --scales ");
-            command.Append(Quote(Join(scales)));
-            command.Append(" \\\n");
+            bool hasPrinterScales = AppendPrinterMapOption(
+                command,
+                "--printer-scales",
+                printerScales);
+
+            if (!hasPrinterScales &&
+                scales != null &&
+                scales.Count > 0)
+            {
+                command.Append("  --scales ");
+                command.Append(Quote(Join(scales)));
+                command.Append(" \\\n");
+            }
+
             command.Append("  --jobs ");
             command.Append(Mathf.Max(1, jobs));
             command.Append(" \\\n");
@@ -401,7 +443,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string mode,
             string referenceObjectId,
             string pythonPath,
-            string prusaSlicerPath)
+            string prusaSlicerPath,
+            IReadOnlyDictionary<string, IReadOnlyList<string>>
+                printerMaterials = null,
+            IReadOnlyDictionary<string, IReadOnlyList<string>>
+                printerScales = null)
         {
             Directory.CreateDirectory(workDirectory);
 
@@ -442,16 +488,33 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             command.Append(Quote(Join(printerIds)));
             command.Append(" \\\n");
 
-            if (materials != null && materials.Count > 0)
+            bool hasPrinterMaterials = AppendPrinterMapOption(
+                command,
+                "--printer-materials",
+                printerMaterials);
+
+            if (!hasPrinterMaterials &&
+                materials != null &&
+                materials.Count > 0)
             {
                 command.Append("  --materials ");
                 command.Append(Quote(Join(materials)));
                 command.Append(" \\\n");
             }
 
-            command.Append("  --scales ");
-            command.Append(Quote(Join(scales)));
-            command.Append(" \\\n");
+            bool hasPrinterScales = AppendPrinterMapOption(
+                command,
+                "--printer-scales",
+                printerScales);
+
+            if (!hasPrinterScales &&
+                scales != null &&
+                scales.Count > 0)
+            {
+                command.Append("  --scales ");
+                command.Append(Quote(Join(scales)));
+                command.Append(" \\\n");
+            }
 
             if (!string.IsNullOrWhiteSpace(prusaSlicerPath))
             {
@@ -474,6 +537,34 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         public static string BuildCommand(string scriptPath)
         {
             return "bash " + Quote(scriptPath);
+        }
+
+        private static bool AppendPrinterMapOption(
+            StringBuilder command,
+            string option,
+            IReadOnlyDictionary<string, IReadOnlyList<string>> map)
+        {
+            if (map == null || map.Count == 0)
+            {
+                return false;
+            }
+
+            List<string> keys = new List<string>(map.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            List<string> entries = new List<string>();
+
+            for (int i = 0; i < keys.Count; i++)
+            {
+                map.TryGetValue(keys[i], out IReadOnlyList<string> values);
+                entries.Add(keys[i].Trim() + "=" + Join(values));
+            }
+
+            command.Append("  ");
+            command.Append(option);
+            command.Append(' ');
+            command.Append(Quote(string.Join(";", entries)));
+            command.Append(" \\\n");
+            return true;
         }
 
         public static string Quote(string value)

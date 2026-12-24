@@ -37,7 +37,30 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             Unknown,
             NotInstalled,
             Running,
-            Stopped
+            Stopped,
+            Error
+        }
+
+        private struct DockerProbeResult
+        {
+            public DockerDaemonState State;
+            public string Detail;
+        }
+
+        private struct ToolProbeResult
+        {
+            public string Python;
+            public string Slicer;
+            public bool UsesDocker;
+            public DockerProbeResult Docker;
+        }
+
+        private struct ValidationOutcome
+        {
+            public bool Finished;
+            public int ExitCode;
+            public string Output;
+            public bool TimedOut;
         }
 
         private enum SlicerChoice
@@ -63,12 +86,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private const string SlicerMigrationPrefKey =
             "PrintBake.PrusaSlicerNativeDefaultMigrated";
         private const int MaxLogCharacters = 60000;
+        private const double CancelGraceSeconds = 3.0;
 
         private readonly List<ObjectEntry> objects = new List<ObjectEntry>();
         private readonly List<PrinterEntry> printers = new List<PrinterEntry>();
         private readonly List<string> scanErrors = new List<string>();
         private readonly ConcurrentQueue<string> processOutput =
             new ConcurrentQueue<string>();
+        private readonly ConcurrentQueue<Action> mainThreadActions =
+            new ConcurrentQueue<Action>();
         private readonly StringBuilder log = new StringBuilder();
 
         private Vector2 pageScroll;
@@ -95,9 +121,17 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private string command;
         private string statusText = "Select objects, printers and materials, then Prepare.";
         private Process process;
+        private readonly object processExitLock = new object();
         private bool running;
+        private bool cancelRequested;
+        private double cancelForceKillTime;
         private bool exitSeen;
         private int exitCode;
+        private bool toolProbeRunning;
+        private bool validationRunning;
+        private bool dockerProbeRunning;
+        private string validationWorkDirectory = string.Empty;
+        private string activeRunWorkDirectory = string.Empty;
         private double nextProfilePollTime;
 
         [MenuItem("Tools/Manufacturing/Print Estimate Baker")]
@@ -115,6 +149,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         {
             minSize = new Vector2(760.0f, 760.0f);
             pythonPath = EditorPrefs.GetString(PythonPrefKey, "python3");
+
+            if (!EditorPrefs.HasKey(PythonPrefKey))
+            {
+                EditorPrefs.SetString(PythonPrefKey, pythonPath);
+            }
 
             string defaultSlicer = ResolveDefaultSlicer();
             prusaSlicerPath = EditorPrefs.GetString(
@@ -135,6 +174,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 EditorPrefs.SetBool(SlicerMigrationPrefKey, true);
             }
 
+            if (!EditorPrefs.HasKey(SlicerPrefKey))
+            {
+                EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
+            }
+
             slicerChoice = DetectSlicerChoice(prusaSlicerPath);
 
             if (IsDockerWrapperSelected())
@@ -146,13 +190,31 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             RefreshPrinters();
             EditorApplication.focusChanged += OnEditorFocusChanged;
             EditorApplication.update += PollExternalProfileChanges;
+            EditorApplication.update -= PumpMainThread;
+            EditorApplication.update += PumpMainThread;
         }
 
         private void OnDisable()
         {
             EditorApplication.update -= UpdateProcess;
             EditorApplication.update -= PollExternalProfileChanges;
+            EditorApplication.update -= PumpMainThread;
             EditorApplication.focusChanged -= OnEditorFocusChanged;
+        }
+
+        private void PumpMainThread()
+        {
+            while (mainThreadActions.TryDequeue(out Action action))
+            {
+                try
+                {
+                    action?.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    AppendLog("[UI] " + exception.Message);
+                }
+            }
         }
 
         private static string ResolveDefaultSlicer()
@@ -286,9 +348,17 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 MessageType.None);
 
             DrawPrerequisites();
-            DrawObjects();
-            DrawPrinters();
-            DrawOptions();
+
+            // Selection changes invalidate the prepared work directory; do
+            // not let them replace the active run's prepared state and log
+            // status while a bake is in progress.
+            using (new EditorGUI.DisabledScope(running))
+            {
+                DrawObjects();
+                DrawPrinters();
+                DrawOptions();
+            }
+
             DrawActions();
             DrawCommand();
             DrawLog();
@@ -299,67 +369,96 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private void DrawPrerequisites()
         {
             EditorGUILayout.BeginVertical("box");
-            EditorGUILayout.LabelField("Prerequisites", EditorStyles.boldLabel);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                pythonPath = EditorGUILayout.TextField("Python", pythonPath);
+                EditorGUILayout.LabelField(
+                    "Prerequisites",
+                    EditorStyles.boldLabel);
+                GUILayout.FlexibleSpace();
 
-                if (GUILayout.Button(
-                        "Check tools",
-                        GUILayout.Width(90.0f)))
+                using (new EditorGUI.DisabledScope(toolProbeRunning))
                 {
-                    ProbeTools();
+                    if (GUILayout.Button(
+                            toolProbeRunning ? "Checking..." : "Check tools",
+                            GUILayout.Width(90.0f)))
+                    {
+                        ProbeTools();
+                    }
                 }
             }
 
-            DrawSlicerSelector();
+            EditorGUILayout.LabelField("Tools", EditorStyles.miniBoldLabel);
 
-            if (!string.Equals(
-                    pythonPath,
-                    EditorPrefs.GetString(PythonPrefKey, "python3"),
-                    StringComparison.Ordinal))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                pythonProbeStatus = string.Empty;
-                EditorPrefs.SetString(PythonPrefKey, pythonPath);
-            }
+                using (new EditorGUI.DisabledScope(running))
+                {
+                    pythonPath = EditorGUILayout.TextField(
+                        "Python",
+                        pythonPath);
+                }
 
-            if (!string.Equals(
-                    prusaSlicerPath,
-                    EditorPrefs.GetString(SlicerPrefKey, "prusa-slicer"),
-                    StringComparison.Ordinal))
-            {
-                slicerProbeStatus = string.Empty;
-                dockerDaemonState = DockerDaemonState.Unknown;
-                dockerDaemonDetail = string.Empty;
-                EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
+                if (!string.Equals(
+                        pythonPath,
+                        EditorPrefs.GetString(PythonPrefKey, "python3"),
+                        StringComparison.Ordinal))
+                {
+                    pythonProbeStatus = string.Empty;
+                    EditorPrefs.SetString(PythonPrefKey, pythonPath);
+                    MarkDirty("Tool paths changed. Press Prepare.");
+                }
+
+                DrawToolStatus(pythonPath, pythonProbeStatus);
+                EditorGUILayout.Space(2.0f);
+
+                using (new EditorGUI.DisabledScope(running))
+                {
+                    DrawSlicerSelector();
+                }
+
+                if (!string.Equals(
+                        prusaSlicerPath,
+                        EditorPrefs.GetString(SlicerPrefKey, "prusa-slicer"),
+                        StringComparison.Ordinal))
+                {
+                    slicerProbeStatus = string.Empty;
+                    dockerDaemonState = DockerDaemonState.Unknown;
+                    dockerDaemonDetail = string.Empty;
+                    EditorPrefs.SetString(SlicerPrefKey, prusaSlicerPath);
+                    MarkDirty("Tool paths changed. Press Prepare.");
+
+                    if (IsDockerWrapperSelected())
+                    {
+                        ProbeDockerDaemon();
+                    }
+                }
+
+                DrawToolStatus(prusaSlicerPath, slicerProbeStatus);
 
                 if (IsDockerWrapperSelected())
                 {
-                    ProbeDockerDaemon();
+                    DrawDockerDaemonStatus();
                 }
             }
 
-            DrawToolStatus("Python check", pythonPath, pythonProbeStatus);
-            DrawToolStatus(
-                "PrusaSlicer check",
-                prusaSlicerPath,
-                slicerProbeStatus);
+            EditorGUILayout.Space(4.0f);
+            EditorGUILayout.LabelField(
+                "Pipeline files",
+                EditorStyles.miniBoldLabel);
 
-            if (IsDockerWrapperSelected())
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawDockerDaemonStatus();
+                string bakePy = Path.Combine(
+                    PrintBakeCli.PipelineDirectory,
+                    "bake.py");
+
+                DrawPathStatus("bake.py", File.Exists(bakePy), bakePy);
+                DrawPathStatus(
+                    "printer configs",
+                    Directory.Exists(PrintBakeCli.PrintersDirectory),
+                    PrintBakeCli.PrintersDirectory);
             }
-
-            string bakePy = Path.Combine(
-                PrintBakeCli.PipelineDirectory,
-                "bake.py");
-
-            DrawPathStatus("bake.py", File.Exists(bakePy), bakePy);
-            DrawPathStatus(
-                "printer configs",
-                Directory.Exists(PrintBakeCli.PrintersDirectory),
-                PrintBakeCli.PrintersDirectory);
 
             if (scanErrors.Count > 0)
             {
@@ -443,13 +542,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string path)
         {
             EditorGUILayout.LabelField(
-                label,
-                (exists ? "✓ " : "✗ ") + path,
-                EditorStyles.miniLabel);
+                (exists ? "✓ " : "✗ ") + label + ": " + path,
+                EditorStyles.wordWrappedMiniLabel);
         }
 
         private static void DrawToolStatus(
-            string label,
             string command,
             string probeStatus)
         {
@@ -458,6 +555,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             if (!string.IsNullOrEmpty(probeStatus))
             {
                 status = probeStatus;
+            }
+            else if (string.IsNullOrWhiteSpace(command))
+            {
+                status = "✗ no executable configured";
             }
             else if (PrintBakeCli.TryResolveExecutable(
                     command,
@@ -470,19 +571,23 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 status = "✗ not found: " + command;
             }
 
-            EditorGUILayout.LabelField(label, status, EditorStyles.miniLabel);
+            EditorGUI.indentLevel++;
+            EditorGUILayout.LabelField(
+                status,
+                EditorStyles.wordWrappedMiniLabel);
+            EditorGUI.indentLevel--;
         }
 
         private void DrawDockerDaemonStatus()
         {
+            EditorGUI.indentLevel++;
             EditorGUILayout.LabelField(
-                "Docker daemon",
-                DockerStatusSummary(),
+                "Docker daemon: " + DockerStatusSummary(),
                 EditorStyles.miniLabel);
             EditorGUILayout.LabelField(
-                "Hint",
                 DockerDaemonHint(dockerDaemonState),
                 EditorStyles.wordWrappedMiniLabel);
+            EditorGUI.indentLevel--;
         }
 
         private string DockerStatusSummary()
@@ -497,6 +602,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     return "✗ stopped";
                 case DockerDaemonState.NotInstalled:
                     return "— Docker CLI not found (optional)";
+                case DockerDaemonState.Error:
+                    return string.IsNullOrEmpty(dockerDaemonDetail)
+                        ? "⚠ Docker error"
+                        : "⚠ Docker error: " + dockerDaemonDetail;
                 default:
                     return string.IsNullOrEmpty(dockerDaemonDetail)
                         ? "⚠ status unknown"
@@ -516,6 +625,9 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 case DockerDaemonState.NotInstalled:
                     return "Optional; install Docker only if you use the " +
                         "Docker wrapper.";
+                case DockerDaemonState.Error:
+                    return "Check Docker permissions and context with: " +
+                        "docker info (or disable the Docker wrapper).";
                 default:
                     return "Press Check tools or run: docker info " +
                         "(start: sudo systemctl start docker)";
@@ -524,13 +636,51 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void ProbeDockerDaemon()
         {
+            if (dockerProbeRunning)
+            {
+                return;
+            }
+
+            dockerProbeRunning = true;
+            dockerDaemonState = DockerDaemonState.Unknown;
+            dockerDaemonDetail = "checking...";
+            Repaint();
+
+            Task.Run(() => ProbeDockerDaemonResult()).ContinueWith(task =>
+            {
+                mainThreadActions.Enqueue(() =>
+                {
+                    dockerProbeRunning = false;
+
+                    if (task.IsFaulted || task.IsCanceled)
+                    {
+                        dockerDaemonState = DockerDaemonState.Error;
+                        dockerDaemonDetail = task.Exception != null
+                            ? FirstLine(task.Exception.GetBaseException().Message)
+                            : "probe cancelled";
+                    }
+                    else if (IsDockerWrapperSelected())
+                    {
+                        dockerDaemonState = task.Result.State;
+                        dockerDaemonDetail = task.Result.Detail;
+                    }
+
+                    Repaint();
+                });
+            });
+        }
+
+        private static DockerProbeResult ProbeDockerDaemonResult()
+        {
             if (!PrintBakeCli.TryResolveExecutable(
                     "docker",
                     out string docker))
             {
-                dockerDaemonState = DockerDaemonState.NotInstalled;
-                dockerDaemonDetail = string.Empty;
-                return;
+                return new DockerProbeResult
+                {
+                    State = DockerDaemonState.NotInstalled,
+                    Detail = string.Empty
+                };
             }
 
             bool finished = RunProcessCapture(
@@ -543,54 +693,141 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (timedOut)
             {
-                dockerDaemonState = DockerDaemonState.Unknown;
-                dockerDaemonDetail = "check timed out";
-                return;
+                return new DockerProbeResult
+                {
+                    State = DockerDaemonState.Unknown,
+                    Detail = "check timed out"
+                };
             }
 
             if (!finished)
             {
-                dockerDaemonState = DockerDaemonState.Unknown;
-                dockerDaemonDetail = FirstLine(output);
-                return;
+                return new DockerProbeResult
+                {
+                    State = DockerDaemonState.Unknown,
+                    Detail = FirstLine(output)
+                };
             }
 
             if (exitCode == 0)
             {
-                dockerDaemonState = DockerDaemonState.Running;
-                dockerDaemonDetail = FirstLine(output);
+                return new DockerProbeResult
+                {
+                    State = DockerDaemonState.Running,
+                    Detail = FirstLine(output)
+                };
             }
-            else
+
+            string lower = (output ?? string.Empty).ToLowerInvariant();
+            bool daemonDown =
+                lower.Contains("cannot connect to the docker daemon") ||
+                lower.Contains("is the docker daemon running") ||
+                lower.Contains("connection refused") ||
+                lower.Contains("error during connect");
+
+            return new DockerProbeResult
             {
-                dockerDaemonState = DockerDaemonState.Stopped;
-                dockerDaemonDetail = FirstLine(output);
-            }
+                State = daemonDown
+                    ? DockerDaemonState.Stopped
+                    : DockerDaemonState.Error,
+                Detail = FirstLine(output)
+            };
         }
 
         private void ProbeTools()
         {
-            pythonProbeStatus = ProbeTool(
-                "Python",
-                pythonPath,
-                "--version",
-                5000);
-            slicerProbeStatus = ProbeTool(
-                "PrusaSlicer",
-                prusaSlicerPath,
-                "--help",
-                15000);
+            if (toolProbeRunning)
+            {
+                return;
+            }
+
+            toolProbeRunning = true;
+            string pythonCommand = pythonPath;
+            string slicerCommand = prusaSlicerPath;
             bool usesDockerWrapper = IsDockerWrapperSelected();
-            string summary = "[Tools] " + pythonProbeStatus + " | " +
-                slicerProbeStatus;
+            pythonProbeStatus = "… checking";
+            slicerProbeStatus = "… checking";
 
             if (usesDockerWrapper)
             {
-                ProbeDockerDaemon();
-                summary += " | Docker: " + DockerStatusSummary();
+                dockerDaemonState = DockerDaemonState.Unknown;
+                dockerDaemonDetail = "checking...";
             }
 
-            AppendLog(summary);
             Repaint();
+
+            Task.Run(() =>
+            {
+                ToolProbeResult result = new ToolProbeResult
+                {
+                    Python = ProbeTool(
+                        "Python",
+                        pythonCommand,
+                        "--version",
+                        5000),
+                    Slicer = ProbeTool(
+                        "PrusaSlicer",
+                        slicerCommand,
+                        "--help",
+                        15000),
+                    UsesDocker = usesDockerWrapper
+                };
+
+                if (usesDockerWrapper)
+                {
+                    result.Docker = ProbeDockerDaemonResult();
+                }
+
+                return result;
+            }).ContinueWith(task =>
+            {
+                mainThreadActions.Enqueue(() =>
+                {
+                    toolProbeRunning = false;
+
+                    if (task.IsFaulted || task.IsCanceled)
+                    {
+                        string message = task.Exception != null
+                            ? FirstLine(task.Exception.GetBaseException().Message)
+                            : "probe cancelled";
+                        AppendLog("[Tools] Probe failed: " + message);
+                        Repaint();
+                        return;
+                    }
+
+                    if (!string.Equals(
+                            pythonCommand,
+                            pythonPath,
+                            StringComparison.Ordinal) ||
+                        !string.Equals(
+                            slicerCommand,
+                            prusaSlicerPath,
+                            StringComparison.Ordinal))
+                    {
+                        AppendLog(
+                            "[Tools] Tool paths changed while probing; " +
+                            "result discarded.");
+                        Repaint();
+                        return;
+                    }
+
+                    ToolProbeResult result = task.Result;
+                    pythonProbeStatus = result.Python;
+                    slicerProbeStatus = result.Slicer;
+                    string summary = "[Tools] " + pythonProbeStatus + " | " +
+                        slicerProbeStatus;
+
+                    if (result.UsesDocker && IsDockerWrapperSelected())
+                    {
+                        dockerDaemonState = result.Docker.State;
+                        dockerDaemonDetail = result.Docker.Detail;
+                        summary += " | Docker: " + DockerStatusSummary();
+                    }
+
+                    AppendLog(summary);
+                    Repaint();
+                });
+            });
         }
 
         private static string ProbeTool(
@@ -657,6 +894,119 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             return string.Empty;
         }
 
+        private static void CollectChildProcessIds(
+            int parentId,
+            List<int> result)
+        {
+            CollectChildProcessIds(
+                parentId,
+                result,
+                new HashSet<int>(result));
+        }
+
+        private static void CollectChildProcessIds(
+            int parentId,
+            List<int> result,
+            HashSet<int> seen)
+        {
+            string taskRoot = "/proc/" +
+                parentId.ToString(CultureInfo.InvariantCulture) +
+                "/task";
+            string[] taskDirectories;
+
+            try
+            {
+                taskDirectories = Directory.Exists(taskRoot)
+                    ? Directory.GetDirectories(taskRoot)
+                    : new[] { taskRoot };
+            }
+            catch (Exception)
+            {
+                taskDirectories = new[] { taskRoot };
+            }
+
+            // A Python worker thread can fork PrusaSlicer; children are listed
+            // under the forking thread's /proc/<pid>/task/<tid>/children.
+            for (int t = 0; t < taskDirectories.Length; t++)
+            {
+                string path = Path.Combine(
+                    taskDirectories[t],
+                    "children");
+                string text;
+
+                try
+                {
+                    if (!File.Exists(path))
+                    {
+                        continue;
+                    }
+
+                    text = File.ReadAllText(path);
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                string[] parts = text.Split(
+                    new[] { ' ', '\n', '\r', '\t' },
+                    StringSplitOptions.RemoveEmptyEntries);
+
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (!int.TryParse(
+                            parts[i],
+                            NumberStyles.Integer,
+                            CultureInfo.InvariantCulture,
+                            out int childId) ||
+                        childId <= 0 ||
+                        !seen.Add(childId))
+                    {
+                        continue;
+                    }
+
+                    result.Add(childId);
+                    CollectChildProcessIds(childId, result, seen);
+                }
+            }
+        }
+
+        private static void KillProcessTree(Process root)
+        {
+            if (root == null)
+            {
+                return;
+            }
+
+            List<int> descendants = new List<int>();
+            CollectChildProcessIds(root.Id, descendants);
+
+            for (int i = descendants.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    using (Process child =
+                        Process.GetProcessById(descendants[i]))
+                    {
+                        child.Kill();
+                    }
+                }
+                catch (Exception)
+                {
+                    // Child may already have exited.
+                }
+            }
+
+            try
+            {
+                root.Kill();
+            }
+            catch (Exception)
+            {
+                // Best effort cleanup.
+            }
+        }
+
         private static bool RunProcessCapture(
             string fileName,
             string arguments,
@@ -692,14 +1042,14 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     if (!child.WaitForExit(timeoutMilliseconds))
                     {
                         timedOut = true;
-
+                        KillProcessTree(child);
                         try
                         {
-                            child.Kill();
+                            child.WaitForExit(2000);
                         }
-                        catch
+                        catch (Exception)
                         {
-                            // Best effort cleanup.
+                            // Best effort drain.
                         }
                     }
                     else
@@ -707,8 +1057,47 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         exitCode = child.ExitCode;
                     }
 
-                    string stdout = stdoutTask.GetAwaiter().GetResult();
-                    string stderr = stderrTask.GetAwaiter().GetResult();
+                    string stdout = string.Empty;
+                    string stderr = string.Empty;
+
+                    try
+                    {
+                        bool drained = Task.WaitAll(
+                            new Task[] { stdoutTask, stderrTask },
+                            2000);
+
+                        if (drained)
+                        {
+                            if (stdoutTask.Status ==
+                                TaskStatus.RanToCompletion)
+                            {
+                                stdout = stdoutTask.Result;
+                            }
+
+                            if (stderrTask.Status ==
+                                TaskStatus.RanToCompletion)
+                            {
+                                stderr = stderrTask.Result;
+                            }
+                        }
+                        else
+                        {
+                            try
+                            {
+                                child.StandardOutput.Close();
+                                child.StandardError.Close();
+                            }
+                            catch (Exception)
+                            {
+                                // Ignore closed pipe errors.
+                            }
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Output is diagnostic only.
+                    }
+
                     output = ((stdout ?? string.Empty) + "\n" +
                         (stderr ?? string.Empty)).Trim();
                 }
@@ -1025,114 +1414,133 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private void DrawOptions()
         {
             EditorGUILayout.BeginVertical("box");
-            EditorGUILayout.LabelField("Bake options", EditorStyles.boldLabel);
 
-            string[] modes =
+            using (new EditorGUILayout.HorizontalScope())
             {
-                "Full matrix (measure every cell)",
-                "Calibrated (base reference + anchors)"
-            };
-            int modeIndex = bakeMode == "full" ? 0 : 1;
-            int newModeIndex = EditorGUILayout.Popup(
-                "Mode",
-                modeIndex,
-                modes);
-
-            if (newModeIndex != modeIndex)
-            {
-                bakeMode = newModeIndex == 0 ? "full" : "calibrated";
-                MarkDirty();
+                EditorGUILayout.LabelField(
+                    "Bake options",
+                    EditorStyles.boldLabel);
+                GUILayout.FlexibleSpace();
+                GUILayout.Label(
+                    $"Estimated jobs: {EstimateJobCount():N0}",
+                    EditorStyles.miniBoldLabel,
+                    GUILayout.ExpandWidth(false));
             }
 
-            if (bakeMode == "calibrated")
+            EditorGUILayout.LabelField("Recipe", EditorStyles.miniBoldLabel);
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawCalibrationBase();
-
-                EditorGUILayout.HelpBox(
-                    "Requires the calibration base to have a full matrix in " +
-                    "the existing profile. Measures one-factor anchors and " +
-                    "the base setting at each scale, then derives the rest " +
-                    "from that base.",
-                    MessageType.None);
-            }
-
-            GUIContent scalesLabel = new GUIContent(
-                "Scale points",
-                "Comma-separated, positive, must include 1.0.");
-
-            if (TryGetLockedScales(
-                    out string lockedScales,
-                    out string lockedScalesWarning))
-            {
-                using (new EditorGUI.DisabledScope(true))
+                string[] modes =
                 {
-                    EditorGUILayout.TextField(
-                        new GUIContent(
-                            "Scale points",
-                            "Locked to the existing printer profile."),
-                        lockedScales);
+                    "Full matrix (measure every cell)",
+                    "Calibrated (base reference + anchors)"
+                };
+                int modeIndex = bakeMode == "full" ? 0 : 1;
+                int newModeIndex = EditorGUILayout.Popup(
+                    "Mode",
+                    modeIndex,
+                    modes);
+
+                if (newModeIndex != modeIndex)
+                {
+                    bakeMode = newModeIndex == 0 ? "full" : "calibrated";
+                    MarkDirty();
                 }
 
-                if (!string.IsNullOrEmpty(lockedScalesWarning))
+                if (bakeMode == "calibrated")
                 {
+                    DrawCalibrationBase();
+
                     EditorGUILayout.HelpBox(
-                        lockedScalesWarning,
-                        MessageType.Warning);
+                        "Requires the calibration base to have a full matrix " +
+                        "in the existing profile. Measures one-factor anchors " +
+                        "and the base setting at each scale, then derives the " +
+                        "rest from that base.",
+                        MessageType.None);
+                }
+            }
+
+            EditorGUILayout.Space(4.0f);
+            EditorGUILayout.LabelField(
+                "Matrix & execution",
+                EditorStyles.miniBoldLabel);
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                GUIContent scalesLabel = new GUIContent(
+                    "Scale points",
+                    "Comma-separated, positive, must include 1.0.");
+
+                if (TryGetLockedScales(
+                        out string lockedScales,
+                        out string lockedScalesWarning))
+                {
+                    using (new EditorGUI.DisabledScope(true))
+                    {
+                        EditorGUILayout.TextField(
+                            new GUIContent(
+                                "Scale points",
+                                "Locked to the existing printer profile."),
+                            lockedScales);
+                    }
+
+                    if (!string.IsNullOrEmpty(lockedScalesWarning))
+                    {
+                        EditorGUILayout.HelpBox(
+                            lockedScalesWarning,
+                            MessageType.Warning);
+                    }
+                    else
+                    {
+                        EditorGUILayout.LabelField(
+                            "Locked to the existing printer profile. " +
+                            "Re-bake into a new profile to change them.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
                 }
                 else
                 {
-                    EditorGUILayout.LabelField(
-                        "Scale points are locked to the existing printer " +
-                        "profile. Re-bake into a new profile to change " +
-                        "them.",
-                        EditorStyles.miniLabel);
-                }
-            }
-            else
-            {
-                string newScales = EditorGUILayout.TextField(
-                    scalesLabel,
-                    scales);
+                    string newScales = EditorGUILayout.TextField(
+                        scalesLabel,
+                        scales);
 
-                if (newScales != scales)
+                    if (newScales != scales)
+                    {
+                        scales = newScales;
+                        MarkDirty();
+                    }
+                }
+
+                EditorGUILayout.Space(2.0f);
+
+                int newJobs = EditorGUILayout.IntSlider(
+                    new GUIContent(
+                        "Parallel jobs",
+                        "Number of concurrent PrusaSlicer processes."),
+                    jobs,
+                    1,
+                    16);
+
+                if (newJobs != jobs)
                 {
-                    scales = newScales;
+                    jobs = newJobs;
+                    MarkDirty();
+                }
+
+                bool newForce = EditorGUILayout.Toggle(
+                    new GUIContent(
+                        "Force re-bake",
+                        "Ignore the cache and re-slice every selected cell."),
+                    force);
+
+                if (newForce != force)
+                {
+                    force = newForce;
                     MarkDirty();
                 }
             }
 
-            int newJobs = EditorGUILayout.IntSlider(
-                new GUIContent(
-                    "Parallel jobs",
-                    "Number of concurrent PrusaSlicer processes."),
-                jobs,
-                1,
-                16);
-
-            if (newJobs != jobs)
-            {
-                jobs = newJobs;
-                MarkDirty();
-            }
-
-            bool newForce = EditorGUILayout.Toggle(
-                new GUIContent(
-                    "Force re-bake",
-                    "Ignore the cache and re-slice every selected cell."),
-                force);
-
-            if (newForce != force)
-            {
-                force = newForce;
-                MarkDirty();
-            }
-
-            EditorGUILayout.LabelField(
-                "Estimated jobs",
-                (EstimateJobCount()).ToString("N0"),
-                EditorStyles.miniLabel);
-
-            EditorGUILayout.LabelField(statusText, EditorStyles.miniLabel);
             EditorGUILayout.EndVertical();
         }
 
@@ -1383,6 +1791,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void RefreshProfilesIfChanged()
         {
+            if (running || validationRunning)
+            {
+                return;
+            }
+
             bool changed = false;
 
             for (int i = 0; i < printers.Count; i++)
@@ -1416,7 +1829,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             AssetDatabase.Refresh();
             RefreshProfileSummaries();
-            statusText = "Detected updated printer profile(s).";
+            MarkDirty("Printer profiles changed. Press Prepare.");
             AppendLog(
                 "[Profiles] External profile change detected; refreshed.");
             Repaint();
@@ -1483,88 +1896,105 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void DrawActions()
         {
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Run bake", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(
+                statusText,
+                EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.Space(2.0f);
+
+            bool busy = running || validationRunning;
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUI.enabled = !running;
-
-                if (GUILayout.Button("Prepare", GUILayout.Height(30.0f)))
+                using (new EditorGUI.DisabledScope(busy))
                 {
-                    Prepare();
+                    if (GUILayout.Button(
+                            "Prepare",
+                            GUILayout.Height(30.0f)))
+                    {
+                        Prepare();
+                    }
+
+                    if (GUILayout.Button(
+                            validationRunning ? "Validating..." : "Validate",
+                            GUILayout.Height(30.0f)))
+                    {
+                        Validate();
+                    }
+
+                    if (GUILayout.Button(
+                            running ? "Running..." : "Run in Editor",
+                            GUILayout.Height(30.0f)))
+                    {
+                        RunInEditor();
+                    }
                 }
 
-                if (GUILayout.Button("Validate", GUILayout.Height(30.0f)))
+                using (new EditorGUI.DisabledScope(!running))
                 {
-                    Validate();
+                    if (GUILayout.Button(
+                            "Cancel",
+                            GUILayout.Height(30.0f)))
+                    {
+                        CancelBake();
+                    }
                 }
-
-                if (GUILayout.Button(
-                        running ? "Running..." : "Run in Editor",
-                        GUILayout.Height(30.0f)))
-                {
-                    RunInEditor();
-                }
-
-                GUI.enabled = running;
-
-                if (GUILayout.Button("Cancel", GUILayout.Height(30.0f)))
-                {
-                    CancelBake();
-                }
-
-                GUI.enabled = true;
             }
 
-            using (new EditorGUILayout.HorizontalScope())
+            EditorGUILayout.Space(2.0f);
+            using (new EditorGUI.DisabledScope(
+                busy ||
+                string.IsNullOrEmpty(command) ||
+                string.IsNullOrEmpty(runScriptPath)))
             {
-                GUI.enabled = !running && !string.IsNullOrEmpty(runScriptPath);
-
-                if (GUILayout.Button("Open Terminal", GUILayout.Height(24.0f)))
+                if (GUILayout.Button(
+                        "Open Terminal",
+                        GUILayout.Height(24.0f)))
                 {
                     OpenTerminal();
                 }
-
-                GUI.enabled = !string.IsNullOrEmpty(command);
-
-                if (GUILayout.Button("Copy Command", GUILayout.Height(24.0f)))
-                {
-                    EditorGUIUtility.systemCopyBuffer = command;
-                    statusText = "Command copied.";
-                }
-
-                GUI.enabled = !string.IsNullOrEmpty(workDirectory);
-
-                if (GUILayout.Button(
-                        "Open Work Folder",
-                        GUILayout.Height(24.0f)))
-                {
-                    EditorUtility.RevealInFinder(workDirectory);
-                }
-
-                GUI.enabled = true;
             }
+
+            EditorGUILayout.EndVertical();
         }
 
         private void Validate()
         {
-            if (running)
+            if (running || validationRunning)
             {
                 return;
             }
 
-            if (string.IsNullOrEmpty(command) ||
-                string.IsNullOrEmpty(manifestPath) ||
-                string.IsNullOrEmpty(runScriptPath) ||
-                !File.Exists(manifestPath) ||
-                !File.Exists(runScriptPath))
+            if (!HasPreparedState())
             {
                 Prepare();
             }
 
-            if (string.IsNullOrEmpty(command) ||
-                string.IsNullOrEmpty(workDirectory) ||
-                string.IsNullOrEmpty(manifestPath) ||
-                !File.Exists(manifestPath))
+            if (!HasPreparedState())
             {
+                return;
+            }
+
+            if (!TryGetPrinterMaterialSelections(
+                    out Dictionary<string, IReadOnlyList<string>>
+                        printerMaterials,
+                    out string materialError))
+            {
+                statusText = materialError;
+                AppendLog("[Validate] " + materialError);
+                Repaint();
+                return;
+            }
+
+            if (!TryGetPrinterScaleSelections(
+                    out Dictionary<string, IReadOnlyList<string>>
+                        printerScales,
+                    out string scaleError))
+            {
+                statusText = scaleError;
+                AppendLog("[Validate] " + scaleError);
+                Repaint();
                 return;
             }
 
@@ -1574,10 +2004,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             string referenceObjectId = bakeMode == "calibrated"
                 ? calibrationBaseId ?? string.Empty
                 : string.Empty;
+            string checkScript;
 
             try
             {
-                string checkScript = PrintBakeCli.BuildCheckScript(
+                checkScript = PrintBakeCli.BuildCheckScript(
                     workDirectory,
                     manifestPath,
                     printerIds,
@@ -1586,40 +2017,97 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     bakeMode,
                     referenceObjectId,
                     pythonPath,
-                    prusaSlicerPath);
-
-                bool finished = RunProcessCapture(
-                    "/bin/bash",
-                    PrintBakeCli.Quote(checkScript),
-                    60000,
-                    out int checkExitCode,
-                    out string output,
-                    out bool timedOut);
-
-                if (!string.IsNullOrEmpty(output))
-                {
-                    AppendLog("[Validate]\n" + output);
-                }
-
-                if (timedOut)
-                {
-                    statusText = "Validation timed out.";
-                }
-                else if (finished && checkExitCode == 0)
-                {
-                    statusText = "Validation passed. Ready to run.";
-                }
-                else
-                {
-                    statusText =
-                        $"Validation failed (exit {checkExitCode}). " +
-                        "Check the log.";
-                }
+                    prusaSlicerPath,
+                    printerMaterials: printerMaterials,
+                    printerScales: printerScales);
             }
             catch (Exception exception)
             {
-                statusText = "Validation could not run: " + exception.Message;
+                statusText = "Validation could not prepare: " +
+                    exception.Message;
                 AppendLog("[Validate] " + exception);
+                Repaint();
+                return;
+            }
+
+            validationRunning = true;
+            validationWorkDirectory = workDirectory;
+            statusText = "Validating...";
+            AppendLog("[Validate] Running bake plan check...");
+            Repaint();
+
+            Task.Run(() =>
+            {
+                ValidationOutcome captured = new ValidationOutcome();
+                captured.Finished = RunProcessCapture(
+                    "/bin/bash",
+                    PrintBakeCli.Quote(checkScript),
+                    60000,
+                    out int exitCode,
+                    out string capturedOutput,
+                    out bool wasTimedOut);
+                captured.ExitCode = exitCode;
+                captured.Output = capturedOutput;
+                captured.TimedOut = wasTimedOut;
+                return captured;
+            }).ContinueWith(task =>
+            {
+                mainThreadActions.Enqueue(() => CompleteValidation(task));
+            });
+        }
+
+        private void CompleteValidation(Task<ValidationOutcome> task)
+        {
+            validationRunning = false;
+            bool stale = !string.Equals(
+                    validationWorkDirectory ?? string.Empty,
+                    workDirectory ?? string.Empty,
+                    StringComparison.Ordinal) ||
+                !HasPreparedState();
+            validationWorkDirectory = string.Empty;
+
+            if (task.IsFaulted || task.IsCanceled)
+            {
+                string message = task.Exception != null
+                    ? FirstLine(task.Exception.GetBaseException().Message)
+                    : "validation cancelled";
+                statusText = stale
+                    ? "Selection changed during validation; result discarded."
+                    : "Validation could not run: " + message;
+                AppendLog("[Validate] " + message);
+                Repaint();
+                return;
+            }
+
+            ValidationOutcome outcome = task.Result;
+
+            if (!string.IsNullOrEmpty(outcome.Output))
+            {
+                AppendLog("[Validate]\n" + outcome.Output);
+            }
+
+            if (stale)
+            {
+                statusText =
+                    "Selection changed during validation; result discarded.";
+                AppendLog("[Validate] " + statusText);
+                Repaint();
+                return;
+            }
+
+            if (outcome.TimedOut)
+            {
+                statusText = "Validation timed out.";
+            }
+            else if (outcome.Finished && outcome.ExitCode == 0)
+            {
+                statusText = "Validation passed. Ready to run.";
+            }
+            else
+            {
+                statusText =
+                    $"Validation failed (exit {outcome.ExitCode}). " +
+                    "Check the log.";
             }
 
             Repaint();
@@ -1628,7 +2116,38 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
         private void DrawCommand()
         {
             EditorGUILayout.BeginVertical("box");
-            EditorGUILayout.LabelField("Command", EditorStyles.boldLabel);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField("Command", EditorStyles.boldLabel);
+                GUILayout.FlexibleSpace();
+
+                using (new EditorGUI.DisabledScope(
+                    string.IsNullOrEmpty(command)))
+                {
+                    if (GUILayout.Button(
+                            "Copy Command",
+                            GUILayout.Width(110.0f),
+                            GUILayout.Height(20.0f)))
+                    {
+                        EditorGUIUtility.systemCopyBuffer = command;
+                        statusText = "Command copied.";
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(
+                    string.IsNullOrEmpty(workDirectory)))
+                {
+                    if (GUILayout.Button(
+                            "Open Work Folder",
+                            GUILayout.Width(120.0f),
+                            GUILayout.Height(20.0f)))
+                    {
+                        EditorUtility.RevealInFinder(workDirectory);
+                    }
+                }
+            }
+
             commandScroll = EditorGUILayout.BeginScrollView(
                 commandScroll,
                 GUILayout.Height(54.0f));
@@ -1904,6 +2423,105 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             return sorted;
         }
 
+        private bool TryGetPrinterMaterialSelections(
+            out Dictionary<string, IReadOnlyList<string>> result,
+            out string error)
+        {
+            result = new Dictionary<string, IReadOnlyList<string>>(
+                StringComparer.Ordinal);
+            error = null;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                List<string> names = new List<string>(
+                    SelectedMaterialNames(printer));
+                names.Sort(StringComparer.OrdinalIgnoreCase);
+
+                if (names.Count == 0)
+                {
+                    string label = string.IsNullOrWhiteSpace(
+                            printer.Config.displayName)
+                        ? printer.Config.id
+                        : printer.Config.displayName;
+                    error = $"Select at least one material for {label}.";
+                    return false;
+                }
+
+                result[printer.Config.id] = names;
+            }
+
+            if (result.Count == 0)
+            {
+                error = "Select at least one printer.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool TryGetPrinterScaleSelections(
+            out Dictionary<string, IReadOnlyList<string>> result,
+            out string error)
+        {
+            result = new Dictionary<string, IReadOnlyList<string>>(
+                StringComparer.Ordinal);
+            error = null;
+
+            for (int i = 0; i < printers.Count; i++)
+            {
+                PrinterEntry printer = printers[i];
+
+                if (!printer.Selected || printer.Config == null)
+                {
+                    continue;
+                }
+
+                List<float> scales =
+                    EffectiveScalesForPrinter(printer, out string scaleError);
+
+                if (!string.IsNullOrEmpty(scaleError))
+                {
+                    string label = string.IsNullOrWhiteSpace(
+                            printer.Config.displayName)
+                        ? printer.Config.id
+                        : printer.Config.displayName;
+                    error = $"{label}: {scaleError}";
+                    return false;
+                }
+
+                string formatted = FormatScales(scales);
+                result[printer.Config.id] = new List<string>(
+                    formatted.Split(
+                        new[] { ',' },
+                        StringSplitOptions.RemoveEmptyEntries));
+            }
+
+            if (result.Count == 0)
+            {
+                error = "Select at least one printer.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool HasPreparedState()
+        {
+            return !string.IsNullOrWhiteSpace(command) &&
+                !string.IsNullOrWhiteSpace(runScriptPath) &&
+                !string.IsNullOrWhiteSpace(manifestPath) &&
+                !string.IsNullOrWhiteSpace(workDirectory) &&
+                File.Exists(runScriptPath) &&
+                File.Exists(manifestPath);
+        }
+
         private bool TryGetLockedScales(
             out string lockedText,
             out string warning)
@@ -1940,8 +2558,8 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 {
                     warning =
                         "Selected printers have existing profiles with " +
-                        "different scale points; a multi-printer bake will " +
-                        "fail until their profiles use the same scales.";
+                        "different scale points; each printer will use its " +
+                        "own locked scale points.";
                 }
             }
 
@@ -1995,7 +2613,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private List<string> SelectedScales()
         {
-            List<string> result = new List<string>();
+            List<float> parsed = new List<float>();
             string[] parts = (EffectiveScaleText() ?? string.Empty).Split(
                 new[] { ',', ';', ' ' },
                 StringSplitOptions.RemoveEmptyEntries);
@@ -2009,10 +2627,39 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                         out float value) &&
                     value > 0.0f)
                 {
-                    result.Add(value.ToString(
-                        "0.######",
-                        CultureInfo.InvariantCulture));
+                    parsed.Add(value);
                 }
+            }
+
+            if (parsed.Count > 0 &&
+                !parsed.Exists(value => Mathf.Abs(value - 1.0f) <= 0.000001f))
+            {
+                parsed.Add(1.0f);
+            }
+
+            parsed.Sort();
+            List<float> unique = new List<float>();
+
+            for (int i = 0; i < parsed.Count; i++)
+            {
+                float rounded = Mathf.Round(parsed[i] * 1000000.0f) /
+                    1000000.0f;
+
+                if (!unique.Exists(
+                        existing => Mathf.Abs(existing - rounded) <=
+                            0.000001f))
+                {
+                    unique.Add(rounded);
+                }
+            }
+
+            List<string> result = new List<string>();
+
+            for (int i = 0; i < unique.Count; i++)
+            {
+                result.Add(unique[i].ToString(
+                    "0.######",
+                    CultureInfo.InvariantCulture));
             }
 
             return result;
@@ -2205,7 +2852,15 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                             continue;
                         }
 
-                        materialCount = header.Count;
+                        materialCount = 0;
+
+                        foreach (string material in selectedMaterials)
+                        {
+                            if (configSet.Contains(material))
+                            {
+                                materialCount++;
+                            }
+                        }
                     }
                     else
                     {
@@ -2294,32 +2949,67 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void Prepare()
         {
+            if (running || validationRunning)
+            {
+                return;
+            }
+
+            ClearPreparedState();
+            RefreshProfileSummaries();
+
             List<ObjectToPrintMetaSO> selectedObjects = SelectedObjects();
             List<string> printerIds = SelectedPrinterIds();
-            List<string> materials = SelectedMaterials();
-            List<string> scaleList = SelectedScales();
 
             if (selectedObjects.Count == 0)
             {
                 statusText = "Select at least one object.";
+                Repaint();
                 return;
             }
 
             if (printerIds.Count == 0)
             {
                 statusText = "Select at least one printer.";
+                Repaint();
                 return;
             }
+
+            if (!TryGetPrinterMaterialSelections(
+                    out Dictionary<string, IReadOnlyList<string>>
+                        printerMaterials,
+                    out string materialError))
+            {
+                statusText = materialError;
+                AppendLog("[Prepare] " + materialError);
+                Repaint();
+                return;
+            }
+
+            if (!TryGetPrinterScaleSelections(
+                    out Dictionary<string, IReadOnlyList<string>>
+                        printerScales,
+                    out string scaleError))
+            {
+                statusText = scaleError;
+                AppendLog("[Prepare] " + scaleError);
+                Repaint();
+                return;
+            }
+
+            List<string> materials = SelectedMaterials();
+            List<string> scaleList = SelectedScales();
 
             if (materials.Count == 0)
             {
                 statusText = "Select at least one material.";
+                Repaint();
                 return;
             }
 
             if (scaleList.Count < 2)
             {
                 statusText = "Enter at least two positive scale points.";
+                Repaint();
                 return;
             }
 
@@ -2327,7 +3017,6 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (bakeMode == "calibrated")
             {
-                RefreshProfileSummaries();
                 referenceObjectId = calibrationBaseId ?? string.Empty;
 
                 if (!ValidateCalibrationBase(
@@ -2336,14 +3025,20 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 {
                     statusText = baseError;
                     AppendLog("[Prepare] " + baseError);
+                    Repaint();
                     return;
                 }
             }
 
+            string runId = DateTime.Now.ToString(
+                    "yyyyMMdd_HHmmss_fff",
+                    CultureInfo.InvariantCulture) +
+                "_" +
+                Guid.NewGuid().ToString("N").Substring(0, 6);
             workDirectory = Path.Combine(
                 Path.GetTempPath(),
                 "DiplomaPrintBake",
-                DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                runId);
 
             try
             {
@@ -2385,15 +3080,32 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                     bakeMode,
                     referenceObjectId,
                     pythonPath,
-                    prusaSlicerPath);
+                    prusaSlicerPath,
+                    printerMaterials: printerMaterials,
+                    printerScales: printerScales);
 
                 command = PrintBakeCli.BuildCommand(runScriptPath);
                 statusText =
                     $"Prepared {selectedObjects.Count} object(s), " +
                     $"{printerIds.Count} printer(s), {materials.Count} " +
-                    $"material(s), {scaleList.Count} scale(s), " +
-                    $"{bakeMode} mode.";
+                    $"material(s), {bakeMode} mode.";
                 AppendLog($"[Prepare] {statusText}");
+
+                for (int i = 0; i < printerIds.Count; i++)
+                {
+                    string printerId = printerIds[i];
+                    printerMaterials.TryGetValue(
+                        printerId,
+                        out IReadOnlyList<string> selectedForPrinter);
+                    printerScales.TryGetValue(
+                        printerId,
+                        out IReadOnlyList<string> scalesForPrinter);
+                    AppendLog(
+                        $"[Prepare] {printerId}: materials " +
+                        $"{string.Join(",", selectedForPrinter ?? Array.Empty<string>())}; " +
+                        $"scales " +
+                        $"{string.Join(",", scalesForPrinter ?? Array.Empty<string>())}");
+                }
 
                 if (!string.IsNullOrEmpty(referenceObjectId))
                 {
@@ -2406,6 +3118,7 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
             catch (Exception exception)
             {
+                ClearPreparedState();
                 statusText = "Prepare failed: " + exception.Message;
                 AppendLog("[Prepare] " + exception);
             }
@@ -2415,26 +3128,36 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void RunInEditor()
         {
-            if (running)
+            if (running || validationRunning)
             {
                 return;
             }
 
-            if (string.IsNullOrEmpty(command) ||
-                string.IsNullOrEmpty(runScriptPath))
+            if (!HasPreparedState())
             {
                 Prepare();
             }
 
-            if (string.IsNullOrEmpty(runScriptPath) ||
-                !File.Exists(runScriptPath))
+            if (!HasPreparedState())
             {
-                statusText = "Prepare the bake first.";
                 return;
             }
 
+            bool started = false;
+
             try
             {
+                // A previous cancel leaves a marker in the work directory; do
+                // not let it immediately cancel a fresh run of the same plan.
+                string cancelMarker = Path.Combine(
+                    workDirectory,
+                    "cancel");
+
+                if (File.Exists(cancelMarker))
+                {
+                    File.Delete(cancelMarker);
+                }
+
                 ProcessStartInfo startInfo = new ProcessStartInfo
                 {
                     FileName = "/bin/bash",
@@ -2456,12 +3179,20 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 process.ErrorDataReceived += OnProcessOutput;
                 process.Exited += OnProcessExited;
 
-                exitSeen = false;
-                exitCode = -1;
+                lock (processExitLock)
+                {
+                    exitSeen = false;
+                    exitCode = -1;
+                }
+
+                cancelRequested = false;
+                cancelForceKillTime = 0.0;
+                activeRunWorkDirectory = workDirectory;
                 running = true;
                 statusText = "Baking...";
                 AppendLog("[Run] " + command);
                 process.Start();
+                started = true;
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
                 EditorApplication.update -= UpdateProcess;
@@ -2469,7 +3200,43 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
             catch (Exception exception)
             {
+                EditorApplication.update -= UpdateProcess;
+
+                if (process != null)
+                {
+                    process.OutputDataReceived -= OnProcessOutput;
+                    process.ErrorDataReceived -= OnProcessOutput;
+                    process.Exited -= OnProcessExited;
+
+                    if (started)
+                    {
+                        try
+                        {
+                            if (!process.HasExited)
+                            {
+                                KillProcessTree(process);
+                            }
+                        }
+                        catch (Exception killException)
+                        {
+                            AppendLog("[Run] " + killException.Message);
+                        }
+                    }
+
+                    process.Dispose();
+                    process = null;
+                }
+
+                lock (processExitLock)
+                {
+                    exitSeen = false;
+                    exitCode = -1;
+                }
+
                 running = false;
+                cancelRequested = false;
+                cancelForceKillTime = 0.0;
+                activeRunWorkDirectory = string.Empty;
                 statusText = "Could not start bake: " + exception.Message;
                 AppendLog("[Run] " + exception);
             }
@@ -2487,15 +3254,63 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void OnProcessExited(object sender, EventArgs args)
         {
-            exitSeen = true;
+            Process exited = sender as Process;
 
-            try
+            lock (processExitLock)
             {
-                exitCode = process != null ? process.ExitCode : -1;
+                if (exited == null || !ReferenceEquals(exited, process))
+                {
+                    return;
+                }
+
+                try
+                {
+                    exitCode = exited.ExitCode;
+                }
+                catch (Exception)
+                {
+                    exitCode = -1;
+                }
+
+                exitSeen = true;
             }
-            catch
+        }
+
+        private int ConsumeProcessExit(out Process finishedProcess)
+        {
+            lock (processExitLock)
             {
-                exitCode = -1;
+                finishedProcess = null;
+
+                if (!exitSeen)
+                {
+                    return -1;
+                }
+
+                exitSeen = false;
+                finishedProcess = process;
+                process = null;
+                return exitCode;
+            }
+        }
+
+        private bool IsProcessActive()
+        {
+            lock (processExitLock)
+            {
+                if (exitSeen || process == null)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    return !process.HasExited;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
             }
         }
 
@@ -2512,7 +3327,33 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 AppendLog(line);
             }
 
-            if (!exitSeen)
+            if (running &&
+                cancelRequested &&
+                cancelForceKillTime > 0.0 &&
+                EditorApplication.timeSinceStartup >= cancelForceKillTime)
+            {
+                cancelForceKillTime = 0.0;
+
+                try
+                {
+                    if (IsProcessActive())
+                    {
+                        KillProcessTree(process);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    AppendLog("[Cancel] " + exception.Message);
+                }
+            }
+
+            bool exitObserved;
+            lock (processExitLock)
+            {
+                exitObserved = exitSeen;
+            }
+
+            if (!exitObserved)
             {
                 if (running)
                 {
@@ -2522,39 +3363,54 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 return;
             }
 
-            exitSeen = false;
+            int finishedExitCode =
+                ConsumeProcessExit(out Process finishedProcess);
             running = false;
+            bool wasCancelled = cancelRequested;
+            cancelRequested = false;
+            cancelForceKillTime = 0.0;
+            activeRunWorkDirectory = string.Empty;
 
-            if (process != null)
+            if (finishedProcess != null)
             {
-                process.OutputDataReceived -= OnProcessOutput;
-                process.ErrorDataReceived -= OnProcessOutput;
-                process.Exited -= OnProcessExited;
-                process.Dispose();
-                process = null;
+                finishedProcess.OutputDataReceived -= OnProcessOutput;
+                finishedProcess.ErrorDataReceived -= OnProcessOutput;
+                finishedProcess.Exited -= OnProcessExited;
+                finishedProcess.Dispose();
+            }
+
+            while (processOutput.TryDequeue(out string trailingLine))
+            {
+                AppendLog(trailingLine);
             }
 
             EditorApplication.update -= UpdateProcess;
             AssetDatabase.Refresh();
             RefreshProfileSummaries();
 
-            statusText = exitCode == 0
-                ? "Bake complete. Profiles refreshed."
-                : $"Bake failed (exit {exitCode}). Check the log.";
+            if (wasCancelled)
+            {
+                statusText = "Bake cancelled.";
+            }
+            else
+            {
+                statusText = finishedExitCode == 0
+                    ? "Bake complete. Profiles refreshed."
+                    : $"Bake failed (exit {finishedExitCode}). Check the log.";
+            }
+
             AppendLog("[Run] " + statusText);
             Repaint();
         }
 
         private void OpenTerminal()
         {
-            if (string.IsNullOrEmpty(command) ||
-                string.IsNullOrEmpty(runScriptPath) ||
-                !File.Exists(runScriptPath))
+            if (!HasPreparedState())
             {
                 Prepare();
             }
 
-            if (string.IsNullOrEmpty(runScriptPath))
+            if (!HasPreparedState())
             {
                 return;
             }
@@ -2603,30 +3459,37 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
         private void CancelBake()
         {
-            if (workDirectory != null)
+            if (!running || cancelRequested || !IsProcessActive())
+            {
+                return;
+            }
+
+            cancelRequested = true;
+            cancelForceKillTime =
+                EditorApplication.timeSinceStartup + CancelGraceSeconds;
+
+            // Write the marker into the directory of the active run, not the
+            // current preparation: selection edits during the run clear the
+            // prepared work directory.
+            if (!string.IsNullOrWhiteSpace(activeRunWorkDirectory))
             {
                 try
                 {
                     File.WriteAllText(
-                        Path.Combine(workDirectory, "cancel"),
+                        Path.Combine(activeRunWorkDirectory, "cancel"),
                         "cancel");
                 }
-                catch
+                catch (Exception exception)
                 {
-                    // Best effort; the process kill below is the fallback.
+                    AppendLog(
+                        "[Cancel] Could not write cancel marker: " +
+                        exception.Message);
                 }
             }
 
-            try
-            {
-                process?.Kill();
-            }
-            catch (Exception exception)
-            {
-                AppendLog("[Cancel] " + exception.Message);
-            }
-
-            statusText = "Cancel requested.";
+            // Give bake.py a moment to stop active slicers and update
+            // status.json; UpdateProcess kills the process tree if it hangs.
+            statusText = "Cancel requested. Stopping active jobs...";
             Repaint();
         }
 
@@ -2645,10 +3508,19 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
             }
         }
 
-        private void MarkDirty()
+        private void ClearPreparedState()
         {
             command = string.Empty;
-            statusText = "Selection changed. Press Prepare.";
+            manifestPath = string.Empty;
+            runScriptPath = string.Empty;
+            workDirectory = string.Empty;
+        }
+
+        private void MarkDirty(
+            string message = "Selection changed. Press Prepare.")
+        {
+            ClearPreparedState();
+            statusText = message;
         }
     }
 }
