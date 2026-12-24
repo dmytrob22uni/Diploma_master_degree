@@ -496,13 +496,16 @@ The visible head path is a presentation layer, not a second print estimate.
 Assets/Scripts/Coursework_Master_Degree/Editor/Manufacturing/
   PrintEstimateBakerWindow.cs   editor UI
   PrintModelExporter.cs         prefab → STL + manifest
-  PrintBakeCli.cs               command construction/process/status
+  PrintBakeCli.cs               command construction, executable resolution
   PrintProfileImporter.cs       .printprofile → PrinterPrintProfileSO
+  PrintBakeBatch.cs             headless export/validation entry points
 
 Tools/Manufacturing/print-bake/
   bake.py                       CLI/pipeline
   derive.py                     calibrated derivation math
   evaluate_calibration.py       chapter 4 evaluation
+  generate_profiles.py          combined SLIC3R profile generator
+  prusa-slicer-docker.sh        optional Docker wrapper
   tests/                        standard-library unit tests
   printers/<id>.json            configs
   profiles/<id>/*.ini           PrusaSlicer profiles
@@ -541,8 +544,11 @@ supports:      Normal / Normal / Grid / Auto / scale 1
 scale:         base setting at 0.25, 0.5, 2.0 (and any other profile scales)
 ```
 
-For four scale points that is 11 anchors per material. The remaining cells are
-derived from the reference ratio surface:
+For four scale points that is 11 anchors per material. If only a subset of
+header materials is selected, only those materials are measured; unmeasured
+header materials are derived by transferring a measured material's response
+through the reference material ratios. The remaining cells are derived from
+the reference ratio surface:
 
 ```text
 object(setting, scale)
@@ -569,16 +575,20 @@ The exporter:
 - Loads each prefab with `PrefabUtility.LoadPrefabContents`.
 - Collects active, enabled `MeshFilter`/`MeshRenderer` pairs.
 - Reads meshes with `MeshUtility.AcquireReadOnlyMeshData` (editor-only; works
-  without Read/Write enabled).
+  without Read/Write enabled), skipping non-triangle submeshes.
 - Applies `root.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix`.
 - Converts Unity Y-up metres to slicer Z-up millimetres: `(x, -z, y) * 1000`.
-- Flips triangle winding for negative-determinant transforms.
-- Writes one binary STL per object.
+- Flips triangle winding for negative-determinant transforms and uses the
+  signed volume to classify overhang normals correctly even for closed meshes
+  with inverted winding.
+- Writes one binary STL per object named
+  `<sanitized-object-id>_<hash-suffix>.stl` so sanitized IDs cannot collide.
 - Writes `manifest.json` with object ID, STL path, mesh hash, bounds, volume
   and overhang percentage.
-- Writes `run.sh` with the exact CLI command.
-- Uses a configurable temp work dir, default
-  `Path.GetTempPath()/DiplomaPrintBake/<run-id>`.
+- Uses a unique temp work dir, default
+  `Path.GetTempPath()/DiplomaPrintBake/<timestamp>_<guid>`. `PrintBakeCli`
+  generates `run.sh` and `validate.sh` in that directory; the exporter only
+  writes STLs and the manifest.
 
 Do not parse FBX in Python. Unity already resolves import scale, transforms
 and mesh splits; a second FBX pipeline would drift from the game mesh.
@@ -589,7 +599,10 @@ The CLI must be a headless PrusaSlicer. Prefer a native
 `prusa-slicer-console`/`prusa-slicer` executable on `PATH`; if it is
 unavailable or fails headlessly, use
 `Tools/Manufacturing/print-bake/prusa-slicer-docker.sh` (community CLI-only
-Docker image, requires a running Docker daemon) as the executable.
+Docker image, requires a running Docker daemon) as the executable. The wrapper
+honors `PRUSA_SLICER_DOCKER_IMAGE` (default
+`ghcr.io/raykholo/prusaslicer:latest`). The editor checks executable permission
+bits, not just file existence.
 
 For each selected object × printer × material × settings permutation × scale:
 
@@ -625,7 +638,9 @@ ABS uses estimate-only cooling thresholds so its Slow/Normal/Fast cells do not
 collapse to the same cooling-limited time. These are estimate-profile rules;
 do not apply them blindly to a physical printer profile.
 
-Parse the G-code summary (the estimate lines may be near the footer):
+Parse the G-code summary using non-overlapping head (first 1200 lines) and
+tail (remaining lines up to 1600) windows; short files are read exactly once
+so duplicated header lines cannot double-count filament:
 
 - `; estimated printing time (normal mode) = ...`
 - `; filament used [mm] = ...`
@@ -637,29 +652,40 @@ handled defensively. Delete the G-code after parsing.
 
 ### Step 3 — Validate and write
 
-- Validate coverage and positivity.
+- Validate manifest STL hashes, object/reference `modelHash` staleness,
+  existing scale locks, header material coverage and positivity.
+- Warn when merging into a profile baked with a different PrusaSlicer version.
 - Warn on suspicious monotonicity (finer slower, fast faster, supports not
   cheaper, etc.). The Unity-side `PrintBakeBatch.ValidateSpeedOrdering`
   check reports Slow/Fast ordering anomalies after import.
 - Write pretty JSON with rounded values.
-- Write `status.json` and `bake.log` for the editor tool.
+- Write `status.json` and `bake.log` for tooling and diagnostics. Early
+  validation failures replace any stale status with a fresh `error` entry,
+  and post-processing failures transition `status.json` to `error` instead
+  of leaving it `running`/`done`.
 - Record `prusaSlicerVersion`, config hashes and mesh hashes.
+- `PrintBakeBatch` validation entry points throw on failure so Unity
+  batchmode exits non-zero.
 
 ### Caching
 
 Cache key:
 
 ```text
-(cache version, PrusaSlicer version, object mesh hash, profile INI hash,
- layer height, fill pattern, fill density, supports mode, scale)
+(cache version, PrusaSlicer version/identity, object mesh hash, profile INI
+ hash, layer height, fill pattern, fill density, supports mode, scale)
 ```
 
-Cache files are per printer (`.cache/<printerId>.json`). Re-run only changed
-cells. `--force` bypasses the cache. Changing the cache version or the
-PrusaSlicer version invalidates old entries automatically. Multi-printer
-results are keyed by printer ID as well as object/settings/scale so one
-printer cannot overwrite another. `--check` validates the full plan without
-slicing.
+When the Docker wrapper is used, the PrusaSlicer identity also includes the
+wrapper script hash, configured image reference and local Docker image ID, so
+a mutable `:latest` image cannot silently reuse stale cells after a repull.
+Cache files are per printer (`.cache/<printerId>.json`); obsolete key formats
+are pruned on load. Re-run only changed cells. `--force` bypasses the cache.
+Changing the cache version or the PrusaSlicer version invalidates old entries
+automatically. Multi-printer results are keyed by printer ID as well as
+object/settings/scale so one printer cannot overwrite another. A `cancel`
+marker stops queued jobs and kills active worker process groups. `--check`
+validates the full plan without slicing.
 
 ## Editor tool
 
@@ -671,41 +697,55 @@ Tools/Manufacturing/Print Estimate Baker
 
 The tool is a thin launcher and exporter:
 
-- **Scan objects:** all `ObjectToPrintMetaSO` assets. Show duplicate IDs and
+- **Rescan objects:** all `ObjectToPrintMetaSO` assets. Show duplicate IDs and
   missing prefabs.
-- **Select printers and materials:** read from bake configs. Show missing
-  profiles through the CLI/log.
+- **Select printers and materials:** read from bake configs. Material
+  checkboxes are per-printer, so printers with different material sets can be
+  baked together through per-printer CLI maps. Show missing profiles through
+  the CLI/log.
 - **Select scales:** default from printer config; editable for quick bakes
   when no selected printer has an existing profile. Existing profiles lock
-  the scale points and show them read-only.
+  each printer's scale points and show them read-only; mixed locked scales
+  across selected printers are allowed and passed per printer.
 - **Select bake mode:** `Full matrix` for a base/reference or a deliberate
   full re-bake; `Calibrated` for new imported models. In calibrated mode,
   pick a **Calibration base** from fully baked objects in the selected
   profile(s); the default is the printer config's `referenceObjectId`.
-- **Prerequisites:** resolve Python/PrusaSlicer executables, choose the
-  PrusaSlicer executable from the dropdown (native CLI, Docker wrapper, or a
-  custom path), probe them on demand with **Check tools**, show whether
-  `bake.py` and the printer config folder exist, and, when the Docker wrapper
-  is selected, report Docker daemon status with a `systemctl` start/stop hint
-  (Docker is optional and only needed for the wrapper).
+- **Prerequisites:** resolve Python/PrusaSlicer executables in the
+  background, choose the PrusaSlicer executable from the dropdown (native
+  CLI, Docker wrapper, or a custom path), probe them on demand with **Check
+  tools**, show whether `bake.py` and the printer config folder exist, and,
+  when the Docker wrapper is selected, report Docker daemon status with a
+  `systemctl` start/stop hint (Docker is optional and only needed for the
+  wrapper; probe errors are distinguished from a stopped daemon).
 - **Coverage badges:** each object shows whether it is full, calibrated or
   missing in the selected printer profiles.
-- **Prepare:** export STLs, write manifest and `run.sh`, show the exact
-  planned job count (honouring calibrated skips and existing scale locks) and
-  command.
-- **Validate:** run `bake.py --check` on the prepared plan without slicing.
-- **Run in Editor:** start the CLI, stream logs and cancel.
+- **Prepare:** export STLs to a unique timestamp+GUID temp directory, write
+  `manifest.json`, generate `run.sh` with per-printer selections, and show
+  the exact planned job count (honouring calibrated skips and existing scale
+  locks) and command. Changing selection, tool paths, execution options or
+  observed profile files clears the prepared command until **Prepare** is
+  pressed again.
+- **Validate:** run `bake.py --check` on the prepared plan asynchronously
+  without slicing; results are discarded if the selection changed meanwhile.
+- **Run in Editor:** start the CLI, stream logs and cancel. Cancel writes a
+  `cancel` marker so the CLI stops queued jobs and active PrusaSlicer process
+  groups, with a process-tree kill fallback if the runner does not exit
+  promptly; a rerun clears the old marker.
 - **Open Terminal:** launch `run.sh` in the system terminal.
 - **Refresh Profiles:** refresh Unity assets and the window's profile summary
   after an external terminal run. The window also watches profile write times
   and refreshes automatically on focus or within a second of an external
   update.
-- **Reload:** reload printer configs and existing profile data without
-  reopening the window.
-- **Copy Command:** copy the `run.sh` invocation.
-- **Import:** `AssetDatabase.Refresh()` imports the generated
-  `.printprofile`; importer validation appears in the console.
-- **Quick bake:** toggle materials or use fewer scale points during iteration.
+- **Reload:** reload printer configs, objects and existing profile data
+  without reopening the window.
+- **Copy Command / Open Work Folder:** copy the `run.sh` invocation or reveal
+  the prepared work directory.
+- **Profile import:** Unity's `ScriptedImporter` imports the generated
+  `.printprofile` automatically after `AssetDatabase.Refresh()`; importer
+  validation appears in the console.
+- **Quick bake:** toggle per-printer materials or use fewer scale points
+  during iteration when no selected profile locks them.
 
 The tool must not generate permutations, call PrusaSlicer directly or parse
 G-code. Those belong to `bake.py`.

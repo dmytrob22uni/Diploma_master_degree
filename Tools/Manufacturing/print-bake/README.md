@@ -59,13 +59,18 @@ displays Docker daemon status (refreshed by **Check tools**) with a start/stop
 ### From Unity
 
 1. Open `Tools/Manufacturing/Print Estimate Baker`.
-2. Select objects, printers and materials.
+2. Select objects, printers and materials. Material checkboxes are
+   per-printer; scale points are locked to each selected printer's existing
+   profile when one exists, so printers with different locked scales can be
+   baked together (the command passes per-printer selections).
 3. Choose **Full matrix** for a base/reference or a deliberate re-bake, or
    **Calibrated** for new imported models. In calibrated mode, choose the
    **Calibration base** from the objects that already have a full matrix in
    the selected printer profile(s); the default is the printer config's
    `referenceObjectId` (the Stanford bunny).
-4. Press **Prepare**. This exports prefabs to STL and writes `run.sh`.
+4. Press **Prepare**. This exports prefabs to STL, writes `manifest.json` and
+   generates `run.sh` with the exact command. Selection, tool-path or profile
+   changes clear the prepared command until **Prepare** is pressed again.
 5. Optionally press **Validate** to run `bake.py --check` against the exact
    plan without slicing.
 6. Press **Run in Editor**, **Open Terminal**, or **Copy Command**.
@@ -77,9 +82,13 @@ displays Docker daemon status (refreshed by **Check tools**) with a start/stop
 Calibrated mode requires the chosen base object (the config reference or the
 window override) to have a full matrix in the output `.printprofile`; the
 window only offers fully baked objects and validates the selection before
-preparing. It measures 11 anchors per material at four scale points and
-derives the rest from the selected base. Existing objects are preserved; only
-selected new objects are replaced or appended.
+preparing. It measures the configured anchors per selected material at the
+profile's scale points (11 anchors with the shipped four scale points) and
+derives the remaining cells, including unmeasured materials in the existing
+header, from the selected base. Existing objects are preserved; only selected
+new objects are replaced or appended. Calibrated mode cannot add a material
+that is absent from the existing profile header; use a full bake covering
+every existing object instead.
 
 ### Headless export / validation
 
@@ -97,13 +106,19 @@ Validation methods:
 ```text
 PrintBakeBatch.ExportReferenceObject   # one printer-config reference object
 PrintBakeBatch.ValidateProfiles
+PrintBakeBatch.SmokeTestConfig
 PrintBakeBatch.SmokeTest
+PrintBakeBatch.SmokeTestPrinter
 PrintBakeBatch.ValidateSpeedOrdering
 PrintBakeBatch.SmokeTestAll
 ```
 
-`SmokeTestAll` checks every baked cell, every prefab with a `Printer`
-component, and Slow/Normal/Fast ordering. `ExportReferenceObject` reads
+Validation methods throw on missing/invalid assets or failed smoke-test
+cells so Unity batchmode exits non-zero. `SmokeTestAll` checks configs, every
+baked cell, every prefab with a `Printer` component, and Slow/Normal/Fast
+ordering (ordering anomalies are logged as warnings; zero checked cells is a
+failure). `ValidateSpeedOrdering` likewise warns on ordering anomalies but
+throws when no valid profile cells exist. `ExportReferenceObject` reads
 `PRINT_BAKE_OBJECT_ID` to choose an explicit object, or falls back to the
 matching printer config's `referenceObjectId` (select that printer with
 `PRINT_BAKE_PRINTER`). `PRINT_BAKE_WORK_DIR` chooses the output directory.
@@ -113,10 +128,10 @@ matching printer config's `referenceObjectId` (select that printer with
 The editor window writes a self-contained `run.sh` under a temp work folder:
 
 ```bash
-bash /tmp/DiplomaPrintBake/<timestamp>/run.sh
+bash /tmp/DiplomaPrintBake/<timestamp>_<guid>/run.sh
 ```
 
-The equivalent direct command is:
+The equivalent direct command (native PrusaSlicer) is:
 
 ```bash
 python3 Tools/Manufacturing/print-bake/bake.py \
@@ -126,16 +141,31 @@ python3 Tools/Manufacturing/print-bake/bake.py \
   --materials PLA,PETG,ABS,TPU \
   --scales 0.25,0.5,1,2 \
   --jobs 4 \
-  --prusa-slicer Tools/Manufacturing/print-bake/prusa-slicer-docker.sh
+  --prusa-slicer prusa-slicer
 ```
 
-Use `--mode full` for a base/reference or a deliberate full re-bake. Use
+Use `--prusa-slicer Tools/Manufacturing/print-bake/prusa-slicer-docker.sh`
+only when the native CLI is unavailable; the wrapper honors
+`PRUSA_SLICER_DOCKER_IMAGE` (default
+`ghcr.io/raykholo/prusaslicer:latest`). The editor passes per-printer maps
+instead of one global selection (the legacy `--materials`/`--scales` flags
+remain supported):
+
+```bash
+--printer-materials 'prusa_mk4s=PLA,PETG'
+--printer-scales 'prusa_mk4s=0.25,0.5,1,2'
+```
+
+Map entries are `printer=value1,value2` separated by `;`; a per-printer map
+overrides the legacy global `--materials`/`--scales` flags. Use `--mode full`
+for a base/reference or a deliberate full re-bake. Use
 `--reference-object <objectId>` in calibrated mode to override the printer
 config's default reference (the editor window passes this when a calibration
 base is selected). Use `--force` to ignore the cache. Use `--check` to
-validate configs, INIs, the manifest and the complete bake plan — reference
-existence/provenance, scale lock, materials coverage and planned cell count —
-without slicing.
+validate configs, INIs, the manifest (including STL hashes), object/reference
+`modelHash` staleness, existing scale locks, material coverage and the planned
+cell count without slicing. Merging into a profile recorded with a different
+PrusaSlicer version prints a warning.
 
 ## Profiles
 
@@ -190,7 +220,8 @@ to a full bake.
 Results are cached in `.cache/<printer>.json` (gitignored). The key includes:
 
 - cache format version
-- PrusaSlicer version
+- PrusaSlicer version (plus wrapper script hash, image reference and local
+  Docker image ID when the Docker wrapper is used)
 - object mesh hash
 - profile INI hash
 - layer height
@@ -198,13 +229,20 @@ Results are cached in `.cache/<printer>.json` (gitignored). The key includes:
 - supports mode
 - scale
 
-An unchanged cell is not re-sliced. Bumping the cache version or upgrading
-PrusaSlicer invalidates old keys automatically.
+An unchanged cell is not re-sliced. Obsolete key formats are pruned when the
+cache is loaded. Bumping the cache version, upgrading PrusaSlicer, changing
+the Docker wrapper/image configuration or repulling the image invalidates old
+keys automatically. A `cancel` marker in the work directory stops queued jobs
+and terminates active PrusaSlicer process groups; post-processing failures
+also transition `status.json` to `error`.
 
 ## Tests
 
-The pipeline has standard-library unit tests for plan validation, multi-printer
-isolation, selectable calibration bases, derivation invariants and cache keys:
+The pipeline has standard-library unit tests for plan validation, per-printer
+selections, stale manifest/reference hashes, multi-printer isolation,
+selectable calibration bases, derivation invariants, G-code summary parsing
+(including short/multi-line files), cancellation, status error transitions,
+merge invariants, cache pruning/identity and cache keys:
 
 ```bash
 python3 -m unittest discover -s Tools/Manufacturing/print-bake/tests -v
