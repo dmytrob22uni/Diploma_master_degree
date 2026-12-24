@@ -138,10 +138,13 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (guids.Length == 0)
             {
-                Debug.LogWarning(
-                    "[PrintBakeBatch] No PrinterPrintProfileSO assets found.");
-                return;
+                string missing =
+                    "[PrintBakeBatch] No PrinterPrintProfileSO assets found.";
+                Debug.LogError(missing);
+                throw new InvalidOperationException(missing);
             }
+
+            int invalid = 0;
 
             for (int i = 0; i < guids.Length; i++)
             {
@@ -151,6 +154,9 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
                 if (profile == null)
                 {
+                    invalid++;
+                    Debug.LogError(
+                        $"[PrintBakeBatch] {path}: could not load profile.");
                     continue;
                 }
 
@@ -163,10 +169,20 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 }
                 else
                 {
+                    invalid++;
                     Debug.LogError(
                         $"[PrintBakeBatch] {path}: invalid\n" +
                         profile.ValidationError);
                 }
+            }
+
+            if (invalid > 0)
+            {
+                string message =
+                    $"[PrintBakeBatch] {invalid} of {guids.Length} profile " +
+                    "asset(s) are invalid.";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
         }
 
@@ -208,8 +224,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (profileGuids.Length == 0)
             {
-                Debug.LogError("[PrintBakeBatch] No print profiles found.");
-                return;
+                string message =
+                    "[PrintBakeBatch] No print profiles found.";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
 
             string[] metaGuids = AssetDatabase.FindAssets(
@@ -217,8 +235,10 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (metaGuids.Length == 0)
             {
-                Debug.LogError("[PrintBakeBatch] No object metas found.");
-                return;
+                string message =
+                    "[PrintBakeBatch] No object metas found.";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
 
             ItemType[] materials =
@@ -347,10 +367,17 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 }
             }
 
-            Debug.Log(
+            string summary =
                 $"[PrintBakeBatch] Smoke test summary: " +
                 $"{totalTested - totalFailed}/{totalTested} cells OK, " +
-                $"{totalFailed} failure(s).");
+                $"{totalFailed} failure(s).";
+            Debug.Log(summary);
+
+            if (totalFailed > 0 || totalTested == 0)
+            {
+                Debug.LogError(summary);
+                throw new InvalidOperationException(summary);
+            }
         }
 
         public static void SmokeTestAll()
@@ -374,10 +401,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (profileGuids.Length == 0)
             {
-                Debug.LogError(
+                string message =
                     "[PrintBakeBatch] No print profiles found for speed " +
-                    "ordering validation.");
-                return;
+                    "ordering validation.";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
 
             int slowAnomalies = 0;
@@ -512,10 +540,22 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
                 }
             }
 
-            Debug.Log(
+            string summary =
                 $"[PrintBakeBatch] Speed ordering check: {checkedCells} " +
                 $"cells, {slowAnomalies} Slow anomaly(s), " +
-                $"{fastAnomalies} Fast anomaly(s).");
+                $"{fastAnomalies} Fast anomaly(s).";
+            Debug.Log(summary);
+
+            // Ordering anomalies are warnings: tiny objects are dominated by
+            // fixed travel overhead and can legitimately invert a few percent.
+            // Zero checked cells means the profile data itself is unusable.
+            if (checkedCells == 0)
+            {
+                Debug.LogError(summary);
+                throw new InvalidOperationException(
+                    "[PrintBakeBatch] Speed ordering check found no valid " +
+                    "profile cells to test.");
+            }
         }
 
         private static bool TrySpeedEstimate(
@@ -552,9 +592,11 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (errors.Count > 0)
             {
-                Debug.LogError(
+                string message =
                     "[PrintBakeBatch] Config errors:\n" +
-                    string.Join("\n", errors));
+                    string.Join("\n", errors);
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
 
             for (int i = 0; i < printers.Count; i++)
@@ -621,22 +663,25 @@ namespace Coursework_Master_Degree.Editor.Manufacturing
 
             if (tested == 0)
             {
-                Debug.LogError(
+                string message =
                     "[PrintBakeBatch] No prefab with a Printer component " +
-                    "was found.");
+                    "was found.";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
-            else if (failed == 0)
+
+            if (failed > 0)
             {
-                Debug.Log(
-                    $"[PrintBakeBatch] Printer prefab smoke test passed " +
-                    $"for {tested} prefab(s).");
-            }
-            else
-            {
-                Debug.LogError(
+                string message =
                     $"[PrintBakeBatch] Printer prefab smoke test failed " +
-                    $"for {failed} of {tested} prefab(s).");
+                    $"for {failed} of {tested} prefab(s).";
+                Debug.LogError(message);
+                throw new InvalidOperationException(message);
             }
+
+            Debug.Log(
+                $"[PrintBakeBatch] Printer prefab smoke test passed " +
+                $"for {tested} prefab(s).");
         }
 
         private static List<ObjectToPrintMetaSO> FindMetas()
